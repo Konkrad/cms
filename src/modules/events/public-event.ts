@@ -180,8 +180,9 @@ export async function loadEventPage(
 		familyName: u.familyName,
 		profilePictureSmall: u.profilePictureSmallUrl,
 		groupLabel: userGroupLabels[u.id] ?? null,
-		city: u.city,
-		country: u.country,
+		// City and country are internal: shown to logged-in members, never to guests.
+		city: userData ? u.city : null,
+		country: userData ? u.country : null,
 		profileUrl: buildProfileUrl(u),
 	}));
 

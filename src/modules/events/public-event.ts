@@ -170,7 +170,10 @@ export async function loadEventPage(
 
 	const participationSummary = await participationService.getSummary(eventId);
 
-	const going = await participationService.getGoingParticipants(eventId);
+	// Who is going is internal: listed for logged-in members only, guests see the number.
+	const going = userData
+		? await participationService.getGoingParticipants(eventId)
+		: [];
 	// userId -> scope label (e.g. "Local Rep Berlin")
 	const userGroupLabels = await scopeLabels(going.map((u) => u.id));
 

@@ -555,6 +555,15 @@ export function createScopeEventInDb(opts: {
 				.run(eventId);
 			const ref = `events:event:${eventId}`;
 			db2.prepare("DELETE FROM reviews WHERE ref = ?").run(ref);
+			// Applications to the event and their reviews (events v2).
+			db2
+				.prepare(
+					"DELETE FROM reviews WHERE ref IN (SELECT 'events:application:' || id FROM event_applications WHERE event_id = ?)",
+				)
+				.run(eventId);
+			db2
+				.prepare("DELETE FROM event_applications WHERE event_id = ?")
+				.run(eventId);
 			db2.prepare("DELETE FROM form_results WHERE subject_ref = ?").run(ref);
 			db2
 				.prepare(

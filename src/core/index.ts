@@ -229,7 +229,9 @@ export type {
 	ReviewItemLocation,
 } from "~/core/reviews/define";
 export {
+	ReviewAccessError,
 	ReviewError,
+	type ReviewQueueItem,
 	type ReviewStatusInfo,
 	reviews,
 } from "~/core/reviews/reviews";

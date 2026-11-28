@@ -1,5 +1,6 @@
 import { routeAction$, z, zod$ } from "@qwik.dev/router";
 import {
+	FormAnswerError,
 	itemUrl,
 	notify,
 	payments,
@@ -12,10 +13,12 @@ import type {
 	CheckoutItemInput,
 	ParticipantSlotInput,
 } from "~theme/routes/events/checkout/types";
+import { ApplicationError, applyToEvent } from "./applications";
 import type { TicketConfirmationData } from "./emails";
 import { isValidEmail } from "./participant-validation";
 import { canViewEvent, eventIdOf } from "./public-event";
 import { CHECKOUT_CONTEXT } from "./requirements";
+import { applicationsService } from "./services/applications";
 import { checkoutService } from "./services/checkout";
 import { eventsService } from "./services/events";
 import { syncFreeRsvpTicketForStatus } from "./services/free-rsvp";
@@ -36,8 +39,22 @@ export const useUpdateParticipation = routeAction$(
 			return event.fail(404, { message: t("events.actions.eventNotFound") });
 		}
 
+		// Application events: only accepted people take part (they may still say they won't).
+		if (
+			target.signupType === "application" &&
+			data.status !== "no" &&
+			!(await applicationsService.isAccepted(eventId, userData.id))
+		) {
+			return event.fail(400, {
+				message: t("events.actions.applyFirst"),
+			});
+		}
+		// External events register elsewhere: saying "going" here is only a note for others.
+		const external = target.signupType === "external";
+
 		// Registering needs the event requirements (spec 4.6); never trust the page for it.
 		if (
+			!external &&
 			data.status === "yes" &&
 			(await requirements.pending(userData, CHECKOUT_CONTEXT)).length > 0
 		) {
@@ -47,6 +64,8 @@ export const useUpdateParticipation = routeAction$(
 		}
 
 		await participationService.upsert(userData.id, eventId, data.status);
+
+		if (external) return { success: true };
 
 		await syncFreeRsvpTicketForStatus(
 			eventId,
@@ -105,6 +124,17 @@ export const useCreateCheckoutSession = routeAction$(
 			: undefined;
 		if (!eventId || !eventData || !(await canViewEvent(eventData, user))) {
 			return event.fail(404, { message: t("events.actions.eventNotFound") });
+		}
+
+		// External events sell nothing here; application events only to accepted applicants.
+		if (eventData.signupType === "external") {
+			return event.fail(404, { message: t("events.actions.eventNotFound") });
+		}
+		if (
+			eventData.signupType === "application" &&
+			!(await applicationsService.isAccepted(eventId, user.id))
+		) {
+			return event.fail(400, { message: t("events.actions.applyFirst") });
 		}
 
 		// The buyer's requirements (food preference, photo consent) are checked on the server,
@@ -352,6 +382,45 @@ export const useCreateCheckoutSession = routeAction$(
 		return { checkoutUrl: payment.url, paymentId: payment.paymentId };
 	},
 	zod$({ items: z.string() }),
+);
+
+/**
+ * Applies to an `application` event with the answers to the scope's application form (spec
+ * 5.2): checked on the server, then the event's organisers decide.
+ */
+export const useApplyToEvent = routeAction$(
+	async (data, event) => {
+		const user = await requireModuleAuth(event, "events");
+		const eventId = await eventIdOf(event, "/events/:slug");
+		const target = eventId ? await eventsService.getById(eventId) : undefined;
+		if (!target || !(await canViewEvent(target, user))) {
+			return event.fail(404, {
+				message: t("events.actions.eventNotFound"),
+				fieldErrors: {} as Record<string, string>,
+			});
+		}
+		try {
+			await applyToEvent(user.id, target, data.answers ?? {});
+		} catch (error) {
+			if (error instanceof FormAnswerError)
+				return event.fail(400, {
+					message: error.message,
+					fieldErrors: error.fieldErrors,
+				});
+			if (error instanceof ApplicationError)
+				return event.fail(400, {
+					message: error.message,
+					fieldErrors: {} as Record<string, string>,
+				});
+			throw error;
+		}
+		return { success: true };
+	},
+	zod$({
+		answers: z
+			.record(z.string(), z.union([z.string(), z.array(z.string())]))
+			.optional(),
+	}),
 );
 
 export const useGenerateSecureUrl = routeAction$(

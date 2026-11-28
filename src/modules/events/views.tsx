@@ -12,6 +12,7 @@ import { EventJoinView } from "~theme/routes/events/EventJoinView";
 import { EventPhotosView } from "~theme/routes/events/EventPhotosView";
 import { EventView } from "~theme/routes/events/EventView";
 import {
+	useApplyToEvent,
 	useCreateCheckoutSession,
 	useGenerateSecureUrl,
 	useUpdateParticipation,
@@ -20,11 +21,13 @@ import {
 const EventPage = component$<{ data: EventViewData }>(({ data }) => {
 	const updateParticipation = useUpdateParticipation();
 	const submitRequirement = useSubmitRequirement();
+	const applyToEvent = useApplyToEvent();
 	return (
 		<EventView
 			event={data}
 			updateParticipation={updateParticipation}
 			submitRequirement={submitRequirement}
+			applyToEvent={applyToEvent}
 		/>
 	);
 });

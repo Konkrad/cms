@@ -5,7 +5,11 @@
 
 import type { RequirementStepData } from "~/contracts/requirements";
 import type { StreamItemData } from "~/contracts/stream";
-import type { useUpdateParticipation } from "~/modules/events/actions";
+import type { FormQuestion } from "~/core/forms/FormRenderer";
+import type {
+	useApplyToEvent,
+	useUpdateParticipation,
+} from "~/modules/events/actions";
 import type { Event } from "~/modules/events/schema/events";
 import type { ParticipationStatus } from "~/modules/events/schema/participation-status";
 import type { Product } from "~/modules/events/schema/products";
@@ -24,6 +28,19 @@ export type EventParticipant = {
 	profileUrl: string;
 };
 
+/**
+ * Applying to an `application` event, as the viewer sees it: `open` (may apply: the questions
+ * to answer), `closed` (deadline or start passed, never applied), or their own application's
+ * state.
+ */
+export type EventApplicationData = {
+	state: "open" | "closed" | "in_review" | "accepted" | "rejected";
+	/** When applications close (the deadline, else the start). */
+	closesAt: string;
+	/** The application form's questions (empty without a form, or when not open). */
+	questions: FormQuestion[];
+};
+
 /** Payload of `/events/:id` (declared, not derived: it shows the organizer and attendees). */
 export type EventPageData =
 	| (Pick<
@@ -39,7 +56,12 @@ export type EventPageData =
 			| "country"
 			| "latitude"
 			| "longitude"
+			| "signupType"
 	  > & {
+			/** The organiser's own sign-up page (`external` events only, an http(s) address). */
+			externalUrl: string | null;
+			/** Applying (`application` events only; null for guests and other events). */
+			application: EventApplicationData | null;
 			/**
 			 * The viewer's OWN personal link to the online meeting (online and hybrid events,
 			 * signed-up viewers only); null otherwise. The meeting address itself is never sent.
@@ -102,6 +124,7 @@ export type EventViewData = EventPageData;
 export type UpdateParticipationAction = ReturnType<
 	typeof useUpdateParticipation
 >;
+export type ApplyToEventAction = ReturnType<typeof useApplyToEvent>;
 export type { SubmitRequirementAction } from "~/contracts/requirements";
 
 /** Event shape returned by the events-block composables — `image1` resolved to a public URL. */

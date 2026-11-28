@@ -1,4 +1,8 @@
 import { defineModule, t, withItemUrls } from "~/core";
+import {
+	applicationDecidedNotification,
+	applicationReceivedNotification,
+} from "./application-emails";
 import { eventsBlocks } from "./blocks";
 import {
 	debriefRequestedNotification,
@@ -77,6 +81,8 @@ export const eventsModule = defineModule({
 		saleAlertNotification,
 		debriefRequestedNotification,
 		debriefSubmittedNotification,
+		applicationReceivedNotification,
+		applicationDecidedNotification,
 	],
 	// Participation badges (tag rules) for events that have ended since (also run on each RSVP),
 	// and the debrief requests to organisers of ended events (spec 5.2; lazy like the handlers).
@@ -117,6 +123,10 @@ export const eventsModule = defineModule({
 	forms: [
 		{ purpose: "events.proposal", label: t("events.module.eventProposal") },
 		{ purpose: "events.debrief", label: t("events.module.eventDebrief") },
+		{
+			purpose: "events.application",
+			label: t("events.module.eventApplication"),
+		},
 	],
 	// A chapter's public event is published when its proposal is approved (lazy: see payments).
 	reviews: {
@@ -125,6 +135,28 @@ export const eventsModule = defineModule({
 				(await import("./review")).onEventApproved(ctx, decision),
 			onRejected: async (ctx, decision) =>
 				(await import("./review")).onEventRejected(ctx, decision),
+		},
+		// Applications to `application` events: the event's organisers (and the scope's
+		// managers) accept or reject them; the module sends the emails (lazy, like the above).
+		application: {
+			required: "always",
+			deciders: "scope-managers",
+			ownEmails: ["requested", "approved", "rejected"],
+			itemDeciders: async (id) =>
+				(await import("./applications")).applicationReview.itemDeciders?.(id) ??
+				[],
+			locate: async (ids) =>
+				(await import("./applications")).applicationReview.locate?.(ids) ?? [],
+			onApproved: async (ctx, decision) =>
+				(await import("./applications")).applicationReview.onApproved?.(
+					ctx,
+					decision,
+				),
+			onRejected: async (ctx, decision) =>
+				(await import("./applications")).applicationReview.onRejected?.(
+					ctx,
+					decision,
+				),
 		},
 	},
 	// Ticket orders (spec 4.7): `payments.create({ module: "events" }, { kind: "tickets" })` in

@@ -12,7 +12,7 @@ export const jobReview: ReviewHandlers = {
 	required: "unless-manager",
 	deciders: "scope-managers",
 	// The poster hears about an approval through the optional "job approved" email.
-	announcesApproval: true,
+	ownEmails: ["approved"],
 	async onApproved(_ctx, { id }) {
 		const job = await jobsService.getById(id);
 		if (!job || job.status === "approved") return;

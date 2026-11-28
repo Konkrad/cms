@@ -30,7 +30,7 @@ flowchart LR
 ```
 
 ## Rules
-- **RSVP** (going / maybe / not going) needs a login and is free; it says nothing about capacity.
+- **RSVP** (going / maybe / not going) needs a login and is free; it says nothing about capacity. For an event that signs up on the organiser's site it is only a note for others (no event questions); for an event people apply to, only accepted applicants can say they go ([[event-signup]]).
 - If an event has exactly one product and it costs nothing, answering "yes" or "maybe" issues a free ticket automatically, and "no" cancels it again (unless it was already scanned).
 - Buying a ticket ([[ticket-checkout]]) sets the RSVP to "going".
 - The event page lists who is going or maybe going (name, picture, city and country) to logged-in members only; guests see just the number ([[accounts-and-login]]).

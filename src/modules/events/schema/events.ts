@@ -8,10 +8,18 @@ import {
 } from "drizzle-orm/sqlite-core";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { z } from "zod";
-import { scopes, users, VISIBILITIES } from "~/core/schema";
+import { forms, scopes, users, VISIBILITIES } from "~/core/schema";
 
 export const EVENT_STATUSES = ["draft", "in_review", "published"] as const;
 export type EventStatus = (typeof EVENT_STATUSES)[number];
+
+/**
+ * How people sign up: `standard` (RSVP, or tickets when the event has any), `external` (on the
+ * organiser's own site: a link out; members may still say whether they go) or `application`
+ * (people apply, the organisers accept or reject; accepted people get their place).
+ */
+export const SIGNUP_TYPES = ["standard", "external", "application"] as const;
+export type SignupType = (typeof SIGNUP_TYPES)[number];
 
 export const events = sqliteTable(
 	"events",
@@ -33,6 +41,18 @@ export const events = sqliteTable(
 		longitude: text("longitude"),
 		latitude: text("latitude"),
 		onlineUrl: text("online_url"),
+		signupType: text("signup_type", { enum: SIGNUP_TYPES })
+			.notNull()
+			.default("standard"),
+		// Sign-up page on the organiser's site (`external` events), an http(s) address.
+		externalUrl: text("external_url"),
+		// Applications close at this time (`application` events); otherwise at the start.
+		applicationDeadline: text("application_deadline"),
+		// The application form this event asks (one of the scope's "Event application" forms);
+		// null: the scope's active one.
+		applicationFormId: text("application_form_id").references(() => forms.id, {
+			onDelete: "set null",
+		}),
 		userId: text("user_id")
 			.notNull()
 			.references(() => users.id),

@@ -56,10 +56,18 @@ export interface ReviewHandlers {
 	/** Who decides (default `"above"`). */
 	deciders?: ReviewDeciders;
 	/**
-	 * `true` when `onApproved` tells the submitter itself (jobs: their optional "job approved"
-	 * email); core then emails only rejections. Default: core emails every decision.
+	 * People who may also decide this item, whatever their roles (an event application: the
+	 * event's organisers), never its submitter. Review requests go to them instead of the
+	 * `deciders` when there are any.
 	 */
-	announcesApproval?: boolean;
+	itemDeciders?(itemId: string): Promise<string[]>;
+	/**
+	 * Core emails the type sends itself, with its own wording, so core leaves them out:
+	 * `"requested"` (the deciders hear about a new submission), `"approved"` / `"rejected"` (the
+	 * submitter hears about the decision, from `onApproved` / `onRejected`). Jobs send their
+	 * optional "job approved" email; event applications send all three. Default: core sends all.
+	 */
+	ownEmails?: readonly ReviewEmail[];
 	/**
 	 * Locates items that are not references (an election application has no page): scope and
 	 * title for the queue. Default: the module's `refs` entry of the same type.
@@ -71,4 +79,7 @@ export interface ReviewHandlers {
 	onRejected?(ctx: ReviewContext, decision: ReviewDecision): Promise<void>;
 }
 
-export type ReviewHook = keyof ReviewHandlers;
+export type ReviewHook = "onApproved" | "onRejected";
+
+/** Core's review emails (see `ReviewHandlers.ownEmails`). */
+export type ReviewEmail = "requested" | "approved" | "rejected";

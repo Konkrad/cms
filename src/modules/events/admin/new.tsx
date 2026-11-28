@@ -13,8 +13,14 @@ import {
 	VISIBILITIES,
 	VisibilitySelector,
 } from "~/core/ui";
+import { checkApplicationForm } from "../applications";
 import { eventsService } from "../services/events";
 import type { NewEventContext } from "./new-data";
+import {
+	SignupFields,
+	signupColumns,
+	signupFieldsSchema,
+} from "./signup-fields";
 
 const eventSchema = z.object({
 	title: z.string().min(1, t("events.admin.new.titleIsRequired")),
@@ -35,6 +41,7 @@ const eventSchema = z.object({
 	visibility: z.enum(VISIBILITIES),
 	image1: z.string().optional(),
 	image2: z.string().optional(),
+	...signupFieldsSchema,
 });
 
 export const useCreateEvent = routeAction$(async (data, event) => {
@@ -56,6 +63,14 @@ export const useCreateEvent = routeAction$(async (data, event) => {
 		};
 	}
 
+	const signup = signupColumns(data);
+	if ("error" in signup) return { success: false, error: signup.error };
+	const formProblem = await checkApplicationForm(
+		scope.id,
+		signup.applicationFormId,
+	);
+	if (formProblem) return { success: false, error: formProblem };
+
 	// A draft first: a chapter's public event is published once its proposal is approved
 	// (spec 5.2); core decides whether that review is needed.
 	const created = await eventsService.create({
@@ -75,6 +90,7 @@ export const useCreateEvent = routeAction$(async (data, event) => {
 		userId: user.id,
 		image1: data.image1 || null,
 		image2: data.image2 || null,
+		...signup,
 		status: "draft",
 	});
 	if (
@@ -193,6 +209,8 @@ export const AdminEventNew = component$<Props>(({ groupContext }) => {
 							required
 						/>
 					)}
+
+					<SignupFields applicationForms={groupContext.applicationForms} />
 
 					<VisibilitySelector
 						name="visibility"

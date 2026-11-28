@@ -12,10 +12,16 @@ import {
 	VISIBILITIES,
 	VisibilitySelector,
 } from "~/core/ui";
+import { checkApplicationForm } from "../applications";
 import { eventsService } from "../services/events";
 import type { AdminEventEditData } from "./edit-data";
 import { requireAdminEvent } from "./event-guards";
 import type { NewEventContext } from "./new-data";
+import {
+	SignupFields,
+	signupColumns,
+	signupFieldsSchema,
+} from "./signup-fields";
 
 const editEventSchema = z.object({
 	id: z.string(),
@@ -33,6 +39,7 @@ const editEventSchema = z.object({
 	visibility: z.enum(VISIBILITIES),
 	image1: z.string().optional(),
 	image2: z.string().optional(),
+	...signupFieldsSchema,
 });
 
 export const useEditEvent = routeAction$(async (data, event) => {
@@ -54,6 +61,14 @@ export const useEditEvent = routeAction$(async (data, event) => {
 		};
 	}
 
+	const signup = signupColumns(data);
+	if ("error" in signup) return { success: false, error: signup.error };
+	const formProblem = await checkApplicationForm(
+		groupContext.event.scopeId,
+		signup.applicationFormId,
+	);
+	if (formProblem) return { success: false, error: formProblem };
+
 	try {
 		await eventsService.update(eventId, {
 			title: data.title,
@@ -66,6 +81,7 @@ export const useEditEvent = routeAction$(async (data, event) => {
 			visibility: data.visibility,
 			image1: data.image1 || null,
 			image2: data.image2 || null,
+			...signup,
 		});
 
 		// A published event made public that was never approved goes through review like a
@@ -198,6 +214,14 @@ export const AdminEventEdit = component$<Props>(
 								required
 							/>
 						)}
+
+						<SignupFields
+							signupType={eventData.signupType}
+							externalUrl={eventData.externalUrl}
+							applicationDeadline={eventData.applicationDeadline}
+							applicationFormId={eventData.applicationFormId}
+							applicationForms={groupContext.applicationForms}
+						/>
 
 						<VisibilitySelector
 							name="visibility"

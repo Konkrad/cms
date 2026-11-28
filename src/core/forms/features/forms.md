@@ -19,10 +19,12 @@ flowchart TD
     W --> O["Onboarding survey<br/>(new accounts)"]
     W --> P["Event proposal<br/>(when submitting an event)"]
     W --> D["Event debrief<br/>(after the event)"]
+    W --> A["Event application<br/>(applying to an event)"]
 ```
 
 ## Rules
 - **Which form is used for a purpose:** the one assigned at the nearest scope, going up the tree. A chapter can use its own proposal form, or inherit its region's or the site's.
+- Some workflows let each item pick its own form of the purpose instead (an event's application form): any form of that purpose from the item's scope or above; the assigned one is the default.
 - A form that has answers is **locked**: its questions can no longer change. Admins make an editable copy instead.
 - Answers are checked on the server against the form's questions; free text is stored and shown as plain text.
 - **Surveys:** a public survey can be answered without logging in, with an automatic anti-spam check; a private one needs a login. Each person answers once, unless the form allows changing answers.

@@ -70,6 +70,53 @@ export const forms = {
 	},
 
 	/**
+	 * The forms of `purpose` a scope may use (its own and its ancestors', nearest scope first) and
+	 * which of them is the scope's active one: the choices when an item picks its own form (an
+	 * event's application form).
+	 */
+	async choices(
+		ctx: { scopeId: string },
+		purpose: string,
+	): Promise<{
+		active: { id: string; title: string } | null;
+		forms: Array<{ id: string; title: string }>;
+	}> {
+		const [active, available] = await Promise.all([
+			formAssignmentsService.activeFor(purpose, ctx.scopeId),
+			formsService.listAvailable(ctx.scopeId, purpose),
+		]);
+		return {
+			active: active ? { id: active.id, title: active.title } : null,
+			forms: available.map((f) => ({ id: f.id, title: f.title })),
+		};
+	},
+
+	/**
+	 * One form an item picked, as `active` returns it, when it still exists, has `purpose` and is
+	 * available in the scope (its own or an ancestor's); null otherwise.
+	 */
+	async chosen(
+		ctx: { scopeId: string },
+		purpose: string,
+		formId: string,
+	): Promise<ActiveForm | null> {
+		const form = await formsService.getById(formId);
+		if (
+			!form ||
+			form.purpose !== purpose ||
+			!(await formsService.isAvailableIn(form, ctx.scopeId))
+		)
+			return null;
+		return {
+			id: form.id,
+			title: form.title,
+			description: form.description,
+			schema: form.schema,
+			questions: formQuestions(form.schema),
+		};
+	},
+
+	/**
 	 * Validates the answers against the form's schema on the server and stores them as a result
 	 * by `ctx.userId`, attached to `subjectRef` (`events:event:<id>`). Throws `FormAnswerError`
 	 * (with a message per question) for invalid answers or an unknown form. The form locks.

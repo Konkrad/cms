@@ -30,6 +30,7 @@ Start page of the knowledge base: what the CMS does, why, and how it is built. E
 ## Events
 - [[events]]: **start here**: what the module does, an event's life, where it shows up
 - [[event-proposals]]: creating an event, review, announcement, debrief
+- [[event-signup]]: sign up here, on the organiser's site, or by applying
 - [[ticket-checkout]]: checkout questions, payment, tickets, refunds
 - [[rsvp-and-check-in]]: RSVP, free tickets, scanning at the door, who came
 - [[online-meetings]]: personal join links, the meeting address stays private

@@ -1,5 +1,5 @@
 import type { RequestEventLoader } from "@qwik.dev/router";
-import type { EventPageData } from "~/contracts/events";
+import type { EventApplicationData, EventPageData } from "~/contracts/events";
 import {
 	buildProfileUrl,
 	canManageScope,
@@ -19,8 +19,14 @@ import {
 	updatesFor,
 	type Visibility,
 } from "~/core";
+import {
+	applicationForm,
+	applicationsCloseAt,
+	applicationsOpen,
+} from "./applications";
 import { ownJoinUrl } from "./public-join";
 import { CHECKOUT_CONTEXT } from "./requirements";
+import { applicationsService } from "./services/applications";
 import { eventsService } from "./services/events";
 import { inventoryGroupsService } from "./services/inventory-groups";
 import { participationService } from "./services/participation";
@@ -102,6 +108,40 @@ export async function getViewableEvent(
 	const url = await itemUrl("events:event", event);
 	requireCanonicalUrl(requestEvent, `${url}${suffix}`);
 	return { event, viewer, url };
+}
+
+/** Only web addresses are linked to (never `javascript:` or other schemes). */
+export function webAddress(url: string | null): string | null {
+	if (!url) return null;
+	try {
+		const parsed = new URL(url);
+		return parsed.protocol === "https:" || parsed.protocol === "http:"
+			? parsed.href
+			: null;
+	} catch {
+		return null;
+	}
+}
+
+/** The viewer's side of applying to an `application` event (null for guests and other events). */
+async function applicationOf(
+	event: Parameters<typeof applicationsOpen>[0] & {
+		id: string;
+		scopeId: string;
+	},
+	viewer: Viewer,
+): Promise<EventApplicationData | null> {
+	if (event.signupType !== "application" || !viewer) return null;
+	const own = await applicationsService.getFor(event.id, viewer.id);
+	const closesAt = applicationsCloseAt(event);
+	if (own) return { state: own.status, closesAt, questions: [] };
+	if (!applicationsOpen(event))
+		return { state: "closed", closesAt, questions: [] };
+	return {
+		state: "open",
+		closesAt,
+		questions: (await applicationForm(event))?.questions ?? [],
+	};
 }
 
 const shuffle = <T>(arr: T[]): T[] => {
@@ -264,6 +304,10 @@ export async function loadEventPage(
 		country: event.country,
 		latitude: event.latitude,
 		longitude: event.longitude,
+		signupType: event.signupType,
+		externalUrl:
+			event.signupType === "external" ? webAddress(event.externalUrl) : null,
+		application: await applicationOf(event, userData),
 		// The viewer's own join link; the meeting address itself never leaves the server.
 		joinUrl: await ownJoinUrl(event, userData?.id),
 		// Guests only get the organizer's first name.

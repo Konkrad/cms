@@ -394,6 +394,22 @@ export const organizersService = {
 		return !!added;
 	},
 
+	/** Ids of everyone who organises the event: its creator and the people added to it. */
+	async idsOf(eventId: string): Promise<string[]> {
+		const [creator] = await db
+			.select({ id: events.userId })
+			.from(events)
+			.where(eq(events.id, eventId))
+			.limit(1);
+		const added = await db
+			.select({ id: eventOrganizers.userId })
+			.from(eventOrganizers)
+			.where(eq(eventOrganizers.eventId, eventId));
+		return [
+			...new Set([...(creator ? [creator.id] : []), ...added.map((a) => a.id)]),
+		];
+	},
+
 	/** The added organisers of an event (public shapes), oldest first. */
 	async list(eventId: string) {
 		return db

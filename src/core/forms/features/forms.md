@@ -19,6 +19,7 @@ flowchart TD
     W --> O["Onboarding survey<br/>(new accounts)"]
     W --> P["Event proposal<br/>(when submitting an event)"]
     W --> D["Event debrief<br/>(after the event)"]
+    W --> A["Event application<br/>(applying to an event)"]
 ```
 
 ## Rules

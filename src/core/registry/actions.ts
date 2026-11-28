@@ -2,6 +2,7 @@
 // re-export via RELATIVE paths only (the production Rollup transform mis-resolves aliases).
 export { useSubmitApplication } from "../../modules/elections/actions";
 export {
+	useApplyToEvent,
 	useCreateCheckoutSession,
 	useGenerateSecureUrl,
 	useUpdateParticipation,

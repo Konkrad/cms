@@ -7,7 +7,7 @@ tags: [events, overview]
 ---
 # Events
 
-The events module lets every scope ([[scopes-and-roles]]) organise events: in person, online or both, free or paid, open to everyone or members only ([[visibility]]). It is optional: an installation can switch it off ([[application-structure]]).
+The events module lets every scope ([[scopes-and-roles]]) organise events: in person, online or both, free or paid, open to everyone or members only ([[visibility]]). People sign up here, on the organiser's own site, or by applying ([[event-signup]]). It is optional: an installation can switch it off ([[application-structure]]).
 
 ## An event's life
 
@@ -16,7 +16,7 @@ flowchart LR
     A["Create<br/>(admin, draft)"] --> B["Set up tickets<br/>(optional)"]
     B --> C["Submit"]
     C --> D["Published"]
-    D --> E["People RSVP<br/>or buy tickets"]
+    D --> E["People RSVP, buy tickets,<br/>or apply"]
     E --> F["Check-in<br/>at the door"]
     F --> G["Afterwards:<br/>photos, badges,<br/>debrief"]
 ```
@@ -25,6 +25,7 @@ flowchart LR
 |---|---|---|
 | Create & publish | Created as a draft in a scope's admin area; published directly or after approval. | [[event-proposals]] |
 | Tickets | Optional. Places come in capacity pools, shared by ticket types with a price, a per-person limit and how many people one ticket covers. | [[ticket-checkout]] |
+| Sign-up | Here (RSVP or tickets), on the organiser's own site (a link), or by applying: the organisers accept or reject on the Applications tab. | [[event-signup]] |
 | RSVP | "Going / maybe / not going", no payment, no capacity. Buying a ticket sets "going" automatically. | [[rsvp-and-check-in]] |
 | Buy | Questions (food, photo consent), attendee names, then payment. A €0 ticket goes through the same steps and is issued at once. | [[ticket-checkout]] |
 | Free tickets by hand | Admins can issue a free ticket to someone's email address, e.g. for guests or press. | [[rsvp-and-check-in]] |
@@ -35,7 +36,7 @@ flowchart LR
 ## Where events show up
 - **Public:** the Events page of each scope (its own and its parents' events, plus public events from scopes below: [[visibility]]), the event's own page, page-builder blocks, the scope's home page, the sitemap (public events only), a calendar file in the ticket email (never the online meeting address: [[online-meetings]]).
 - **Personal:** "My tickets" in the user menu, and the food preference / photo consent settings in the profile.
-- **Admin:** the Events section in every scope's admin area, including the root. Per event: details, tickets, orders, participants, who came, organisers, attendance, scan, free tickets, photos, updates, review and statistics ([[statistics]]); the Statistics page of a scope adds an events section.
+- **Admin:** the Events section in every scope's admin area, including the root. Per event: details, tickets, orders, participants, who came, applications, organisers, attendance, scan, free tickets, photos, updates, review and statistics ([[statistics]]); the Statistics page of a scope adds an events section.
 
 ## Rules that hold everywhere
 - Every event belongs to one scope and has one address under it ([[urls-and-pages]]).

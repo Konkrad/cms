@@ -138,6 +138,32 @@ export async function canDecide(
 	return !!parent && canManageScope(user, parent.id, "coordinator");
 }
 
+/** The core emails the item type sends itself (`ownEmails`). */
+function policyOwnEmails(ref: string): readonly string[] {
+	const [owner, type] = ref.split(":");
+	return reviewTypeDefinition(owner, type)?.ownEmails ?? [];
+}
+
+/** The item type's extra deciders for this item (`itemDeciders`), never including nobody. */
+async function itemDecidersOf(ref: string): Promise<string[]> {
+	const [owner, type, ...rest] = ref.split(":");
+	const def = reviewTypeDefinition(owner, type);
+	return def?.itemDeciders ? def.itemDeciders(rest.join(":")) : [];
+}
+
+/**
+ * Whether the user may decide this submission: by the type's `deciders` rule (`canDecide`), or
+ * as one of the item's own deciders (an event's organisers); never the submitter.
+ */
+export async function mayDecide(
+	user: AccessUser,
+	review: Pick<Review, "ref" | "scopeId" | "submittedBy">,
+): Promise<boolean> {
+	if (!user || user.id === review.submittedBy) return false;
+	if (await canDecide(user, review, policyOf(review.ref).deciders)) return true;
+	return (await itemDecidersOf(review.ref)).includes(user.id);
+}
+
 /** Direct role holders a request goes to, by deciders rule. */
 const REQUEST_ROLES: Record<ReviewDeciders, readonly string[]> = {
 	above: ["coordinator"],
@@ -267,12 +293,15 @@ export const reviews = {
 			data: answers,
 			formId: input.formId ?? null,
 		});
-		const to = await reviewRecipients(
-			item.scopeId,
-			ctx.userId,
-			policyOf(ref).deciders,
-		);
-		if (to.length)
+		const own = (await itemDecidersOf(ref)).filter((id) => id !== ctx.userId);
+		const to = own.length
+			? own
+			: await reviewRecipients(
+					item.scopeId,
+					ctx.userId,
+					policyOf(ref).deciders,
+				);
+		if (to.length && !policyOwnEmails(ref).includes("requested"))
 			await notify("reviews.requested", { to, data: { reviewId: review.id } });
 		return { required: true, reviewId: review.id };
 	},
@@ -290,10 +319,41 @@ export const reviews = {
 	/** Whether the user may decide the item's pending submission (to preview a hidden item). */
 	async canReview(user: AccessUser, ref: string): Promise<boolean> {
 		const latest = await reviewsService.latestFor(ref);
-		return (
-			latest?.status === "in_review" &&
-			canDecide(user, latest, policyOf(ref).deciders)
+		return latest?.status === "in_review" && mayDecide(user, latest);
+	},
+
+	/**
+	 * Approves or rejects an item's pending submission from the module's own admin page (an
+	 * event's Applications tab): the same decision as in the review queue.
+	 */
+	decide: (
+		user: { id: string },
+		reviewId: string,
+		decision: { approve: boolean; comment?: string | null },
+	) => decideReview(user, reviewId, decision),
+
+	/**
+	 * The latest submission of each item with its answers and whether the viewer may decide it,
+	 * by ref (items never submitted are left out): a module's own list of submissions.
+	 */
+	async listFor(
+		viewer: { id: string },
+		refs: readonly string[],
+	): Promise<Map<string, ReviewQueueItem>> {
+		const latest = await reviewsService.latestForMany(refs);
+		const entries = await Promise.all(
+			[...latest].map(
+				async ([ref, r]) =>
+					[
+						ref,
+						await queueItem(
+							r,
+							r.status === "in_review" && (await mayDecide(viewer, r)),
+						),
+					] as const,
+			),
 		);
+		return new Map(entries);
 	},
 
 	/**
@@ -337,8 +397,7 @@ export async function decideReview(
 	const review = await reviewsService.getById(reviewId);
 	if (!review || review.status !== "in_review")
 		throw new ReviewError(t("core.reviews.notWaiting"));
-	if (!(await canDecide(user, review, policyOf(review.ref).deciders)))
-		throw new ReviewAccessError();
+	if (!(await mayDecide(user, review))) throw new ReviewAccessError();
 	const comment = decision.comment?.trim() || null;
 	if (!decision.approve && !comment)
 		throw new ReviewError(t("core.reviews.commentRequired"));
@@ -366,10 +425,8 @@ export async function decideReview(
 			data: review.data ?? null,
 		},
 	});
-	const announced =
-		decision.approve &&
-		reviewTypeDefinition(owner, type)?.announcesApproval === true;
-	if (!announced)
+	const own = reviewTypeDefinition(owner, type)?.ownEmails ?? [];
+	if (!own.includes(decision.approve ? "approved" : "rejected"))
 		await notify("reviews.decided", {
 			to: review.submittedBy,
 			data: { reviewId: review.id },
@@ -426,44 +483,51 @@ export async function reviewQueue(
 		reviewsService.listInScopes(subtree, { status: "in_review" }),
 		reviewsService.listInScopes(subtree, { submittedBy: viewer.id, limit: 50 }),
 	]);
-	const gone = new Map<string, boolean>();
-	const toItem = async (
-		r: (typeof inReview)[number],
-		decidable: boolean,
-	): Promise<ReviewQueueItem> => {
-		const [item, url] = await Promise.all([
-			locateReviewItem(r.ref),
-			reviewItemUrl(r.ref),
-		]);
-		gone.set(r.id, !item);
-		return {
+	const decidable = await Promise.all(
+		inReview.map((r) => mayDecide(viewer, r)),
+	);
+	const pending = await Promise.all(
+		inReview.filter((_, i) => decidable[i]).map((r) => queueEntry(r, true)),
+	);
+	return {
+		// A submission whose item was deleted meanwhile has nothing left to decide.
+		pending: pending.filter((e) => !e.gone).map((e) => e.item),
+		mine: (await Promise.all(mine.map((r) => queueEntry(r, false)))).map(
+			(e) => e.item,
+		),
+	};
+}
+
+/** A submission as a queue row; `gone` when its item no longer exists. */
+async function queueEntry(
+	r: Review & { submitterName?: string },
+	decidable: boolean,
+): Promise<{ item: ReviewQueueItem; gone: boolean }> {
+	const [item, url] = await Promise.all([
+		locateReviewItem(r.ref),
+		reviewItemUrl(r.ref),
+	]);
+	return {
+		gone: !item,
+		item: {
 			reviewId: r.id,
 			ref: r.ref,
 			title: item?.title ?? r.ref,
 			url,
 			scopeId: r.scopeId,
 			status: r.status,
-			submitterName: r.submitterName,
+			submitterName: r.submitterName ?? "",
 			submittedAt: r.createdAt,
 			comment: r.comment,
 			decidedAt: r.decidedAt,
 			canDecide: decidable,
 			answers: await answersOf(r),
-		};
-	};
-	const decidable = await Promise.all(
-		inReview.map((r) => canDecide(viewer, r, policyOf(r.ref).deciders)),
-	);
-	return {
-		// A submission whose item was deleted meanwhile has nothing left to decide.
-		pending: (
-			await Promise.all(
-				inReview.filter((_, i) => decidable[i]).map((r) => toItem(r, true)),
-			)
-		).filter((item) => !gone.get(item.reviewId)),
-		mine: await Promise.all(mine.map((r) => toItem(r, false))),
+		},
 	};
 }
+
+const queueItem = async (r: Review, decidable: boolean) =>
+	(await queueEntry(r, decidable)).item;
 
 /**
  * Adds each item's latest review (`{ status, comment }` or null) to admin list rows of core

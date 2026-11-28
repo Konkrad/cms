@@ -10,6 +10,7 @@ import {
 } from "~/core";
 import { getViewableEvent } from "./public-event";
 import { CHECKOUT_CONTEXT } from "./requirements";
+import { applicationsService } from "./services/applications";
 import { inventoryGroupsService } from "./services/inventory-groups";
 import { photosService } from "./services/photos";
 
@@ -24,6 +25,18 @@ export async function loadCheckoutPage(
 	if (!viewable)
 		throw requestEvent.error(404, t("events.publicCheckout.eventNotFound"));
 	const eventId = viewable.event.id;
+	// External events sell nothing here; application events only to accepted applicants (the
+	// checkout action checks again).
+	if (viewable.event.signupType === "external")
+		throw requestEvent.error(404, t("events.publicCheckout.eventNotFound"));
+	if (
+		viewable.event.signupType === "application" &&
+		!(
+			viewable.viewer &&
+			(await applicationsService.isAccepted(eventId, viewable.viewer.id))
+		)
+	)
+		throw requestEvent.redirect(302, viewable.url);
 
 	const groups = await inventoryGroupsService.getByEventId(eventId);
 

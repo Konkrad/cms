@@ -2,11 +2,14 @@ import { afterEach, describe, expect, it } from "vitest";
 import { resolveHandlerCall } from "~/core/registry/handlers";
 import { ReviewAccessError, reviews } from "~/core/reviews/reviews";
 import { processHandlerCallsOnce } from "~/core/scheduler/handler-calls";
+import { scopesService } from "~/core/scopes/scopes.service";
 import { signupColumns } from "~/modules/events/admin/signup-fields";
 import {
 	ApplicationError,
+	applicationForm,
 	applicationRef,
 	applyToEvent,
+	checkApplicationForm,
 } from "~/modules/events/applications";
 import { applicationsService } from "~/modules/events/services/applications";
 import { organizersService } from "~/modules/events/services/attendance";
@@ -172,6 +175,140 @@ describe("event applications", () => {
 	});
 });
 
+/** An "Event application" form of a scope, with one required question; optionally its default. */
+function applicationFormIn(scopeId: string, title: string, asDefault = false) {
+	const id = crypto.randomUUID();
+	const db = openDb();
+	db.prepare(
+		"INSERT INTO forms (id, scope_id, title, slug, schema, purpose, visibility, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'events.application', 'private', ?, ?)",
+	).run(
+		id,
+		scopeId,
+		title,
+		`f-${id.slice(0, 8)}`,
+		JSON.stringify({
+			pages: [
+				{
+					name: "p1",
+					elements: [
+						{ type: "text", name: "why", title: "Why?", isRequired: true },
+					],
+				},
+			],
+		}),
+		new Date().toISOString(),
+		new Date().toISOString(),
+	);
+	if (asDefault)
+		db.prepare(
+			"INSERT OR REPLACE INTO form_assignments (purpose, scope_id, form_id, updated_at) VALUES ('events.application', ?, ?, ?)",
+		).run(scopeId, id, new Date().toISOString());
+	db.close();
+	cleanups.push(() => {
+		const db2 = openDb();
+		db2.prepare("DELETE FROM form_assignments WHERE form_id = ?").run(id);
+		db2.prepare("DELETE FROM form_results WHERE form_id = ?").run(id);
+		db2
+			.prepare(
+				"UPDATE events SET application_form_id = NULL WHERE application_form_id = ?",
+			)
+			.run(id);
+		db2.prepare("DELETE FROM forms WHERE id = ?").run(id);
+		db2.close();
+	});
+	return id;
+}
+
+describe("the application form of an event", () => {
+	it("asks the form picked for the event, else the scope's default", async () => {
+		const creator = user();
+		const root = await scopesService.ensureRoot();
+		const scope = await scopesService.create(
+			{
+				parentId: root.id,
+				kind: "region",
+				slug: `af-${Date.now().toString(36)}`,
+				name: "Forms region",
+			},
+			new Set(),
+		);
+		cleanups.push(() => {
+			const db = openDb();
+			db.prepare("DELETE FROM scopes WHERE id = ?").run(scope.id);
+			db.close();
+		});
+		const fallback = applicationFormIn(scope.id, "Default form", true);
+		const workshop = applicationFormIn(scope.id, "Workshop form");
+		const ev = createTestEvent(creator, { scopeId: scope.id });
+		cleanups.push(ev.cleanup);
+
+		expect(
+			(await applicationForm({ scopeId: scope.id, applicationFormId: null }))
+				?.id,
+		).toBe(fallback);
+		expect(
+			(
+				await applicationForm({
+					scopeId: scope.id,
+					applicationFormId: workshop,
+				})
+			)?.id,
+		).toBe(workshop);
+
+		// A form of another scope (not above this one) cannot be picked, and is ignored if stored.
+		const sibling = await scopesService.create(
+			{
+				parentId: root.id,
+				kind: "region",
+				slug: `as-${Date.now().toString(36)}`,
+				name: "Other region",
+			},
+			new Set(),
+		);
+		cleanups.push(() => {
+			const db = openDb();
+			db.prepare("DELETE FROM scopes WHERE id = ?").run(sibling.id);
+			db.close();
+		});
+		const foreign = applicationFormIn(sibling.id, "Other form");
+		expect(await checkApplicationForm(scope.id, foreign)).toBeTruthy();
+		expect(await checkApplicationForm(scope.id, workshop)).toBeNull();
+		expect(await checkApplicationForm(scope.id, null)).toBeNull();
+		expect(
+			(await applicationForm({ scopeId: scope.id, applicationFormId: foreign }))
+				?.id,
+		).toBe(fallback);
+	});
+
+	it("checks the answers against the event's form", async () => {
+		const creator = user();
+		const root = await scopesService.ensureRoot();
+		const form = applicationFormIn(root.id, "Root workshop form");
+		const event = await applicationEvent(creator);
+		const db = openDb();
+		db.prepare("UPDATE events SET application_form_id = ? WHERE id = ?").run(
+			form,
+			event.id,
+		);
+		db.close();
+		const withForm = await eventsService.getById(event.id);
+		const applicant = user();
+		await expect(
+			applyToEvent(applicant, withForm as typeof event, {}),
+		).rejects.toThrow();
+		// Nothing stays behind: the person can correct the answers and apply.
+		expect(
+			await applicationsService.getFor(event.id, applicant),
+		).toBeUndefined();
+		await applyToEvent(applicant, withForm as typeof event, {
+			why: "To learn",
+		});
+		expect(
+			(await applicationsService.getFor(event.id, applicant))?.status,
+		).toBe("in_review");
+	});
+});
+
 describe("sign-up fields", () => {
 	it("an external event needs a web address, never another scheme", () => {
 		expect(
@@ -190,6 +327,7 @@ describe("sign-up fields", () => {
 			signupType: "external",
 			externalUrl: "https://example.org/register",
 			applicationDeadline: null,
+			applicationFormId: null,
 		});
 	});
 

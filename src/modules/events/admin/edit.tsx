@@ -12,6 +12,7 @@ import {
 	VISIBILITIES,
 	VisibilitySelector,
 } from "~/core/ui";
+import { checkApplicationForm } from "../applications";
 import { eventsService } from "../services/events";
 import type { AdminEventEditData } from "./edit-data";
 import { requireAdminEvent } from "./event-guards";
@@ -62,6 +63,11 @@ export const useEditEvent = routeAction$(async (data, event) => {
 
 	const signup = signupColumns(data);
 	if ("error" in signup) return { success: false, error: signup.error };
+	const formProblem = await checkApplicationForm(
+		groupContext.event.scopeId,
+		signup.applicationFormId,
+	);
+	if (formProblem) return { success: false, error: formProblem };
 
 	try {
 		await eventsService.update(eventId, {
@@ -213,6 +219,8 @@ export const AdminEventEdit = component$<Props>(
 							signupType={eventData.signupType}
 							externalUrl={eventData.externalUrl}
 							applicationDeadline={eventData.applicationDeadline}
+							applicationFormId={eventData.applicationFormId}
+							applicationForms={groupContext.applicationForms}
 						/>
 
 						<VisibilitySelector

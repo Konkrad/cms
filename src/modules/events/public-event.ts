@@ -125,10 +125,8 @@ export function webAddress(url: string | null): string | null {
 
 /** The viewer's side of applying to an `application` event (null for guests and other events). */
 async function applicationOf(
-	event: Parameters<typeof applicationsOpen>[0] & {
-		id: string;
-		scopeId: string;
-	},
+	event: Parameters<typeof applicationsOpen>[0] &
+		Parameters<typeof applicationForm>[0] & { id: string },
 	viewer: Viewer,
 ): Promise<EventApplicationData | null> {
 	if (event.signupType !== "application" || !viewer) return null;

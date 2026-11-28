@@ -12,4 +12,5 @@ CREATE TABLE `event_applications` (
 ALTER TABLE `events` ADD `signup_type` text DEFAULT 'standard' NOT NULL;--> statement-breakpoint
 ALTER TABLE `events` ADD `external_url` text;--> statement-breakpoint
 ALTER TABLE `events` ADD `application_deadline` text;--> statement-breakpoint
+ALTER TABLE `events` ADD `application_form_id` text REFERENCES forms(id) ON DELETE SET NULL;--> statement-breakpoint
 CREATE UNIQUE INDEX `event_applications_event_user_unique` ON `event_applications` (`event_id`,`user_id`);

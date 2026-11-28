@@ -25,7 +25,9 @@ flowchart TD
 
 ## Rules
 - **Organiser's site:** the event is listed like any other, with a button to the organiser's sign-up page (a web address only). Nothing is sold here. Logged-in members can still say "going / maybe / not going", without the event questions (food, photos), so others see who goes.
-- **By applying:** people answer the application form of the event's scope (the nearest scope up the tree that set one, like the proposal form: [[forms]]); without a form they apply with one click. A guest is asked to log in first.
+- **By applying:** people answer the event's application form. When creating or editing the event, the organiser picks any "Event application" form of the event's scope or the scopes above it ([[forms]]), or leaves the scope's default (the one set under Active forms, inherited down the tree). Without any form they apply with one click. A guest is asked to log in first.
+- Forms are built under Forms by the scope's managers; everyone who may create an event there may build one. Added organisers without a role on the scope pick from the existing ones.
+- The form can be changed later; earlier applicants' answers stay with the questions they answered.
 - One application per person and event. Applications close at the deadline, or when the event starts if there is none.
 - The event's **organisers** (its creator and the people added: [[event-organisers]]) accept or reject applications on the event's **Applications** tab, with the answers, how many are waiting, accepted and not accepted, and the places left on tickets. The managers of the event's scope or above may decide too, also in the [[review-flow]] queue. Nobody decides their own application.
 - **Accepted:** without tickets, the person is signed up ("going"); with tickets, they may now get one in the checkout, and only accepted people can. Applicants who are not accepted can neither RSVP nor buy.
@@ -39,5 +41,5 @@ One application per person and event with its state (waiting, accepted, not acce
 - 2026-11: "pay at the door" needs no own feature: such an event signs up here without tickets, and the description says what it costs.
 - 2026-11: applications go through the site's one [[review-flow]], with the event's organisers as deciders, rather than an approve button of their own; the events module writes the emails, because the review flow's wording ("published", "submit again") does not fit.
 - 2026-11: a rejection may come without a comment; the applicant then gets a friendly default text.
-- **Open:** the organisers choose no form per event: the application form comes from the scope, and its managers build it under Forms. A form per event would let workshops ask different questions.
+- 2026-11: each event picks its application form, so a workshop and a camp of the same chapter can ask different questions; the scope's active form is only the default. Organisers build no forms on the event itself: whoever may create an event may also build forms in that scope.
 - **Open:** accepting is not limited by the places left; the tab only shows the number.

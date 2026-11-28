@@ -94,9 +94,23 @@ export class ApplicationError extends Error {
 	}
 }
 
-/** The active application form of the event's scope, or null (then applying asks nothing). */
-export function applicationForm(event: Pick<Event, "scopeId">) {
-	return forms.active({ scopeId: event.scopeId }, APPLICATION_PURPOSE);
+/**
+ * The application form the event asks: the one picked for it (while it is still an "Event
+ * application" form of its scope or above), else the scope's active one; null asks nothing.
+ */
+export async function applicationForm(
+	event: Pick<Event, "scopeId" | "applicationFormId">,
+) {
+	const ctx = { scopeId: event.scopeId };
+	const picked = event.applicationFormId
+		? await forms.chosen(ctx, APPLICATION_PURPOSE, event.applicationFormId)
+		: null;
+	return picked ?? forms.active(ctx, APPLICATION_PURPOSE);
+}
+
+/** The application forms an event of this scope can pick, and the scope's default. */
+export function applicationFormChoices(scopeId: string) {
+	return forms.choices({ scopeId }, APPLICATION_PURPOSE);
 }
 
 /**
@@ -133,6 +147,21 @@ export async function applyToEvent(
 			to,
 			data: { applicationId: application.id },
 		});
+}
+
+/**
+ * Whether a picked application form may be used by an event of this scope (an "Event
+ * application" form of the scope or above); no pick is always fine.
+ */
+export async function checkApplicationForm(
+	scopeId: string,
+	formId: string | null,
+): Promise<string | null> {
+	if (!formId) return null;
+	const { forms } = await applicationFormChoices(scopeId);
+	return forms.some((f) => f.id === formId)
+		? null
+		: t("events.admin.signup.unknownForm");
 }
 
 export { FormAnswerError };

@@ -6,6 +6,7 @@ import { SIGNUP_TYPES, type SignupType } from "../schema/events";
 /** The sign-up fields of the event form (create and edit). */
 export const signupFieldsSchema = {
 	signupType: z.enum(SIGNUP_TYPES).default("standard"),
+	applicationFormId: z.string().max(100).optional(),
 	externalUrl: z.string().max(2000).optional(),
 	applicationDeadline: z.string().optional(),
 };
@@ -18,11 +19,13 @@ export function signupColumns(data: {
 	signupType: SignupType;
 	externalUrl?: string;
 	applicationDeadline?: string;
+	applicationFormId?: string;
 }):
 	| {
 			signupType: SignupType;
 			externalUrl: string | null;
 			applicationDeadline: string | null;
+			applicationFormId: string | null;
 	  }
 	| { error: string } {
 	let externalUrl: string | null = null;
@@ -45,6 +48,9 @@ export function signupColumns(data: {
 		signupType: data.signupType,
 		externalUrl,
 		applicationDeadline: deadline?.toISOString() ?? null,
+		// Checked against the scope's forms by `checkApplicationForm` (applications.ts); empty: the scope's default.
+		applicationFormId:
+			(data.signupType === "application" && data.applicationFormId) || null,
 	};
 }
 
@@ -53,6 +59,12 @@ export const SignupFields = component$<{
 	signupType?: SignupType;
 	externalUrl?: string | null;
 	applicationDeadline?: string | null;
+	applicationFormId?: string | null;
+	/** The scope's "Event application" forms and its default (from the page's loader). */
+	applicationForms: {
+		active: { id: string; title: string } | null;
+		forms: Array<{ id: string; title: string }>;
+	};
 }>((props) => {
 	const type = useSignal<SignupType>(props.signupType ?? "standard");
 	return (
@@ -87,6 +99,28 @@ export const SignupFields = component$<{
 			)}
 			{type.value === "application" && (
 				<div class="space-y-1">
+					<Select
+						name="applicationFormId"
+						label={t("events.admin.signup.form")}
+						value={props.applicationFormId ?? ""}
+					>
+						<option value="" selected={!props.applicationFormId}>
+							{props.applicationForms.active
+								? t("events.admin.signup.formDefault", {
+										title: props.applicationForms.active.title,
+									})
+								: t("events.admin.signup.formNone")}
+						</option>
+						{props.applicationForms.forms.map((f) => (
+							<option
+								key={f.id}
+								value={f.id}
+								selected={f.id === props.applicationFormId}
+							>
+								{f.title}
+							</option>
+						))}
+					</Select>
 					<Input
 						name="applicationDeadline"
 						type="datetime-local"

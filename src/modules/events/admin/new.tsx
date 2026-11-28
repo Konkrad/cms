@@ -13,6 +13,7 @@ import {
 	VISIBILITIES,
 	VisibilitySelector,
 } from "~/core/ui";
+import { checkApplicationForm } from "../applications";
 import { eventsService } from "../services/events";
 import type { NewEventContext } from "./new-data";
 import {
@@ -64,6 +65,11 @@ export const useCreateEvent = routeAction$(async (data, event) => {
 
 	const signup = signupColumns(data);
 	if ("error" in signup) return { success: false, error: signup.error };
+	const formProblem = await checkApplicationForm(
+		scope.id,
+		signup.applicationFormId,
+	);
+	if (formProblem) return { success: false, error: formProblem };
 
 	// A draft first: a chapter's public event is published once its proposal is approved
 	// (spec 5.2); core decides whether that review is needed.
@@ -204,7 +210,7 @@ export const AdminEventNew = component$<Props>(({ groupContext }) => {
 						/>
 					)}
 
-					<SignupFields />
+					<SignupFields applicationForms={groupContext.applicationForms} />
 
 					<VisibilitySelector
 						name="visibility"

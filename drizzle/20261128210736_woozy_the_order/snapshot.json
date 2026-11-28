@@ -1,7 +1,7 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "0a9ba559-1091-4a1c-93a8-719a4afa8bf0",
+  "id": "db5d44e0-089b-4420-8b51-51f59eb450d3",
   "prevIds": [
     "2bf9f9f0-1014-41b8-ba22-4eed88483a3b"
   ],
@@ -2371,6 +2371,16 @@
       "default": null,
       "generated": null,
       "name": "application_deadline",
+      "entityType": "columns",
+      "table": "events"
+    },
+    {
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "application_form_id",
       "entityType": "columns",
       "table": "events"
     },
@@ -4928,6 +4938,21 @@
       "name": "fk_event_photos_uploaded_by_users_id_fk",
       "entityType": "fks",
       "table": "event_photos"
+    },
+    {
+      "columns": [
+        "application_form_id"
+      ],
+      "tableTo": "forms",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "SET NULL",
+      "nameExplicit": false,
+      "name": "fk_events_application_form_id_forms_id_fk",
+      "entityType": "fks",
+      "table": "events"
     },
     {
       "columns": [

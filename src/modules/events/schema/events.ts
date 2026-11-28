@@ -8,7 +8,7 @@ import {
 } from "drizzle-orm/sqlite-core";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { z } from "zod";
-import { scopes, users, VISIBILITIES } from "~/core/schema";
+import { forms, scopes, users, VISIBILITIES } from "~/core/schema";
 
 export const EVENT_STATUSES = ["draft", "in_review", "published"] as const;
 export type EventStatus = (typeof EVENT_STATUSES)[number];
@@ -48,6 +48,11 @@ export const events = sqliteTable(
 		externalUrl: text("external_url"),
 		// Applications close at this time (`application` events); otherwise at the start.
 		applicationDeadline: text("application_deadline"),
+		// The application form this event asks (one of the scope's "Event application" forms);
+		// null: the scope's active one.
+		applicationFormId: text("application_form_id").references(() => forms.id, {
+			onDelete: "set null",
+		}),
 		userId: text("user_id")
 			.notNull()
 			.references(() => users.id),

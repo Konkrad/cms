@@ -39,6 +39,7 @@ sequenceDiagram
 
 ## What others can see
 - Other people only ever see a person's **public profile**: name, public thumbnail picture, badges ([[badges]]). Logged-in members also see the city and country the person lives in; guests never do. Email address, exact location, birth period, gender, food preference, photo consent and the full-size picture are private.
+- Lists of who takes part (an event's participants, a scope's members) are shown to logged-in members only; guests see just the number.
 - The member search in pickers returns names and thumbnails only, so the member list can't be harvested for email addresses.
 - Platform admins see email addresses in the users list; scope managers see members of their own scopes only.
 
@@ -46,3 +47,4 @@ sequenceDiagram
 - Email login instead of passwords: nothing to leak or reset, and every account has a verified address.
 - Privacy is enforced where data is loaded, not where it is shown: pages about other people only ever receive the public profile.
 - 2026-11: city and country are not private but internal: logged-in members see them on profile cards and participant lists, guests never do.
+- 2026-11: who takes part is internal too: an event's participants and a scope's members are listed to logged-in members only; guests see the number.

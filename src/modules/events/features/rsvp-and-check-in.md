@@ -33,7 +33,7 @@ flowchart LR
 - **RSVP** (going / maybe / not going) needs a login and is free; it says nothing about capacity.
 - If an event has exactly one product and it costs nothing, answering "yes" or "maybe" issues a free ticket automatically, and "no" cancels it again (unless it was already scanned).
 - Buying a ticket ([[ticket-checkout]]) sets the RSVP to "going".
-- The event page shows who is going or maybe going (name and picture); their city and country only to logged-in members ([[accounts-and-login]]).
+- The event page lists who is going or maybe going (name, picture, city and country) to logged-in members only; guests see just the number ([[accounts-and-login]]).
 - **Free tickets by hand:** admins can send a free ticket to any email address (guests, speakers, press); an account is created for that address if needed.
 - **Check-in:** a managing role scans the QR code with a phone. A ticket can be scanned only once; a second scan shows when it was used.
 - **Came** = on a scanned ticket (a scan lets in everyone on it), joined through their personal link ([[online-meetings]]), or marked by an organiser.

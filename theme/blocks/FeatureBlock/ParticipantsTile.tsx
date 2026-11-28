@@ -55,7 +55,19 @@ export const ParticipantsTile = component$<ParticipantsTileProps>((props) => {
 				{title}
 			</h3>
 
-			{hasEnough ? (
+			{hasEnough && displayParticipants.length === 0 ? (
+				// Guests get the number only: who takes part is shown to logged-in members.
+				<div class="space-y-1 mb-2">
+					<p class="font-bold text-[16px] leading-[1.348] text-white">
+						{t("theme.participantsTile.people", { count })}
+					</p>
+					{props.summaryLine && (
+						<p class="text-[16px] leading-[1.348] text-white">
+							{props.summaryLine}
+						</p>
+					)}
+				</div>
+			) : hasEnough ? (
 				<>
 					{/* Stacked avatar row */}
 					<div class="flex items-center mb-4">

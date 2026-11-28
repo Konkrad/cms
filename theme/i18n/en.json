@@ -428,6 +428,8 @@
 	"theme.participantsTile.and": "and",
 	"theme.participantsTile.others_one": "{count} other",
 	"theme.participantsTile.others_other": "{count} others",
+	"theme.participantsTile.people_one": "{count} person",
+	"theme.participantsTile.people_other": "{count} people",
 	"theme.participationToggle.going": "✓ Going",
 	"theme.participationToggle.maybe": "? Maybe",
 	"theme.participationToggle.notGoing": "✗ Not Going",

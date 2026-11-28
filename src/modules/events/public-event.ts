@@ -170,7 +170,10 @@ export async function loadEventPage(
 
 	const participationSummary = await participationService.getSummary(eventId);
 
-	const going = await participationService.getGoingParticipants(eventId);
+	// Who is going is internal: listed for logged-in members only, guests see the number.
+	const going = userData
+		? await participationService.getGoingParticipants(eventId)
+		: [];
 	// userId -> scope label (e.g. "Local Rep Berlin")
 	const userGroupLabels = await scopeLabels(going.map((u) => u.id));
 
@@ -180,9 +183,8 @@ export async function loadEventPage(
 		familyName: u.familyName,
 		profilePictureSmall: u.profilePictureSmallUrl,
 		groupLabel: userGroupLabels[u.id] ?? null,
-		// City and country are internal: shown to logged-in members, never to guests.
-		city: userData ? u.city : null,
-		country: userData ? u.country : null,
+		city: u.city,
+		country: u.country,
 		profileUrl: buildProfileUrl(u),
 	}));
 

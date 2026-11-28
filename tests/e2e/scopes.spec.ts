@@ -99,6 +99,9 @@ test.describe("Scope home page", () => {
 		expect(res?.status()).toBe(200);
 		await expect(page.locator("h1").first()).toHaveText("E2E Chapter A");
 		await expect(page.locator("text=Community Members")).toBeVisible();
+		// Who the members are is internal: a guest sees the number, not the people.
+		await expect(page.getByText(/^\d+ people$/)).toBeVisible();
+		await expect(page.locator("text=See All Members")).toHaveCount(0);
 		await expect(page.locator(`text=Local Rep E2E Chapter A`)).toBeVisible();
 		await expect(page.locator("text=Join This Group").first()).toBeVisible();
 		// Breadcrumb back to the region.

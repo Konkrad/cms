@@ -38,10 +38,13 @@ export async function loadScopeHome(
 		await Promise.all([
 			scopesService.countMembers(scope.id, { includeDescendants: true }),
 			scopesService.listRoleHolders(scope.id),
-			scopesService.listMembers(scope.id, {
-				includeDescendants: true,
-				limit: 6,
-			}),
+			// Who the members are is internal: listed for logged-in viewers, guests see the number.
+			user
+				? scopesService.listMembers(scope.id, {
+						includeDescendants: true,
+						limit: 6,
+					})
+				: [],
 			stream.recent(filter, 30),
 			scopesService.getChildrenWithMemberCounts(scope.id),
 		]);

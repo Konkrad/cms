@@ -71,6 +71,7 @@ mindmap
       questions users must answer
       forms
       statistics breakdowns
+      people who run one item
     Links
       addresses of its items
       sitemap and feeds

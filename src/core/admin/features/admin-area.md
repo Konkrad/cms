@@ -14,7 +14,7 @@ Every scope has its own admin area at `/admin/<scope>` (e.g. `/admin/germany.ber
 ```mermaid
 flowchart TD
     who{"Role on this scope<br/>or above?"}
-    who -- "none" --> no["No access"]
+    who -- "none" --> no["No access, except an organiser<br/>of an event: that event's pages"]
     who -- "coordinator" --> rev["Reviews only"]
     who -- "representative" --> man["Scope sections"]
     who -- "admin / moderator" --> man

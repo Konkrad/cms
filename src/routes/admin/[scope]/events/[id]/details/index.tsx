@@ -8,8 +8,9 @@ export { useUpdateEventDetails } from "../../../../../../modules/events/admin/de
 
 export const useEvent = routeLoader$(async (event) =>
 	assertNoPrivateFields(await loadAdminEventDetails(event), {
-		// The event venue's coordinates (shown/edited by admins), not a person's location.
-		allow: ["latitude", "longitude"],
+		// The event venue's coordinates (shown/edited by admins), not a person's location, and
+		// the online meeting address the organisers set (participants get personal links).
+		allow: ["latitude", "longitude", "onlineUrl"],
 	}),
 );
 

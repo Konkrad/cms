@@ -18,6 +18,7 @@ import {
 	updateTicketSchema,
 } from "../schema/tickets";
 import { transactions } from "../schema/transactions";
+import { attendanceService } from "./attendance";
 
 /** Event fields shown with a viewer's own tickets and purchases. */
 export const ownTicketEventColumns = {
@@ -271,18 +272,17 @@ export const ticketsService = {
 		};
 	},
 
-	/** Whether a user holds a ticket for an event, and whether one of them was scanned. */
+	/** Whether a user holds a ticket for an event, and whether they took part. */
 	async getViewerTicketState(
 		eventId: string,
 		userId: string,
 	): Promise<{ hasTicket: boolean; hasAttended: boolean }> {
-		const [ticket, scanned] = await Promise.all([
+		const [ticket, attended] = await Promise.all([
 			db.query.tickets.findFirst({ where: { eventId, buyerId: userId } }),
-			db.query.tickets.findFirst({
-				where: { eventId, buyerId: userId, scannedAt: { isNotNull: true } },
-			}),
+			// Took part: scanned (as buyer or companion), joined online, or marked by an organiser.
+			attendanceService.hasAttended(eventId, userId),
 		]);
-		return { hasTicket: !!ticket, hasAttended: !!scanned };
+		return { hasTicket: !!ticket, hasAttended: attended };
 	},
 
 	async getAttendanceStats(eventId: string): Promise<{

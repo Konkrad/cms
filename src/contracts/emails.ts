@@ -30,6 +30,11 @@ export interface TicketConfirmationEmailProps {
 	};
 	hasTickets: boolean;
 	tickets: { id: string; qrCodeUuid: string }[];
+	/**
+	 * Online and hybrid events: a personal join link for each person on the tickets (absolute
+	 * URLs); they work from 15 minutes before the start.
+	 */
+	joinLinks?: { name: string; url: string }[];
 }
 
 /** Sent to the poster when an admin approves their job (optional notification). */

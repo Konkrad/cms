@@ -65,6 +65,8 @@ test.describe("Privacy — page payloads", () => {
 				"comp-tickets",
 				"scan",
 				"statistics",
+				"who-came",
+				"organizers",
 			]) {
 				const res = await page.goto(`/admin/root/events/${ev.eventId}/${sub}`);
 				expect(res?.status(), sub).toBeLessThan(400);

@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { peopleBreakdowns } from "~/core/registry/statistics";
 import { statisticsService } from "~/core/statistics/statistics.service";
 import { suppressCount, suppressSmall } from "~/core/statistics/suppress";
+import { attendanceService } from "~/modules/events/services/attendance";
 import { eventStatisticsService } from "~/modules/events/services/statistics";
 import { qualificationsService } from "~/modules/qualifications/service";
 import {
@@ -433,28 +434,75 @@ describe("eventStatisticsService.forEvent", () => {
 		});
 	});
 
-	it("counts a yes to an online event as taking part online", async () => {
+	it("counts joining through the link as taking part online, a yes alone not", async () => {
 		const organizer = user();
 		const onlineOnly = user();
 		const mixed = user();
+		const saidYesOnly = user();
 		const online = createTestEvent(organizer, { locationType: "online" });
 		const inPerson = createTestEvent(organizer);
 		cleanups.push(online.cleanup, inPerson.cleanup);
 		createTestParticipation(onlineOnly, online.eventId, "yes");
-		order(online.eventId, mixed, [mixed], false); // online: no scan needed
+		createTestParticipation(saidYesOnly, online.eventId, "yes");
+		await attendanceService.record(
+			online.eventId,
+			{ userId: onlineOnly },
+			"join",
+		);
+		order(online.eventId, mixed, [mixed], false); // online: no scan
+		await attendanceService.record(online.eventId, { userId: mixed }, "join");
 		order(inPerson.eventId, mixed, [mixed], true);
 
 		const s = await eventStatisticsService.forScopes(
 			[ensureRootScope()],
 			ensureRootScope(),
-			[onlineOnly, mixed],
+			[onlineOnly, mixed, saidYesOnly],
 		);
 		expect(s.formats).toEqual({
 			inPersonOnly: 0,
 			onlineOnly: 1,
 			both: 1,
-			never: 0,
+			// Said yes but never joined: did not take part.
+			never: 1,
 		});
+	});
+
+	it("counts people marked by an organiser and companions who joined", async () => {
+		const organizer = user();
+		const buyer = user();
+		const marked = user();
+		const { eventId } = createTestEvent(organizer, { locationType: "online" });
+		order(eventId, buyer, [buyer, null], false); // a companion without an account
+		createTestParticipation(marked, eventId, "yes");
+		const people = await attendanceService.signedUp(eventId);
+		const companion = people.find((p) => !p.userId);
+		expect(companion?.ticketParticipantId).toBeTruthy();
+		await attendanceService.record(
+			eventId,
+			{ ticketParticipantId: companion?.ticketParticipantId as string },
+			"join",
+		);
+		await attendanceService.record(
+			eventId,
+			{ userId: marked },
+			"manual",
+			organizer,
+		);
+
+		const db = openDb();
+		const event = db
+			.prepare("SELECT start_date, end_date FROM events WHERE id = ?")
+			.get(eventId) as { start_date: string; end_date: string };
+		db.close();
+		const s = await eventStatisticsService.forEvent({
+			id: eventId,
+			scopeId: ensureRootScope(),
+			startDate: event.start_date,
+			endDate: event.end_date,
+		});
+		// The companion (no account) and the marked member came; the buyer did not join.
+		expect(s.peopleCame).toBe(2);
+		expect(s.cameWithoutAccount).toBe(1);
 	});
 
 	it("summarizes a scope's events", async () => {

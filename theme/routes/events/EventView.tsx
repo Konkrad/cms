@@ -129,6 +129,27 @@ export const EventView = component$<{
 					</p>
 				)}
 
+				{/* ── Personal link to the online meeting (signed-up viewers only) ── */}
+				{event.joinUrl && !event.isEventPast && (
+					<div
+						class="max-w-xl mx-auto mb-8 p-4 bg-info-bg border border-info-border rounded-lg text-center"
+						data-testid="event-join-link"
+					>
+						<p class="text-sm text-text mb-2">
+							{t("theme.event.joinLinkIntro")}
+						</p>
+						<a
+							href={event.joinUrl}
+							class="inline-block px-6 py-2 bg-[#0e1148] hover:bg-[#1a1d5e] text-white font-bold text-sm rounded-full"
+						>
+							{t("theme.event.joinMeeting")}
+						</a>
+						<p class="text-xs text-text-secondary mt-2">
+							{t("theme.event.joinLinkHint")}
+						</p>
+					</div>
+				)}
+
 				{/* ── CTA Button ── */}
 				{!event.isEventPast && (
 					<div class="flex justify-center mb-12">

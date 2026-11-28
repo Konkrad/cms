@@ -13,6 +13,7 @@ import {
 	statisticsService,
 } from "~/core";
 import { scopeMemberships, scopes, users } from "~/core/schema";
+import { eventAttendance } from "../schema/event-attendance";
 import { events } from "../schema/events";
 import { participationStatus } from "../schema/participation-status";
 import { products } from "../schema/products";
@@ -20,10 +21,12 @@ import { ticketParticipants } from "../schema/ticket-participants";
 import { tickets } from "../schema/tickets";
 import { transactionItems } from "../schema/transaction-items";
 import { transactions } from "../schema/transactions";
+import { attendanceService } from "./attendance";
 
 /**
- * Event statistics (aggregates only, server-only). "Came" = on a scanned ticket: a scan checks
- * in everyone on the ticket (its participants, or the buyer when it names none). Breakdowns of
+ * Event statistics (aggregates only, server-only). "Came" = on a scanned ticket (a scan checks in
+ * everyone on it: its participants, or the buyer when it names none), joined through their
+ * personal link, or marked by an organiser. Breakdowns of
  * people (age, gender, tier, home chapter) go through core's `statisticsService`, which hides
  * small groups; plain counts (orders, tickets, party sizes) are shown as they are, like the
  * attendance list the organizers already see.
@@ -131,31 +134,63 @@ async function inChunks<T>(
 	return out;
 }
 
-/** Everyone on the scanned tickets of these events. */
+/**
+ * Everyone who came to these events, once per person and event: on a scanned ticket (everyone
+ * on it), joined through their personal link, or marked by an organiser. `transactionId` is the
+ * order they came on (their ticket's), or their own for people without a ticket.
+ */
 async function checkedInPeople(
 	eventIds: readonly string[],
 ): Promise<CheckedInPerson[]> {
-	const rows = await inChunks(eventIds, (chunk) =>
-		db
-			.select({
-				eventId: tickets.eventId,
-				ticketId: tickets.id,
-				transactionId: tickets.transactionId,
-				buyerId: tickets.buyerId,
-				participantId: ticketParticipants.id,
-				participantUserId: ticketParticipants.userId,
-			})
-			.from(tickets)
-			.leftJoin(ticketParticipants, eq(ticketParticipants.ticketId, tickets.id))
-			.where(
-				and(inArray(tickets.eventId, chunk), isNotNull(tickets.scannedAt)),
-			),
-	);
-	return rows.map((r) => ({
-		eventId: r.eventId,
-		transactionId: r.transactionId,
-		userId: r.participantId ? r.participantUserId : r.buyerId,
-	}));
+	const [rows, records] = await Promise.all([
+		inChunks(eventIds, (chunk) =>
+			db
+				.select({
+					eventId: tickets.eventId,
+					transactionId: tickets.transactionId,
+					scannedAt: tickets.scannedAt,
+					buyerId: tickets.buyerId,
+					participantId: ticketParticipants.id,
+					participantUserId: ticketParticipants.userId,
+				})
+				.from(tickets)
+				.leftJoin(
+					ticketParticipants,
+					eq(ticketParticipants.ticketId, tickets.id),
+				)
+				.where(inArray(tickets.eventId, chunk)),
+		),
+		attendanceService.recordsForEvents(eventIds),
+	]);
+	// Each person on a ticket, by event: their key and the order they are on.
+	const onTicket = new Map<
+		string,
+		{ transactionId: string; userId: string | null }
+	>();
+	const came = new Map<string, CheckedInPerson>();
+	for (const r of rows) {
+		const userId = r.participantId ? r.participantUserId : r.buyerId;
+		const key = `${r.eventId}|${userId ? `u:${userId}` : `p:${r.participantId}`}`;
+		onTicket.set(key, { transactionId: r.transactionId, userId });
+		if (r.scannedAt)
+			came.set(key, {
+				eventId: r.eventId,
+				transactionId: r.transactionId,
+				userId,
+			});
+	}
+	for (const r of records) {
+		const key = `${r.eventId}|${r.userId ? `u:${r.userId}` : `p:${r.ticketParticipantId}`}`;
+		if (came.has(key)) continue;
+		const ticket = onTicket.get(key);
+		came.set(key, {
+			eventId: r.eventId,
+			// Without a ticket (signed up with a "yes") they came on their own.
+			transactionId: ticket?.transactionId ?? `own:${key}`,
+			userId: r.userId,
+		});
+	}
+	return [...came.values()];
 }
 
 /** People on these tickets (participants, or 1 for a ticket that names none). */
@@ -173,8 +208,9 @@ async function seatsOf(ticketIds: readonly string[]): Promise<number> {
 
 /**
  * Every event these people took part in, anywhere: its start, whether it is a global (root)
- * event and whether they took part online. In person = on a scanned ticket (in-person and hybrid
- * events). Online events have no door scan: a ticket or a "yes" counts as taking part.
+ * event and whether they took part online. In person = on a scanned ticket, or marked by an
+ * organiser at an in-person or hybrid event; online = joined through their personal link, or
+ * marked at an online event.
  */
 async function attendanceOf(userIds: readonly string[]): Promise<
 	Array<{
@@ -219,36 +255,40 @@ async function attendanceOf(userIds: readonly string[]): Promise<
 				and(inArray(tickets.buyerId, chunk), isNull(ticketParticipants.id)),
 			),
 	);
-	const saidYesOnline = await inChunks(userIds, (chunk) =>
+	// Joined through their personal link (online), or marked by an organiser (online for an
+	// online event, else in person).
+	const recorded = await inChunks(userIds, (chunk) =>
 		db
 			.select({
-				userId: participationStatus.userId,
-				scannedAt: participationStatus.updatedAt,
+				userId: eventAttendance.userId,
+				source: eventAttendance.source,
 				...eventColumns,
 			})
-			.from(participationStatus)
-			.innerJoin(events, eq(events.id, participationStatus.eventId))
-			.where(
-				and(
-					inArray(participationStatus.userId, chunk),
-					eq(participationStatus.status, "yes"),
-					eq(events.locationType, "online"),
-				),
-			),
+			.from(eventAttendance)
+			.innerJoin(events, eq(events.id, eventAttendance.eventId))
+			.where(inArray(eventAttendance.userId, chunk)),
 	);
-	return [...asParticipant, ...asBuyer, ...saidYesOnline].flatMap((r) => {
-		const online = r.locationType === "online";
-		if (!r.userId || (!online && !r.scannedAt)) return [];
-		return [
-			{
-				userId: r.userId,
-				eventId: r.eventId,
-				startDate: r.startDate,
-				global: r.scopeId === root?.id,
-				online,
-			},
-		];
-	});
+	const atTheDoor = [...asParticipant, ...asBuyer].flatMap((r) =>
+		r.userId && r.scannedAt ? [{ ...r, userId: r.userId, online: false }] : [],
+	);
+	const remote = recorded.flatMap((r) =>
+		r.userId
+			? [
+					{
+						...r,
+						userId: r.userId,
+						online: r.source === "join" || r.locationType === "online",
+					},
+				]
+			: [],
+	);
+	return [...atTheDoor, ...remote].map((r) => ({
+		userId: r.userId,
+		eventId: r.eventId,
+		startDate: r.startDate,
+		global: r.scopeId === root?.id,
+		online: r.online,
+	}));
 }
 
 /**

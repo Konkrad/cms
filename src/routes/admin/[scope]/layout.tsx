@@ -7,6 +7,7 @@ import { ScopeSwitcher } from "~/core/admin/ScopeSwitcher";
 import { ROOT_ONLY_SECTIONS } from "~/core/admin/sections";
 import { t } from "~/core/i18n";
 import { activeAdminSections } from "~/core/registry/manifests";
+import { itemManagerAccess } from "~/core/registry/module-admin";
 import { sectionAllowedOn } from "~/core/router/modules";
 import { adminUrl, scopeUrl } from "~/core/router/scope-path";
 import {
@@ -26,14 +27,21 @@ import { assertNoPrivateFields } from "~/core/shared/no-private-fields";
  * and the scope trail for the breadcrumbs.
  */
 export const useScopeAdmin = routeLoader$(async (event) => {
-	const section = event.url.pathname.split("/")[3] ?? "";
+	const [, , , section = "", itemId] = event.url.pathname.split("/");
+	// Someone who runs one item without a role on the scope (an event's organiser) gets into
+	// that item's pages only (`itemManagers` in the module's manifest).
+	const itemAccess = await itemManagerAccess(event, section, itemId);
 	// The review queue is also open to coordinators, who have no other admin section.
-	const { user, scope, ancestors } = await requireScopeRole(
-		event,
-		section === "reviews" ? REVIEW_ACCESS : ADMIN_ACCESS,
-	);
+	const { user, scope, ancestors } =
+		itemAccess ??
+		(await requireScopeRole(
+			event,
+			section === "reviews" ? REVIEW_ACCESS : ADMIN_ACCESS,
+		));
+	const itemOnly = itemAccess !== null;
 	const isRoot = scope.parentId === null;
-	const reviewOnly = !(await canManageScope(user, scope.id, ADMIN_ACCESS));
+	const reviewOnly =
+		itemOnly || !(await canManageScope(user, scope.id, ADMIN_ACCESS));
 	const moduleSection = activeAdminSections.find((s) => s.path === section);
 	if (
 		(!isRoot && ROOT_ONLY_SECTIONS.includes(section)) ||
@@ -72,6 +80,7 @@ export const useScopeAdmin = routeLoader$(async (event) => {
 				: adminUrl(s.path, "reviews"),
 		})),
 		reviewOnly,
+		itemOnly,
 		// Module sections that exist on this scope (manifest `scopes`: root, all or kinds).
 		adminSections: activeAdminSections
 			.filter((s) => sectionAllowedOn(s, scope))
@@ -122,6 +131,7 @@ export default component$(() => {
 						basePath={admin.value.adminBase}
 						isRoot={admin.value.isRoot}
 						reviewOnly={admin.value.reviewOnly}
+						itemOnly={admin.value.itemOnly}
 						sections={admin.value.adminSections}
 					/>
 				</div>

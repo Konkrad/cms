@@ -16,14 +16,23 @@ interface AdminNavProps {
 	isRoot: boolean;
 	/** The user only reviews here (a coordinator): show the review queue only. */
 	reviewOnly?: boolean;
+	/** The user runs one item here (an event's organiser), nothing else: no section links. */
+	itemOnly?: boolean;
 	/** Admin sections contributed by active modules and visible in this scope. */
 	sections?: { path: string; label: string; order?: number }[];
 }
 
 export const AdminNav = component$<AdminNavProps>(
-	({ basePath, isRoot, reviewOnly = false, sections = [] }) => {
+	({
+		basePath,
+		isRoot,
+		reviewOnly = false,
+		itemOnly = false,
+		sections = [],
+	}) => {
 		const location = useLocation();
 		const currentPath = location.url.pathname;
+		if (itemOnly) return null;
 
 		// Every entry has a fixed sort number so module sections can sit between core entries
 		// (e.g. Deals/Jobs between Groups and Qualifications). Sections without `order` go last.

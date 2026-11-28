@@ -31,7 +31,9 @@ Start page of the knowledge base: what the CMS does, why, and how it is built. E
 - [[events]]: **start here**: what the module does, an event's life, where it shows up
 - [[event-proposals]]: creating an event, review, announcement, debrief
 - [[ticket-checkout]]: checkout questions, payment, tickets, refunds
-- [[rsvp-and-check-in]]: RSVP, free tickets, scanning at the door
+- [[rsvp-and-check-in]]: RSVP, free tickets, scanning at the door, who came
+- [[online-meetings]]: personal join links, the meeting address stays private
+- [[event-organisers]]: several organisers per event, without a role on the scope
 
 ## Other modules
 - [[jobs]]: member job board with admin approval

@@ -146,7 +146,10 @@ export { buildProfileUrl } from "~/core/users/format";
 export * from "./schema";
 // Module guards. They load the registry, which imports the modules, which import this file
 // back, so they must stay after the definitions above.
-export { requireModuleAdmin } from "~/core/registry/module-admin";
+export {
+	requireModuleAdmin,
+	requireModuleItemAdmin,
+} from "~/core/registry/module-admin";
 export { requireModuleAuth } from "~/core/registry/module-auth";
 export { moduleSettings } from "~/core/registry/module-settings";
 export {

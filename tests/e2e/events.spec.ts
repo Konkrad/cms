@@ -434,8 +434,10 @@ test.describe("Events — admin scope", () => {
 			title: "Scope Event Of A",
 			scopeId: groupA,
 		});
+		// Created by B's representative: an event's creator is its organiser and may open it
+		// wherever it lives, so A's representative must not be the creator here.
 		eventB = createScopeEventInDb({
-			organizerId: repA.userId,
+			organizerId: repAB.userId,
 			title: "Scope Event Of B",
 			scopeId: groupB,
 		});
@@ -516,6 +518,8 @@ test.describe("Events — admin scope", () => {
 				"attendance",
 				"scan",
 				"statistics",
+				"who-came",
+				"organizers",
 			]) {
 				const res = await page.goto(
 					`/admin/${slugA}/events/${eventB.eventId}/${tab}`,

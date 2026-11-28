@@ -28,18 +28,18 @@ flowchart LR
 | RSVP | "Going / maybe / not going", no payment, no capacity. Buying a ticket sets "going" automatically. | [[rsvp-and-check-in]] |
 | Buy | Questions (food, photo consent), attendee names, then payment. A €0 ticket goes through the same steps and is issued at once. | [[ticket-checkout]] |
 | Free tickets by hand | Admins can issue a free ticket to someone's email address, e.g. for guests or press. | [[rsvp-and-check-in]] |
-| Check-in | Each ticket is a QR code under "My tickets"; scanned at the door with a phone, once only. | [[rsvp-and-check-in]] |
+| Check-in | Each ticket is a QR code under "My tickets"; scanned at the door with a phone, once only. Online, everyone joins with a personal link; organisers can also mark who came by hand. | [[rsvp-and-check-in]], [[online-meetings]] |
 | Updates | Notes and articles about the event appear on its page. | [[notes-and-articles]] |
-| Afterwards | Photos visible only to people who were checked in; participation badges awarded daily; the organiser is asked for a debrief. | [[rsvp-and-check-in]], [[badges]], [[event-proposals]] |
+| Afterwards | Photos visible only to people who came; participation badges awarded daily; the organiser is asked for a debrief. | [[rsvp-and-check-in]], [[badges]], [[event-proposals]] |
 
 ## Where events show up
-- **Public:** the Events page of each scope (its own and its parents' events, plus public events from scopes below: [[visibility]]), the event's own page, page-builder blocks, the scope's home page, the sitemap (public events only), a calendar file in the ticket email.
+- **Public:** the Events page of each scope (its own and its parents' events, plus public events from scopes below: [[visibility]]), the event's own page, page-builder blocks, the scope's home page, the sitemap (public events only), a calendar file in the ticket email (never the online meeting address: [[online-meetings]]).
 - **Personal:** "My tickets" in the user menu, and the food preference / photo consent settings in the profile.
-- **Admin:** the Events section in every scope's admin area, including the root. Per event: details, tickets, orders, participants, attendance, scan, free tickets, photos, updates, review and statistics ([[statistics]]); the Statistics page of a scope adds an events section.
+- **Admin:** the Events section in every scope's admin area, including the root. Per event: details, tickets, orders, participants, who came, organisers, attendance, scan, free tickets, photos, updates, review and statistics ([[statistics]]); the Statistics page of a scope adds an events section.
 
 ## Rules that hold everywhere
 - Every event belongs to one scope and has one address under it ([[urls-and-pages]]).
-- Anyone with a managing role on the event's scope or above may edit it, not only the organiser.
+- Anyone with a managing role on the event's scope or above may edit it; so may its organisers, for that event only ([[event-organisers]]).
 - The food and photo answers are private; organisers see them only in the participant list.
 - Messages (ticket email, sale alert, debrief) go through [[notifications]].
 

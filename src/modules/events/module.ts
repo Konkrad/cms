@@ -9,6 +9,7 @@ import {
 import { eventsPages } from "./pages";
 import { eventsRequirements } from "./requirements";
 import eventsSchema from "./schema";
+import { organizersService } from "./services/attendance";
 import { eventsService } from "./services/events";
 import { tagRulesService } from "./services/tag-rules";
 import { eventsSettings } from "./settings";
@@ -27,6 +28,10 @@ export const eventsModule = defineModule({
 				label: t("events.module.events"),
 				order: 30,
 				scopes: "all",
+				// An event's organisers (its creator and the people added to it) run that event
+				// without a role on its scope.
+				itemManagers: (userId, eventId) =>
+					organizersService.isOrganizer(eventId, userId),
 			},
 		],
 	},

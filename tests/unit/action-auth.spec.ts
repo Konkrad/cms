@@ -16,6 +16,7 @@ export const AUTH_HELPERS = [
 	"requireScopeRole",
 	"requireSystemAdmin",
 	"requireModuleAdmin",
+	"requireModuleItemAdmin",
 	"requireModuleAuth",
 ];
 

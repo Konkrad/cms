@@ -10,7 +10,11 @@ import { requireAdminEvent } from "./event-guards";
  * stored with it (form results by the event's ref; managers of its scope only).
  */
 export async function loadAdminEventReview(event: RequestEventLoader) {
-	const { user, event: target } = await requireAdminEvent(event, {
+	const {
+		user,
+		event: target,
+		itemManagerOnly,
+	} = await requireAdminEvent(event, {
 		onMissing: "redirect",
 	});
 	const ref = `events:event:${target.id}`;
@@ -20,7 +24,9 @@ export async function loadAdminEventReview(event: RequestEventLoader) {
 		target.status === "draft"
 			? forms.active({ scopeId: target.scopeId }, "events.proposal")
 			: null,
-		forms.resultsFor({ userId: user.id }, ref),
+		// The stored answers are for the scope's managers; organisers without a role on the
+		// scope submit the proposal and debrief here but do not read them back.
+		itemManagerOnly ? [] : forms.resultsFor({ userId: user.id }, ref),
 		forms.hasResult(ref, DEBRIEF_PURPOSE),
 	]);
 	// The debrief can be filled in once the published event has ended (asked by the daily

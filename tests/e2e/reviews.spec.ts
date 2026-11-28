@@ -238,13 +238,16 @@ test("a public event of a coordinator-level manager (region admin) is published 
 		status: "draft",
 	});
 	events.push(event);
-	// Coordinators have no event admin; core says no review is needed for them.
+	// Coordinators have no event admin, but this one created the event: as its organiser they
+	// open its pages (and only those).
 	const { ctx, page } = await pageAs(browser, coordinator);
 	try {
 		const res = await page.goto(
 			`${chapterAdmin()}/events/${event.eventId}/review`,
 		);
-		expect(res?.status()).toBe(403);
+		expect(res?.status()).toBe(200);
+		const list = await page.goto(`${chapterAdmin()}/events`);
+		expect(list?.status()).toBe(403);
 	} finally {
 		await ctx.close();
 	}

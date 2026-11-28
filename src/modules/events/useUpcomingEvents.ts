@@ -16,10 +16,13 @@ const fetchUpcomingInitial = server$(async function (): Promise<EventsPage> {
 		3,
 	);
 	return {
-		events: (await withItemUrls("events:event", items)).map((e) => ({
-			...e,
-			image1: publicImageUrlFromKey(e.image1),
-		})),
+		events: (await withItemUrls("events:event", items)).map(
+			({ onlineUrl: _meeting, ...e }) => ({
+				// The meeting address never leaves the server: people join with personal links.
+				...e,
+				image1: publicImageUrlFromKey(e.image1),
+			}),
+		),
 		nextCursor,
 	};
 });
@@ -33,10 +36,13 @@ const fetchUpcomingMore = server$(async function (
 		10,
 	);
 	return {
-		events: (await withItemUrls("events:event", items)).map((e) => ({
-			...e,
-			image1: publicImageUrlFromKey(e.image1),
-		})),
+		events: (await withItemUrls("events:event", items)).map(
+			({ onlineUrl: _meeting, ...e }) => ({
+				// The meeting address never leaves the server: people join with personal links.
+				...e,
+				image1: publicImageUrlFromKey(e.image1),
+			}),
+		),
 		nextCursor,
 	};
 });

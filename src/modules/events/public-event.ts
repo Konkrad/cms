@@ -19,6 +19,7 @@ import {
 	updatesFor,
 	type Visibility,
 } from "~/core";
+import { ownJoinUrl } from "./public-join";
 import { CHECKOUT_CONTEXT } from "./requirements";
 import { eventsService } from "./services/events";
 import { inventoryGroupsService } from "./services/inventory-groups";
@@ -260,7 +261,8 @@ export async function loadEventPage(
 		country: event.country,
 		latitude: event.latitude,
 		longitude: event.longitude,
-		onlineUrl: event.onlineUrl,
+		// The viewer's own join link; the meeting address itself never leaves the server.
+		joinUrl: await ownJoinUrl(event, userData?.id),
 		// Guests only get the organizer's first name.
 		user: {
 			id: organizer.id,

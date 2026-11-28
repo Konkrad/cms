@@ -6,6 +6,7 @@
 export {
 	type DateFormat,
 	type DateInput,
+	formatCountry,
 	formatCurrency,
 	formatDate,
 	formatMoney,

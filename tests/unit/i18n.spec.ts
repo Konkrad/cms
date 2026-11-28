@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { buildCatalog } from "~/core/i18n/build-catalog";
-import { createFormatters } from "~/core/i18n/format";
+import { createFormatters, isCountryCode } from "~/core/i18n/format";
 import { INTL_LOCALES, siteLocaleSchema } from "~/core/i18n/locales";
 import { createTranslator, interpolate } from "~/core/i18n/translate";
 
@@ -138,6 +138,24 @@ describe("formatters", () => {
 		expect(de.formatCurrency(12.5, "EUR")).toBe("12,50 €");
 		expect(en.formatMoney(1250, "eur")).toBe("€12.50");
 		expect(de.formatMoney(1250, "eur")).toBe("12,50 €");
+	});
+});
+
+describe("countries", () => {
+	it("shows a stored code by its name in the site language", () => {
+		expect(createFormatters("en").formatCountry("DE")).toBe("Germany");
+		expect(createFormatters("de").formatCountry("DE")).toBe("Deutschland");
+		expect(createFormatters("en").formatCountry(null)).toBeNull();
+	});
+
+	it("accepts only ISO 3166-1 alpha-2 codes of countries", () => {
+		expect(isCountryCode("DE")).toBe(true);
+		expect(isCountryCode("GB")).toBe(true);
+		expect(isCountryCode("de")).toBe(false);
+		expect(isCountryCode("Germany")).toBe(false);
+		expect(isCountryCode("EU")).toBe(false);
+		expect(isCountryCode("ZZ")).toBe(false);
+		expect(isCountryCode("QQ")).toBe(false);
 	});
 });
 

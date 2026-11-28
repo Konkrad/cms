@@ -649,6 +649,7 @@
 	"core.requirements.checkAnswers": "Please check your answers",
 	"core.requirements.location.description": "Confirm your location so we can show you what happens nearby.",
 	"core.requirements.location.invalidCoordinate": "Invalid coordinate",
+	"core.requirements.location.invalidCountry": "Choose a place from the suggestions",
 	"core.requirements.location.title": "Your location",
 	"core.requirements.onboarding.description": "Help us get to know you.",
 	"core.requirements.onboarding.title": "A few questions",

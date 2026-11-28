@@ -182,24 +182,23 @@ describe("statisticsService.demographicsOf", () => {
 
 describe("statisticsService.demographicsOf: where people live", () => {
 	it("names places with 5 or more people and merges the rest", async () => {
-		const place = (city: string | null, country: string | null) => {
+		const place = (city: string | null, countryCode: string | null) => {
 			const id = user();
 			const db = openDb();
-			db.prepare("UPDATE users SET city = ?, country = ? WHERE id = ?").run(
-				city,
-				country,
-				id,
-			);
+			db.prepare(
+				"UPDATE users SET city = ?, country_code = ? WHERE id = ?",
+			).run(city, countryCode, id);
 			db.close();
 			return id;
 		};
 		const ids = [
-			...Array.from({ length: 6 }, () => place("Berlin", "Germany")),
-			...Array.from({ length: 5 }, () => place("Paris", "France")),
-			place("Vienna", "Austria"),
+			...Array.from({ length: 6 }, () => place("Berlin", "DE")),
+			...Array.from({ length: 5 }, () => place("Paris", "FR")),
+			place("Vienna", "AT"),
 			place(null, null),
 		];
 		const d = await statisticsService.demographicsOf(ids);
+		// Stored as codes, grouped and shown by the country's name.
 		const count = (list: typeof d.countries, key: string) =>
 			list.find((b) => b.key === key)?.count;
 		expect(count(d.countries, "Germany")).toBe(6);

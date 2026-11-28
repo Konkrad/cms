@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import {
 	db,
+	formatCountry,
 	publicUserColumns,
 	publicUserThumbnailUrl,
 	requirementValuesByUser,
@@ -179,7 +180,7 @@ export const participationService = {
 					columns: {
 						...publicUserColumns,
 						city: true,
-						country: true,
+						countryCode: true,
 						profilePicture: true,
 						profilePictureSmall: true,
 					},
@@ -188,10 +189,12 @@ export const participationService = {
 		});
 		return rows.flatMap((r) => {
 			if (!r.user) return [];
-			const { profilePicture, profilePictureSmall, ...user } = r.user;
+			const { profilePicture, profilePictureSmall, countryCode, ...user } =
+				r.user;
 			return [
 				{
 					...user,
+					country: formatCountry(countryCode),
 					profilePictureSmallUrl: publicUserThumbnailUrl({
 						profilePicture,
 						profilePictureSmall,

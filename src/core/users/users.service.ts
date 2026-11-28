@@ -7,6 +7,7 @@ import {
 	updateUserSchema,
 	users,
 } from "~/core/db/schema";
+import { formatCountry } from "~/core/i18n";
 import {
 	type PublicUser,
 	publicUserColumns,
@@ -37,15 +38,16 @@ export const usersService = {
 			columns: {
 				...publicUserColumns,
 				city: true,
-				country: true,
+				countryCode: true,
 				profilePicture: true,
 				profilePictureSmall: true,
 			},
 		});
 		if (!row) return undefined;
-		const { profilePicture, profilePictureSmall, ...rest } = row;
+		const { profilePicture, profilePictureSmall, countryCode, ...rest } = row;
 		return {
 			...rest,
+			country: formatCountry(countryCode),
 			profilePictureSmallUrl: publicUserThumbnailUrl({
 				profilePicture,
 				profilePictureSmall,

@@ -64,6 +64,7 @@ export const useProfile = routeLoader$(async (event) => {
 			familyName: user.familyName as string,
 			city: user.city ?? null,
 			country: user.country ?? null,
+			countryCode: user.countryCode ?? null,
 			profilePictureUrl,
 			tags: tags.map((t) => ({ id: t.id, label: t.label })),
 			communities: userGroups.map((g) => ({

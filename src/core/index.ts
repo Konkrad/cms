@@ -55,6 +55,7 @@ export {
 // UI strings and locale formatting (spec 4.8): t("<module>.<key>") with the site locale.
 export {
 	type DateFormat,
+	formatCountry,
 	formatCurrency,
 	formatDate,
 	formatMoney,

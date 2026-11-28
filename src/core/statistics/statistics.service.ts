@@ -2,6 +2,7 @@ import { and, gte, inArray, min } from "drizzle-orm";
 import { articles } from "~/core/content/schema/articles";
 import { notes } from "~/core/content/schema/notes";
 import { db } from "~/core/db/connection";
+import { formatCountry } from "~/core/i18n";
 import { userMemberships } from "~/core/memberships/schema";
 import { type Scope, scopeMemberships } from "~/core/scopes/schema/scopes";
 import { scopesService } from "~/core/scopes/scopes.service";
@@ -165,7 +166,7 @@ async function profilesOf(userIds: readonly string[]) {
 				birthPeriod: users.birthPeriod,
 				gender: users.sex,
 				city: users.city,
-				country: users.country,
+				countryCode: users.countryCode,
 			})
 			.from(users)
 			.where(inArray(users.id, chunk)),
@@ -226,13 +227,16 @@ export const statisticsService = {
 				TIERS,
 				profiles.map((p) => tiers.get(p.id) ?? "none"),
 			),
-			countries: placesOf(profiles.map((p) => p.country || null)),
+			// Grouped by code, shown by the country's name in the site's language.
+			countries: placesOf(profiles.map((p) => formatCountry(p.countryCode))),
 			countryCount: new Set(
-				profiles.flatMap((p) => (p.country ? [p.country] : [])),
+				profiles.flatMap((p) => (p.countryCode ? [p.countryCode] : [])),
 			).size,
 			cities: placesOf(
 				profiles.map((p) =>
-					p.city ? [p.city, p.country].filter(Boolean).join(", ") : null,
+					p.city
+						? [p.city, formatCountry(p.countryCode)].filter(Boolean).join(", ")
+						: null,
 				),
 			),
 		};

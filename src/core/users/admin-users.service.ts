@@ -2,6 +2,7 @@ import { and, desc, eq, inArray, isNull, like, or, sql } from "drizzle-orm";
 import { logins } from "~/core/auth/schema/logins";
 import { sessions } from "~/core/auth/schema/sessions";
 import { db } from "~/core/db/connection";
+import { formatCountry } from "~/core/i18n";
 import { userMemberships } from "~/core/memberships/schema";
 import { scopeRoles, scopes } from "~/core/scopes/schema/scopes";
 import { userTagsService } from "~/core/tags/user-tags.service";
@@ -44,7 +45,7 @@ export const adminUsersService = {
 					familyName: users.familyName,
 					email: logins.email,
 					city: users.city,
-					country: users.country,
+					countryCode: users.countryCode,
 					createdAt: users.createdAt,
 				})
 				.from(users)
@@ -103,8 +104,9 @@ export const adminUsersService = {
 
 		return {
 			total,
-			users: rows.map((u) => ({
+			users: rows.map(({ countryCode, ...u }) => ({
 				...u,
+				country: formatCountry(countryCode),
 				membership: membershipMap.get(u.id) ?? null,
 				tags: tagsByUser.get(u.id) ?? [],
 				lastLogin: lastLoginMap.get(u.id) ?? null,

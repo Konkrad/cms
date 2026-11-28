@@ -6,7 +6,7 @@ import {
 	formsService,
 } from "~/core/forms/forms.service";
 import { ONBOARDING_PURPOSE } from "~/core/forms/purposes";
-import { t } from "~/core/i18n";
+import { isCountryCode, t } from "~/core/i18n";
 import { getRootScope } from "~/core/scopes/access";
 import {
 	birthPeriodOptions,
@@ -121,7 +121,7 @@ const coordinate = (min: number, max: number) =>
 		)
 		.optional();
 
-/** Location: the user confirms where they are (city/country, coordinates from the geocoder). */
+/** Location: the user confirms where they are (city, country code, coordinates from the geocoder). */
 export const locationRequirement = defineRequirement({
 	id: "core.location",
 	version: 1,
@@ -131,18 +131,29 @@ export const locationRequirement = defineRequirement({
 	view: "core.location",
 	input: z.object({
 		city: optionalText(200),
-		country: optionalText(200),
+		// The country of residence as a code ("DE"), filled by the address lookup.
+		countryCode: z
+			.string()
+			.trim()
+			.toUpperCase()
+			.refine(
+				(v) => v === "" || isCountryCode(v),
+				t("core.requirements.location.invalidCountry"),
+			)
+			.optional(),
 		latitude: coordinate(-90, 90),
 		longitude: coordinate(-180, 180),
 	}),
 	async prepare(user) {
 		const row = await usersService.getPrivateById(user.id);
-		return { values: { city: row?.city ?? "", country: row?.country ?? "" } };
+		return {
+			values: { city: row?.city ?? "", countryCode: row?.countryCode ?? "" },
+		};
 	},
 	async save(user, input) {
 		await usersService.update(user.id, {
 			city: input.city || null,
-			country: input.country || null,
+			countryCode: input.countryCode || null,
 			latitude: input.latitude || null,
 			longitude: input.longitude || null,
 		});

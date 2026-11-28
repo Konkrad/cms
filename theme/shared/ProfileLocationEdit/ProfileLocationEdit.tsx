@@ -7,7 +7,9 @@ import type { UpdateLocationAction } from "~/contracts/profile";
 
 export interface ProfileLocationEditProps {
 	city?: string | null;
+	/** The country's name (shown) and code (posted). */
 	country?: string | null;
+	countryCode?: string | null;
 	updateAction: UpdateLocationAction;
 }
 
@@ -18,6 +20,7 @@ export const ProfileLocationEdit = component$<ProfileLocationEditProps>(
 		const isEditing = useSignal(false);
 		const city = useSignal(props.city || "");
 		const country = useSignal(props.country || "");
+		const countryCode = useSignal(props.countryCode || "");
 		const latitude = useSignal("");
 		const longitude = useSignal("");
 
@@ -69,7 +72,6 @@ export const ProfileLocationEdit = component$<ProfileLocationEditProps>(
 					<p class="text-xs text-error">{(updateAction.value as any).error}</p>
 				)}
 				<input type="hidden" name="city" value={city.value} />
-				<input type="hidden" name="country" value={country.value} />
 				<input type="hidden" name="latitude" value={latitude.value} />
 				<input type="hidden" name="longitude" value={longitude.value} />
 				<AddressAutocomplete
@@ -81,6 +83,7 @@ export const ProfileLocationEdit = component$<ProfileLocationEditProps>(
 					longitudeSignal={longitude}
 					citySignal={city}
 					countrySignal={country}
+					countryCodeSignal={countryCode}
 				/>
 				<div class="flex gap-2">
 					<Button type="submit" size="sm">

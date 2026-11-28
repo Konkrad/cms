@@ -1,5 +1,6 @@
 import { routeAction$, z, zod$ } from "@qwik.dev/router";
 import { requireAuth } from "~/core/auth/server-auth";
+import { isCountryCode, t } from "~/core/i18n";
 import { usersService } from "~/core/users/users.service";
 
 /**
@@ -14,7 +15,7 @@ export const useUpdateLocation = routeAction$(
 		const user = await requireAuth(event);
 		await usersService.update(user.id, {
 			city: data.city || null,
-			country: data.country || null,
+			countryCode: data.countryCode || null,
 			latitude: data.latitude || null,
 			longitude: data.longitude || null,
 		});
@@ -22,7 +23,16 @@ export const useUpdateLocation = routeAction$(
 	},
 	zod$({
 		city: z.string().optional(),
-		country: z.string().optional(),
+		// The country of residence as a code ("DE"), from the address lookup; empty = none.
+		countryCode: z
+			.string()
+			.trim()
+			.toUpperCase()
+			.refine(
+				(v) => v === "" || isCountryCode(v),
+				t("core.requirements.location.invalidCountry"),
+			)
+			.optional(),
 		latitude: z.string().optional(),
 		longitude: z.string().optional(),
 	}),

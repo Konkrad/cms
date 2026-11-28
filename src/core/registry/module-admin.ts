@@ -3,10 +3,18 @@ import { sectionAllowedOn } from "~/core/router/modules";
 import { adminUrl } from "~/core/router/scope-path";
 import {
 	ADMIN_ACCESS,
+	canManageScope,
+	currentUser,
+	getAncestors,
+	requestScope,
 	requireScopeRole,
 	type ScopeAccess,
 } from "~/core/scopes/access";
-import { allModules, requireActiveModule } from "./manifests";
+import {
+	activeAdminSections,
+	allModules,
+	requireActiveModule,
+} from "./manifests";
 
 export interface ModuleAdminOptions {
 	/** Module id. */
@@ -50,5 +58,60 @@ export async function requireModuleAdmin(
 		...access,
 		isRoot: access.scope.parentId === null,
 		adminBase: adminUrl(access.scope.path),
+	};
+}
+
+export interface ModuleItemAdminAccess extends ModuleAdminAccess {
+	/** In only as a manager of this one item (no role on the scope): no other admin page. */
+	itemManagerOnly: boolean;
+}
+
+/**
+ * The scope access of a person who runs one item of an admin section without a role on the
+ * scope (the section's `itemManagers`, e.g. an event's added organisers), or null: not logged
+ * in, unknown scope, a manager of the scope anyway, or not this item's manager. For core's admin
+ * layout and `requireModuleItemAdmin`. Does not check that the item lies in the scope: the
+ * module's guard does.
+ */
+export async function itemManagerAccess(
+	event: RequestEventCommon,
+	section: string,
+	itemId: string | undefined,
+): Promise<ScopeAccess | null> {
+	if (!itemId) return null;
+	const definition = activeAdminSections.find((s) => s.path === section);
+	if (!definition?.itemManagers) return null;
+	const user = await currentUser(event as Parameters<typeof currentUser>[0]);
+	if (!user) return null;
+	const scope = await requestScope(event);
+	if (!scope || (await canManageScope(user, scope.id, ADMIN_ACCESS)))
+		return null;
+	if (!sectionAllowedOn(definition, scope)) return null;
+	if (!(await definition.itemManagers(user.id, itemId))) return null;
+	return { user, scope, ancestors: await getAncestors(scope.id) };
+}
+
+/**
+ * Admin guard for the pages and actions of ONE item (`/admin/<scope>/<section>/<id>/…`): like
+ * `requireModuleAdmin`, but also lets in the item's managers without a role on the scope (the
+ * section's `itemManagers`, e.g. an event's organisers). Call as the first statement. The
+ * caller still checks that the item lies in the URL scope's subtree.
+ */
+export async function requireModuleItemAdmin(
+	event: RequestEventCommon,
+	{ module, section = module, itemId }: ModuleAdminOptions & { itemId: string },
+): Promise<ModuleItemAdminAccess> {
+	const item = await itemManagerAccess(event, section, itemId);
+	if (!item)
+		return {
+			...(await requireModuleAdmin(event, { module, section })),
+			itemManagerOnly: false,
+		};
+	requireActiveModule(event, module);
+	return {
+		...item,
+		isRoot: item.scope.parentId === null,
+		adminBase: adminUrl(item.scope.path),
+		itemManagerOnly: true,
 	};
 }

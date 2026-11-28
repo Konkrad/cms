@@ -516,6 +516,8 @@ test.describe("Events — admin scope", () => {
 				"attendance",
 				"scan",
 				"statistics",
+				"who-came",
+				"organizers",
 			]) {
 				const res = await page.goto(
 					`/admin/${slugA}/events/${eventB.eventId}/${tab}`,

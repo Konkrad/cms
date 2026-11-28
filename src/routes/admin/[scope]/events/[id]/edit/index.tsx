@@ -13,8 +13,9 @@ export const useGroupContext = routeLoader$(async (event) =>
 
 export const useEventData = routeLoader$(async (event) =>
 	assertNoPrivateFields(await loadAdminEventEdit(event), {
-		// The event venue's coordinates (shown/edited by admins), not a person's location.
-		allow: ["latitude", "longitude"],
+		// The event venue's coordinates (shown/edited by admins), not a person's location, and
+		// the online meeting address the organisers set (participants get personal links).
+		allow: ["latitude", "longitude", "onlineUrl"],
 	}),
 );
 

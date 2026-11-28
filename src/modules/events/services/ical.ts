@@ -29,7 +29,8 @@ export const icalService = {
 			startOutputType: "utc",
 			endInputType: "utc",
 			endOutputType: "utc",
-			location: event.address || event.onlineUrl || "",
+			// Never the meeting address: online, people join through their personal link.
+			location: event.address || "",
 			// The body is rich HTML; calendar descriptions are plain text.
 			description: htmlToDescription(event.body, 2000),
 			url: eventUrl,

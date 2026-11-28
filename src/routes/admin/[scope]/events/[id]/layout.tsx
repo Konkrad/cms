@@ -12,6 +12,8 @@ export default component$(() => {
 		{ path: "review", label: t("admin.events.tabs.review") },
 		{ path: "products", label: t("admin.events.tabs.products") },
 		{ path: "participation", label: t("admin.events.tabs.participants") },
+		{ path: "who-came", label: t("admin.events.tabs.whoCame") },
+		{ path: "organizers", label: t("admin.events.tabs.organizers") },
 		{ path: "transactions", label: t("admin.events.tabs.transactions") },
 		{ path: "tickets", label: t("admin.events.tabs.tickets") },
 		{ path: "statistics", label: t("admin.events.tabs.statistics") },

@@ -39,8 +39,12 @@ export type EventPageData =
 			| "country"
 			| "latitude"
 			| "longitude"
-			| "onlineUrl"
 	  > & {
+			/**
+			 * The viewer's OWN personal link to the online meeting (online and hybrid events,
+			 * signed-up viewers only); null otherwise. The meeting address itself is never sent.
+			 */
+			joinUrl: string | null;
 			/** Canonical URL under the owning scope, and its checkout and photos pages. */
 			url: string;
 			checkoutUrl: string;
@@ -101,10 +105,27 @@ export type UpdateParticipationAction = ReturnType<
 export type { SubmitRequirementAction } from "~/contracts/requirements";
 
 /** Event shape returned by the events-block composables — `image1` resolved to a public URL. */
-export type BlockEvent = Omit<Event, "image1"> & {
+/** An event in the listing blocks; never the meeting address (people join with personal links). */
+export type BlockEvent = Omit<Event, "image1" | "onlineUrl"> & {
 	image1: string | null;
 	/** Canonical URL under the owning scope. */
 	url: string;
 };
 
 export type EventsPage = { events: BlockEvent[]; nextCursor: string | null };
+
+/**
+ * The personal join page (`/events/join/<token>`) when it does not lead to the meeting straight
+ * away: too early, over, no longer signed up, or an unknown link.
+ */
+export type EventJoinData =
+	| { state: "invalid" }
+	| {
+			state: "notOpen" | "ended" | "notSignedUp" | "noMeeting";
+			title: string;
+			/** The event page. */
+			url: string;
+			/** When the link starts to work (15 minutes before the start). */
+			opensAt: string;
+			startDate: string;
+	  };

@@ -1,4 +1,6 @@
 import { defineModuleSchema } from "~/core/schema";
+import { eventAttendance, eventJoinLinks } from "./event-attendance";
+import { eventOrganizers } from "./event-organizers";
 import { eventPhotos } from "./event-photos";
 import { events } from "./events";
 import { inventoryGroups } from "./inventory-groups";
@@ -9,6 +11,8 @@ import { tickets } from "./tickets";
 import { transactionItems } from "./transaction-items";
 import { transactions } from "./transactions";
 
+export * from "./event-attendance";
+export * from "./event-organizers";
 export * from "./event-photos";
 export * from "./events";
 export * from "./inventory-groups";
@@ -30,6 +34,9 @@ export default defineModuleSchema({
 		ticketParticipants,
 		participationStatus,
 		eventPhotos,
+		eventAttendance,
+		eventJoinLinks,
+		eventOrganizers,
 	},
 	relations: (r) => ({
 		events: {

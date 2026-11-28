@@ -10,6 +10,8 @@ import {
 } from "~/core";
 import NoticeEmail from "~theme/emails/Notice";
 import TicketConfirmationEmail from "~theme/emails/TicketConfirmation";
+import { hasMeeting, joinPath } from "./public-join";
+import { attendanceService, joinLinksService } from "./services/attendance";
 import { eventsService } from "./services/events";
 import { icalService } from "./services/ical";
 import { ticketsService } from "./services/tickets";
@@ -41,6 +43,20 @@ export const ticketConfirmationNotification =
 				if (!event) throw new Error(`Event ${data.eventId} not found`);
 				// Read at send time: the QR links show the ticket's current uuid.
 				const tickets = await ticketsService.getQrCodeRefsByIds(data.ticketIds);
+				// Online and hybrid events: one personal join link per person on the tickets.
+				const joinLinks = hasMeeting(event)
+					? await Promise.all(
+							(await attendanceService.peopleOnTickets(data.ticketIds)).map(
+								async ({ person, name }) => ({
+									name,
+									url: new URL(
+										joinPath(await joinLinksService.tokenFor(event.id, person)),
+										ctx.appUrl,
+									).toString(),
+								}),
+							),
+						)
+					: [];
 				return {
 					subject: t("events.notifications.ticketConfirmation.subject", {
 						title: event.title,
@@ -50,7 +66,12 @@ export const ticketConfirmationNotification =
 						event: {
 							title: event.title,
 							date: formatDate(event.startDate, "dateTime"),
-							location: event.address || event.onlineUrl || undefined,
+							// Never the meeting address: online, everyone has their own link below.
+							location:
+								event.address ||
+								(hasMeeting(event)
+									? t("events.notifications.ticketConfirmation.online")
+									: undefined),
 						},
 						transaction: {
 							buyerName: ctx.recipient.name || ctx.recipient.address,
@@ -60,6 +81,7 @@ export const ticketConfirmationNotification =
 						},
 						hasTickets: tickets.length > 0,
 						tickets,
+						joinLinks,
 					}),
 					// Built at send time from the event id, so the outbox stores no binary data.
 					attachments: [

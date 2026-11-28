@@ -7,7 +7,10 @@ import { loadAdminEvents } from "../../../../modules/events/admin/list-data";
 export { useDeleteEvent } from "../../../../modules/events/admin/list";
 
 export const useEvents = routeLoader$(async (event) =>
-	assertNoPrivateFields(await loadAdminEvents(event)),
+	assertNoPrivateFields(await loadAdminEvents(event), {
+		// The organisers' own meeting addresses of the scope's events (admin list).
+		allow: ["onlineUrl"],
+	}),
 );
 
 export default component$(() => {

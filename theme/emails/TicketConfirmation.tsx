@@ -1,6 +1,6 @@
 /** @jsxImportSource react */
 
-import { Heading, Hr, Section, Text } from "@react-email/components";
+import { Heading, Hr, Link, Section, Text } from "@react-email/components";
 import React from "react";
 import type { TicketConfirmationEmailProps } from "~/contracts/emails";
 import { t } from "~/contracts/i18n";
@@ -15,6 +15,7 @@ const TicketConfirmationEmail = ({
 	transaction,
 	hasTickets,
 	tickets,
+	joinLinks = [],
 }: TicketConfirmationEmailProps) => {
 	return (
 		<EmailLayout
@@ -119,6 +120,38 @@ const TicketConfirmationEmail = ({
 						)}
 						ticketLabelPrefix={t("theme.emailTicketConfirmation.ticket")}
 					/>
+				</>
+			)}
+
+			{/* Online meeting: a personal link per person on the tickets */}
+			{joinLinks.length > 0 && (
+				<>
+					<Hr style={{ borderColor: colors.border, margin: "24px 0" }} />
+					<Section>
+						<Heading
+							as="h3"
+							style={{
+								fontSize: "18px",
+								fontWeight: "700",
+								color: colors.text,
+								marginBottom: "8px",
+								marginTop: "0",
+							}}
+						>
+							{t("theme.emailTicketConfirmation.joinOnline")}
+						</Heading>
+						<Text style={{ color: colors["text-secondary"], marginTop: "0" }}>
+							{t("theme.emailTicketConfirmation.joinOnlineHint")}
+						</Text>
+						{joinLinks.map((link) => (
+							<Text key={link.url} style={{ margin: "0 0 8px" }}>
+								<strong>{link.name}</strong>:{" "}
+								<Link href={link.url}>
+									{t("theme.emailTicketConfirmation.joinLink")}
+								</Link>
+							</Text>
+						))}
+					</Section>
 				</>
 			)}
 

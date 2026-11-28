@@ -7,6 +7,7 @@ import {
 	insertEventPhotoSchema,
 } from "../schema/event-photos";
 import { tickets } from "../schema/tickets";
+import { attendanceService } from "./attendance";
 
 export const photosService = {
 	async create(data: InsertEventPhoto): Promise<EventPhoto> {
@@ -50,15 +51,12 @@ export const photosService = {
 		await db.delete(eventPhotos).where(eq(eventPhotos.id, id));
 	},
 
+	/**
+	 * Did this account take part (and may see the photos)? On a scanned ticket, as buyer or
+	 * companion, joined through their link, or marked by an organiser.
+	 */
 	async checkUserAttendance(userId: string, eventId: string): Promise<boolean> {
-		const attendedTicket = await db.query.tickets.findFirst({
-			where: {
-				buyerId: userId,
-				eventId,
-				scannedAt: { isNotNull: true },
-			},
-		});
-		return !!attendedTicket;
+		return attendanceService.hasAttended(eventId, userId);
 	},
 
 	async generateSecureUrl(

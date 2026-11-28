@@ -30,6 +30,8 @@ export const PRIVATE_FIELD_KEYS: readonly string[] = [
 	"userAgent",
 	// tickets: the QR code uuid admits whoever presents it
 	"qrCodeUuid",
+	// events: the online meeting address (people join through their personal link)
+	"onlineUrl",
 	// elections: internal admin note on an application
 	"adminNote",
 	// notification outbox: the resolved email address / chat id of a recipient

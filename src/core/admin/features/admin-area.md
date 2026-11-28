@@ -3,6 +3,7 @@ status: shipped
 code:
   - src/core/admin/sections.ts
   - src/core/admin/dashboard.service.ts
+  - src/core/registry/module-admin.ts
   - src/routes/admin/[scope]/layout.tsx
 tags: [foundation, admin]
 ---
@@ -27,6 +28,7 @@ flowchart TD
 - The **system sections** exist only on the root, for platform admins: users (with email addresses and membership tiers), badges, failed notifications and background jobs, payments.
 - Every scope has a Statistics page ([[statistics]]): counts only, small groups hidden.
 - Modules add their sections; a module decides on which levels it appears (root only, all scopes, or certain kinds).
+- A module can let people run **one item** without a role on the scope (an event's organisers, [[event-organisers]]): they reach that item's pages only, with no other section.
 - The admin area always uses the built-in design; the theme does not apply.
 
 ## Decisions

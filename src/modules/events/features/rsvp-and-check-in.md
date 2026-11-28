@@ -7,11 +7,12 @@ code:
   - src/modules/events/admin/comp-tickets.tsx
   - src/modules/events/admin/scan.tsx
   - src/modules/events/services/photos.ts
+  - src/modules/events/admin/who-came.tsx
 tags: [events]
 ---
 # RSVP and check-in
 
-How people say they come, and how they are let in. Part of [[events]].
+How people say they come, how they are let in, and who counts as having come. Part of [[events]]; online events in [[online-meetings]].
 
 ```mermaid
 flowchart LR
@@ -23,7 +24,9 @@ flowchart LR
     FT --> Q["QR code under<br/>'My tickets'"]
     B --> Q
     Q --> S["Scanned at the door<br/>(once)"]
-    S --> A["Attendance list,<br/>event photos, badges"]
+    S --> A["Came: Who came tab,<br/>event photos, statistics"]
+    J["Joined online<br/>(personal link)"] --> A
+    O["Marked by<br/>an organiser"] --> A
 ```
 
 ## Rules
@@ -32,8 +35,12 @@ flowchart LR
 - Buying a ticket ([[ticket-checkout]]) sets the RSVP to "going".
 - **Free tickets by hand:** admins can send a free ticket to any email address (guests, speakers, press); an account is created for that address if needed.
 - **Check-in:** a managing role scans the QR code with a phone. A ticket can be scanned only once; a second scan shows when it was used.
-- Being checked in unlocks the event's **photos** for that person and counts towards participation [[badges]].
-- Organisers see participants (with food preference and photo consent, see [[user-requirements]]), the attendance list and all tickets in the event's admin tabs.
+- **Came** = on a scanned ticket (a scan lets in everyone on it), joined through their personal link ([[online-meetings]]), or marked by an organiser.
+- **Marking by hand:** on the event's **Who came** tab, organisers ([[event-organisers]]) mark or unmark anyone who signed up (also companions without an account): someone who forgot their ticket, a broken scanner, an online event. A scanned ticket stays scanned.
+- Having come unlocks the event's **photos** for that person, companions included, and counts in the [[statistics]].
+- Participation [[badges]] count a "yes" to past events, not whether someone came.
+- Organisers see participants (with food preference and photo consent, see [[user-requirements]]), who came and all tickets in the event's admin tabs.
 
 ## Decisions
 - RSVP and tickets are separate, so a free meetup needs no checkout, while a ticketed event still counts real places.
+- 2026-11: "came" is per person, not per ticket: joining online and marking by hand count like a scan, and companions on a scanned ticket now see the photos too.

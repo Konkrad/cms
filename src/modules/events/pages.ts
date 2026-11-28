@@ -1,6 +1,7 @@
 import { definePage } from "~/core";
 import { loadCheckoutPage, loadPhotosPage } from "./public-checkout";
 import { loadEventPage } from "./public-event";
+import { loadJoinPage } from "./public-join";
 
 export const eventDetailPage = definePage({
 	id: "events.detail",
@@ -39,8 +40,19 @@ export const eventPhotosPage = definePage({
 	load: (event, { params }) => loadPhotosPage(event, params.slug),
 });
 
-// More specific paths first; all are distinct segment counts, so order is only cosmetic.
+/**
+ * A person's join link to an online meeting (`/events/join/<token>`): no login, the token is the
+ * person; it leads to the meeting from 15 minutes before the start until the end.
+ */
+export const eventJoinPage = definePage({
+	id: "events.join",
+	path: "/events/join/:token",
+	load: (event, { params }) => loadJoinPage(event, params.token),
+});
+
+// More specific paths first: the join page before an event called "join".
 export const eventsPages = [
+	eventJoinPage,
 	eventDetailPage,
 	eventCheckoutPage,
 	eventPhotosPage,

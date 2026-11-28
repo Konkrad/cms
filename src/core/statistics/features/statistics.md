@@ -63,8 +63,7 @@ flowchart TD
 
   So it follows each chapter's own rhythm: 12 events can be three years in a small chapter and six months in a busy one. The number of events, both thresholds and the minimum for "new" are settings of the site. Logins do not count. On the event tab it is measured just before the event.
 - **Global events** are the root's events; **chapter events** are those of any other scope.
-- **Took part** = on a scanned ticket (in-person and hybrid events). Online events have no check-in, so there a ticket or a "yes" counts.
-- **Came** = on a scanned ticket. A scan checks in everyone on the ticket ([[rsvp-and-check-in]]), so companions count as having come with the buyer. Birth period, gender, tier and home chapter only count people with an account.
+- **Came / took part** = on a scanned ticket, joined through their personal link, or marked by an organiser ([[rsvp-and-check-in]]). In person = scanned, or marked at an in-person or hybrid event; online = joined through the link, or marked at an online event. Birth period, gender, tier and home chapter only count people with an account.
 - **By qualification** counts approved qualifications only; someone with two counts in both groups.
 
 ## Decisions
@@ -77,7 +76,7 @@ flowchart TD
 - 2026-11: cohorts (batch, graduation year) are one qualification per batch, grouped by qualification; no separate cohort field. A group field for qualification types (all graduates, periods) only if the list gets too long.
 - 2026-11: gender and membership with exact counts too: gender is no secret to anyone who was there, and the statistics are only for the scope's managers.
 - 2026-11: people are counted by the birth period they gave ([[user-requirements]]), not by age; the periods that occur are listed, oldest first, with exact counts: a period of 5 or 10 years is anonymous enough, so small groups are not hidden there.
+- 2026-11: online attendance is checked through personal join links ([[online-meetings]], #137); a "yes" alone no longer counts as taking part.
 - 2026-11: later, not now: a +1 on free-event RSVPs and a standard feedback email after events.
-- **Open:** online events count a ticket or a "yes" as taking part until there is a way to check who actually joined (#137).
 - **Open:** the country is stored as text from the address lookup; it should become a country code, shown in the site's language (#138).
 - **Open:** add how long people have been members.

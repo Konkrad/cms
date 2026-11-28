@@ -24,6 +24,13 @@ export interface AdminSection {
 	 * limit its data to the URL scope's subtree (`isWithinScope`, `getSubtreeIds`).
 	 */
 	scopes?: AdminSectionScopes;
+	/**
+	 * People who run ONE item of this section without a role on the scope (events: the organisers
+	 * added to an event). They get into `/admin/<scope>/<path>/<id>/…` of that item only, with no
+	 * other section; the module's guard (`requireModuleItemAdmin`) lets them through for that
+	 * item's loaders and actions. Server-only.
+	 */
+	itemManagers?: (userId: string, itemId: string) => Promise<boolean>;
 }
 
 export type AdminSectionScopes = "root" | "all" | readonly string[];

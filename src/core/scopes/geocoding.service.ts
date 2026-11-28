@@ -4,6 +4,8 @@ export interface GeocodingResult {
 	displayName: string;
 	city: string | null;
 	country: string | null;
+	/** ISO 3166-1 alpha-2 code of the country, upper case ("DE"). */
+	countryCode: string | null;
 	fullAddress: string;
 }
 
@@ -35,6 +37,7 @@ export const geocodingService = {
 				item.address?.county ||
 				null,
 			country: item.address?.country || null,
+			countryCode: item.address?.country_code?.toUpperCase() || null,
 			fullAddress: item.display_name,
 		}));
 	},
@@ -73,6 +76,7 @@ export const geocodingService = {
 				data.address?.county ||
 				null,
 			country: data.address?.country || null,
+			countryCode: data.address?.country_code?.toUpperCase() || null,
 			fullAddress: data.display_name,
 		};
 	},

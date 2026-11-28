@@ -21,6 +21,8 @@ interface AddressAutocompleteProps {
 	longitudeSignal: Signal<string>;
 	citySignal: Signal<string>;
 	countrySignal: Signal<string>;
+	/** Also fills the country code ("DE") and posts it as `countryCode` (a person's residence). */
+	countryCodeSignal?: Signal<string>;
 }
 
 export const AddressAutocomplete = component$<AddressAutocompleteProps>(
@@ -34,6 +36,7 @@ export const AddressAutocomplete = component$<AddressAutocompleteProps>(
 		longitudeSignal,
 		citySignal,
 		countrySignal,
+		countryCodeSignal,
 	}) => {
 		const inputValue = useSignal(value);
 		const suggestions = useSignal<GeocodingResult[]>([]);
@@ -76,6 +79,7 @@ export const AddressAutocomplete = component$<AddressAutocompleteProps>(
 			longitudeSignal.value = result.longitude.toString();
 			citySignal.value = result.city || "";
 			countrySignal.value = result.country || "";
+			if (countryCodeSignal) countryCodeSignal.value = result.countryCode || "";
 			showSuggestions.value = false;
 			suggestions.value = [];
 		});
@@ -152,6 +156,13 @@ export const AddressAutocomplete = component$<AddressAutocompleteProps>(
 				<input type="hidden" name="longitude" value={longitudeSignal.value} />
 				<input type="hidden" name="city" value={citySignal.value} />
 				<input type="hidden" name="country" value={countrySignal.value} />
+				{countryCodeSignal && (
+					<input
+						type="hidden"
+						name="countryCode"
+						value={countryCodeSignal.value}
+					/>
+				)}
 			</div>
 		);
 	},

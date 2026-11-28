@@ -41,7 +41,9 @@ export interface UserProfileProps {
 	name: string;
 	familyName: string;
 	city?: string | null;
+	/** Country name in the site language; `countryCode` for the owner's location editor. */
 	country?: string | null;
+	countryCode?: string | null;
 	profilePictureUrl?: string | null;
 	tags: Tag[];
 	communities: Community[];
@@ -80,6 +82,7 @@ export const UserProfile = component$<UserProfileProps>((props) => {
 		familyName,
 		city,
 		country,
+		countryCode,
 		profilePictureUrl,
 		tags,
 		communities,
@@ -159,6 +162,7 @@ export const UserProfile = component$<UserProfileProps>((props) => {
 						<ProfileLocationEdit
 							city={city}
 							country={country}
+							countryCode={countryCode}
 							updateAction={updateLocationAction!}
 						/>
 					) : (

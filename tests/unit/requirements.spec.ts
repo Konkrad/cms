@@ -364,14 +364,14 @@ describe("core requirements", () => {
 		});
 		await requirements.submit(user, "core.location", {
 			city: "Berlin",
-			country: "Germany",
+			countryCode: "de",
 			latitude: "52.5",
 			longitude: "13.4",
 		});
 		const db = openDb();
 		const row = db
 			.prepare(
-				"SELECT name, family_name, birth_period, sex, city, latitude, profile_picture FROM users WHERE id = ?",
+				"SELECT name, family_name, birth_period, sex, city, country_code, latitude, profile_picture FROM users WHERE id = ?",
 			)
 			.get(user.id);
 		db.close();
@@ -381,6 +381,8 @@ describe("core requirements", () => {
 			birth_period: 1990,
 			sex: "female",
 			city: "Berlin",
+			// Upper-cased and checked against the ISO 3166-1 list.
+			country_code: "DE",
 			latitude: "52.5",
 			// A key outside the profile-picture prefixes is dropped.
 			profile_picture: null,
@@ -390,6 +392,18 @@ describe("core requirements", () => {
 		);
 		expect(pending).not.toContain("core.profile");
 		expect(pending).not.toContain("core.location");
+	});
+
+	it("location takes a country code, never a country name", async () => {
+		const user = newUser();
+		await expect(
+			requirements.submit(user, "core.location", {
+				city: "Berlin",
+				countryCode: "Germany",
+				latitude: "52.5",
+				longitude: "13.4",
+			}),
+		).rejects.toBeInstanceOf(RequirementInputError);
 	});
 
 	it("profile takes a birth period, never an exact year", async () => {

@@ -73,5 +73,35 @@ export function createFormatters(intlLocale: string) {
 	const formatMoney = (minor: number, currency: string): string =>
 		formatCurrency(minor / 100, currency);
 
-	return { formatDate, formatNumber, formatCurrency, formatMoney };
+	const countryNames = new Intl.DisplayNames(intlLocale, {
+		type: "region",
+		fallback: "none",
+	});
+	/** The name of a country code (ISO 3166-1 alpha-2, "DE") in the site language ("Deutschland"). */
+	const formatCountry = (code: string | null | undefined): string | null =>
+		code ? (countryNames.of(code) ?? code) : null;
+
+	return {
+		formatDate,
+		formatNumber,
+		formatCurrency,
+		formatMoney,
+		formatCountry,
+	};
+}
+
+/** Codes that are regions or groupings in the standard, not countries people live in. */
+const NOT_COUNTRIES = new Set(["EU", "EZ", "UN", "QO", "XA", "XB", "ZZ"]);
+const englishRegions = new Intl.DisplayNames(["en"], {
+	type: "region",
+	fallback: "none",
+});
+
+/** Is this a country code (ISO 3166-1 alpha-2, upper case, e.g. "DE")? */
+export function isCountryCode(code: string): boolean {
+	return (
+		/^[A-Z]{2}$/.test(code) &&
+		!NOT_COUNTRIES.has(code) &&
+		englishRegions.of(code) !== undefined
+	);
 }

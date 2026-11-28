@@ -7,6 +7,7 @@ import { eq } from "drizzle-orm";
 /* Supabase auth removed: using DB-backed sessions only (local DB sessions are now authoritative) */
 import { db } from "~/core/db/connection";
 import { logins, sessions, users } from "~/core/db/schema";
+import { formatCountry } from "~/core/i18n";
 import type { User } from "../db/schema";
 
 /* Supabase configuration and fallback removed */
@@ -89,7 +90,8 @@ export async function getCurrentUserData(
 			familyName: u.familyName,
 			email,
 			city: u.city,
-			country: u.country,
+			countryCode: u.countryCode,
+			country: formatCountry(u.countryCode),
 			longitude: u.longitude,
 			latitude: u.latitude,
 			birthPeriod: u.birthPeriod,

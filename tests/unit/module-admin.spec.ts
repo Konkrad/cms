@@ -155,7 +155,7 @@ describe("toPublicUser", () => {
 			email: "ada@example.com",
 			loginId: "ada-login",
 			city: "London",
-			country: "UK",
+			countryCode: "GB",
 			birthPeriod: 1815,
 			consent: { photos: true },
 			profilePicture: "private/profile-pictures/x.png",

@@ -39,6 +39,7 @@ export { VisibilitySelector } from "~/core/admin/VisibilitySelector";
 export { BlockNoteEditor } from "~/core/content/editor";
 export { FormRenderer } from "~/core/forms/FormRenderer";
 export {
+	formatCountry,
 	formatCurrency,
 	formatDate,
 	formatMoney,

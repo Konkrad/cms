@@ -446,7 +446,7 @@ if (neededNew > 0 || bulkUsersWithoutCity.length > 0) {
 		"https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_populated_places_simple.geojson",
 	).then((r) => r.json());
 
-	const europeanCities: Array<{ city: string; country: string }> = (
+	const europeanCities: Array<{ city: string; countryCode: string }> = (
 		cityGeoJson.features as any[]
 	)
 		.filter((f) => {
@@ -455,28 +455,28 @@ if (neededNew > 0 || bulkUsersWithoutCity.length > 0) {
 		})
 		.map((f) => ({
 			city: f.properties.name as string,
-			country: f.properties.adm0name as string,
+			countryCode: f.properties.iso_a2 as string,
 		}))
-		.filter((c) => c.city && c.country);
+		.filter((c) => c.city && /^[A-Z]{2}$/.test(c.countryCode ?? ""));
 
 	const randomCity = () =>
 		europeanCities[Math.floor(Math.random() * europeanCities.length)];
 
 	// Update existing users that are missing a city (raw SQL to guarantee immediate commit)
 	const updateCity = sqlite.prepare(
-		"UPDATE users SET city = ?, country = ?, updated_at = ? WHERE id = ?",
+		"UPDATE users SET city = ?, country_code = ?, updated_at = ? WHERE id = ?",
 	);
 	let updated = 0;
 	for (const u of bulkUsersWithoutCity) {
-		const { city, country } = randomCity();
-		updateCity.run(city, country, now(), u.id);
+		const { city, countryCode } = randomCity();
+		updateCity.run(city, countryCode, now(), u.id);
 		updated++;
 	}
 
 	// Create any still-missing users
 	let created = 0;
 	for (let i = 0; i < neededNew; i++) {
-		const { city, country } = randomCity();
+		const { city, countryCode } = randomCity();
 		const loginId = uuid();
 		const shortId = crypto.randomBytes(4).toString("hex");
 		const email = `seed.${shortId}@example.com`;
@@ -492,7 +492,7 @@ if (neededNew > 0 || bulkUsersWithoutCity.length > 0) {
 				familyName: faker.person.lastName(),
 				loginId,
 				city,
-				country,
+				countryCode,
 				createdAt: faker.date
 					.between({ from: "2019-01-01", to: new Date() })
 					.toISOString(),

@@ -12,7 +12,8 @@ export const users = sqliteTable("users", {
 
 	loginId: text("login_id"),
 	city: text("city"),
-	country: text("country"),
+	/** Country of residence as an ISO 3166-1 alpha-2 code ("DE"); shown by name with `formatCountry`. */
+	countryCode: text("country_code"),
 	longitude: text("longitude"),
 	latitude: text("latitude"),
 	/** First year of the birth period the person chose (`birth-period.ts`); never the exact year. */

@@ -29,6 +29,7 @@ flowchart TD
 - Answers are checked on the server against the form's questions; free text is stored and shown as plain text.
 - **Surveys:** a public survey can be answered without logging in, with an automatic anti-spam check; a private one needs a login. Each person answers once, unless the form allows changing answers.
 - Workflow forms are only filled in inside their workflow (e.g. [[event-proposals]]), never on their own page.
+- **Sign-up answers** (the onboarding survey) can be searched by a scope's managers to find members ([[search]]); other members never see or search them.
 
 ## Decisions
 - One form system for surveys and workflows, so admins build every questionnaire the same way.

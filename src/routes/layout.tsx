@@ -76,7 +76,11 @@ export const useUserSession = routeLoader$(async (event): Promise<NavUser> => {
 			: t("core.layout.userFallbackName"),
 		isAdmin: (await listManagedScopes(u)).length > 0,
 		profilePictureSmallUrl: publicImageUrlFromKey(thumbKey),
-		links: activeUserMenuLinks.map(({ label, url }) => ({ label, url })),
+		links: [
+			// Core's people search, then the active modules' links ("My tickets").
+			{ label: t("core.people.menu"), url: "/people" },
+			...activeUserMenuLinks.map(({ label, url }) => ({ label, url })),
+		],
 	});
 });
 

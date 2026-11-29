@@ -94,6 +94,7 @@ export const qualificationsService = {
 		label: string;
 		description?: string;
 		grantsMembershipTier: "associated" | "full";
+		searchableByMembers?: boolean;
 	}): Promise<QualificationType> {
 		const validated = insertQualificationTypeSchema.parse({
 			id: crypto.randomUUID(),
@@ -113,6 +114,7 @@ export const qualificationsService = {
 			label: string;
 			description: string | null;
 			grantsMembershipTier: "associated" | "full";
+			searchableByMembers: boolean;
 		}>,
 	): Promise<QualificationType> {
 		const validated = updateQualificationTypeSchema.parse(data);
@@ -122,6 +124,29 @@ export const qualificationsService = {
 			.where(eq(qualificationTypes.id, id))
 			.returning();
 		return row;
+	},
+
+	/**
+	 * People search: the approved holders of a qualification. For `members` only a type marked
+	 * searchable by members counts (else nobody); managers search by any type.
+	 */
+	async holderIds(
+		typeId: string,
+		audience: "members" | "managers",
+	): Promise<string[]> {
+		const type = await this.getTypeById(typeId);
+		if (!type || (audience === "members" && !type.searchableByMembers))
+			return [];
+		const rows = await db
+			.select({ userId: userQualifications.userId })
+			.from(userQualifications)
+			.where(
+				and(
+					eq(userQualifications.typeId, typeId),
+					eq(userQualifications.status, "approved"),
+				),
+			);
+		return rows.map((r) => r.userId);
 	},
 
 	async deleteType(id: string): Promise<void> {

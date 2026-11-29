@@ -6,6 +6,7 @@ import {
 	useDeleteType,
 	useGenerateToken,
 	useRevokeToken,
+	useSetTypeSearchable,
 } from "./actions";
 import type { AdminQualificationsData } from "./data";
 
@@ -17,6 +18,7 @@ export const AdminQualifications = component$<{
 	const deleteTypeAction = useDeleteType();
 	const generateTokenAction = useGenerateToken();
 	const revokeTokenAction = useRevokeToken();
+	const setSearchableAction = useSetTypeSearchable();
 	const activeTab = useSignal<"pending" | "all" | "types">("pending");
 
 	const statusBadge = (status: string) => {
@@ -191,30 +193,56 @@ export const AdminQualifications = component$<{
 													)}
 										</span>
 									</div>
-									<Form action={deleteTypeAction} class="inline">
-										<input type="hidden" name="typeId" value={item.id} />
-										<button
-											type="submit"
-											class="text-xs text-red-500 hover:text-red-700"
-											preventdefault:click
-											onClick$={(e) => {
-												if (
-													!confirm(
-														t(
-															"qualifications.admin.qualifications.confirmDeleteType",
-															{ label: item.label },
-														),
+									<div class="flex items-center gap-4">
+										<Form action={setSearchableAction} class="inline">
+											<input type="hidden" name="typeId" value={item.id} />
+											<input
+												type="hidden"
+												name="searchable"
+												value={item.searchableByMembers ? "0" : "1"}
+											/>
+											<button
+												type="submit"
+												class="text-xs text-gray-600 hover:text-gray-900"
+												data-testid={`type-searchable-${item.slug}`}
+												title={t(
+													"qualifications.admin.qualifications.searchableHint",
+												)}
+											>
+												{item.searchableByMembers
+													? t(
+															"qualifications.admin.qualifications.searchableOn",
+														)
+													: t(
+															"qualifications.admin.qualifications.searchableOff",
+														)}
+											</button>
+										</Form>
+										<Form action={deleteTypeAction} class="inline">
+											<input type="hidden" name="typeId" value={item.id} />
+											<button
+												type="submit"
+												class="text-xs text-red-500 hover:text-red-700"
+												preventdefault:click
+												onClick$={(e) => {
+													if (
+														!confirm(
+															t(
+																"qualifications.admin.qualifications.confirmDeleteType",
+																{ label: item.label },
+															),
+														)
 													)
-												)
-													return;
-												(e.target as HTMLElement)
-													.closest("form")
-													?.requestSubmit();
-											}}
-										>
-											{t("qualifications.admin.qualifications.deleteType")}
-										</button>
-									</Form>
+														return;
+													(e.target as HTMLElement)
+														.closest("form")
+														?.requestSubmit();
+												}}
+											>
+												{t("qualifications.admin.qualifications.deleteType")}
+											</button>
+										</Form>
+									</div>
 								</div>
 
 								<div class="px-6 py-5">
@@ -429,6 +457,21 @@ export const AdminQualifications = component$<{
 									)}
 									class="w-full border rounded-md px-3 py-2 text-sm"
 								/>
+							</div>
+							<div class="col-span-2">
+								<label class="inline-flex items-start gap-2 text-sm text-gray-700">
+									<input
+										type="checkbox"
+										name="searchableByMembers"
+										class="mt-0.5"
+									/>
+									<span>
+										{t("qualifications.admin.qualifications.searchableLabel")}
+										<span class="block text-xs text-gray-500">
+											{t("qualifications.admin.qualifications.searchableHint")}
+										</span>
+									</span>
+								</label>
 							</div>
 							<div class="col-span-2">
 								<button

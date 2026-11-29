@@ -17,8 +17,9 @@ export const CORE_ROUTE_SEGMENTS: readonly string[] = [
 	// Core pages served by the catch-all at every level (`/<scope>/notes/<id>`, `/<scope>/articles/<id>`).
 	"notes",
 	"articles",
-	// The search page, also served by the catch-all at every level (`/<scope>/search`).
+	// The search pages, also served by the catch-all (`/<scope>/search`, `/people`).
 	"search",
+	"people",
 	"profile",
 	"sitemap.xml",
 	"up",

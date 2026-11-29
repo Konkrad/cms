@@ -1,6 +1,11 @@
 ---
-status: partial
+status: shipped
 code:
+  - src/core/users/people-search.service.ts
+  - src/core/users/people-page.ts
+  - src/core/registry/people-filters.ts
+  - src/routes/admin/[scope]/members/find/index.tsx
+  - theme/routes/people/PeopleView.tsx
   - src/core/search/search.service.ts
   - src/core/search/search-index.service.ts
   - src/core/search/embeddings.ts
@@ -12,7 +17,7 @@ tags: [content, search]
 ---
 # Search
 
-Find articles by what they say: by their words, and by their meaning, also across languages (a German query finds an English article about the same thing). Builds on [[notes-and-articles]] and [[visibility]]. Searching for people is planned (see **Open**).
+Find articles by what they say: by their words, and by their meaning, also across languages (a German query finds an English article about the same thing). And find people: members by name and shared qualifications, managers also by sign-up answers. Builds on [[notes-and-articles]], [[visibility]], [[qualifications]] and [[forms]].
 
 ```mermaid
 flowchart LR
@@ -35,6 +40,12 @@ flowchart LR
 - The meaning is made by a small multilingual model **running on the server**: no article text or query leaves the site. Without a model (setting left empty) the search uses words only.
 - Search result pages are not indexed by search engines.
 
+## Finding people
+- **Find people** (in the user menu, logged-in members only): by name and by the qualifications marked searchable by members ([[qualifications]]). Results show name and picture, linking to the public profile; nothing private.
+- **Find members** (on a scope's Members page in the admin area, for its managers): the members of the scope and the scopes below it, by name, by any qualification and by their **answers to the sign-up form**: a list to pick from for choice questions, text it contains for free-text ones. The answers are only matched, never shown in the results.
+- Every criterion given must match. Without a criterion (or with less than 2 letters of a name) nobody is listed, so the member directory cannot be listed whole.
+- Modules can add filters to both (the qualifications module adds "Qualification"); each decides what members may search by.
+
 ## How it is stored
 A word index of each article's title and plain text, and per article its meaning as a list of numbers (a vector) with the model and the article version it was made from; a changed article is indexed again.
 
@@ -42,5 +53,5 @@ A word index of each article's title and plain text, and per article its meaning
 - 2026-11: words and meaning together (#57): word search finds names and exact terms, meaning finds the same topic in other words and in the other site language. Both live in the site's database (SQLite's built-in word index, and the sqlite-vec add-on for vectors), so no search server is needed.
 - 2026-11: the model runs on the server (multilingual, English and German) rather than through an outside service: no costs per search, nothing sent to third parties. The add-on that would make vectors inside the database (sqlite-lembed, alpha) was tried and rejected: it gave meaningless results for multilingual models.
 - 2026-11: vectors are made by a background job, not when saving, so saving never waits for the model and a failed model download only delays search by meaning.
-- **Open:** search people by qualification (any member, for qualifications marked searchable) and by sign-up form answers (scope managers).
+- 2026-11: people search for members limited to what is meant to be known among members (name, qualifications marked searchable); sign-up answers only for the scope's managers, among their own members. No list without a criterion, so the directory cannot be harvested.
 - **Open:** search notes, events and pages too.

@@ -141,6 +141,31 @@ export interface PeopleBreakdown {
 	) => Promise<Array<{ key: string; label: string; count: number }>>;
 }
 
+/** Who searches for people: any logged-in member, or a scope's managers (admin pages). */
+export type PeopleSearchAudience = "members" | "managers";
+
+/**
+ * A filter of the people search (`peopleFilters` in the manifest), e.g. "holds qualification
+ * X": a list of values to pick from and who matches a value. Decide per audience what may be
+ * searched: members only search by what is meant to be known among members. Return ids only;
+ * core loads public profiles.
+ */
+export interface PeopleFilter {
+	/** `<module id>.<name>`; also the query parameter of the filter. */
+	id: string;
+	/** Label of the filter (translated when called). */
+	label: () => string;
+	/** The values to pick from for this audience, in display order (none = not shown). */
+	options: (
+		audience: PeopleSearchAudience,
+	) => Promise<Array<{ value: string; label: string }>>;
+	/** Ids of the people matching `value` for this audience (empty for an unknown value). */
+	matching: (
+		value: string,
+		audience: PeopleSearchAudience,
+	) => Promise<readonly string[]>;
+}
+
 export interface ModuleDefinition {
 	id: string;
 	/**
@@ -250,6 +275,8 @@ export interface ModuleDefinition {
 	 * the members of a scope, grouped by something the module knows. Used only while active.
 	 */
 	statistics?: PeopleBreakdown[];
+	/** Filters of the people search (`PeopleFilter`), e.g. by qualification. Used only while active. */
+	peopleFilters?: PeopleFilter[];
 }
 
 export function defineModule(module: ModuleDefinition): ModuleDefinition {

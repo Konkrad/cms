@@ -28,6 +28,7 @@ flowchart LR
     s2 --> j1["hourly: close abandoned checkouts"]
     s2 --> j2["daily: participation badges"]
     s2 --> j3["daily: debrief requests"]
+    s2 --> j4["every minute: search index"]
 ```
 
 ## Rules

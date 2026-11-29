@@ -9,6 +9,7 @@ import {
 	StatTile,
 	t,
 } from "~/core/ui";
+import { SalesFunnelChart } from "./SalesFunnelChart";
 import type { AdminEventStatisticsData } from "./statistics-data";
 
 type Props = { data: AdminEventStatisticsData };
@@ -130,6 +131,14 @@ export const AdminEventStatistics = component$<Props>(({ data }) => {
 				<PlacesBars demographics={stats.whoCame} />
 				<BreakdownBars breakdowns={stats.breakdowns} />
 			</section>
+
+			{stats.timeline.length > 0 && (
+				<SalesFunnelChart
+					funnel={stats.funnel}
+					timeline={stats.timeline}
+					eventStart={event.startDate}
+				/>
+			)}
 
 			{stats.products.length > 0 && (
 				<section class="bg-white rounded-lg shadow-sm p-5">

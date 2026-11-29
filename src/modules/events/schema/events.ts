@@ -77,6 +77,8 @@ export const events = sqliteTable(
 		// Debrief (spec 5.2): when the organiser was asked for it, and reminded once.
 		debriefRequestedAt: text("debrief_requested_at"),
 		debriefRemindedAt: text("debrief_reminded_at"),
+		// When the waitlist was told that ticket sales opened (once per event).
+		salesOpenNotifiedAt: text("sales_open_notified_at"),
 		image1: text("image1"),
 		image2: text("image2"),
 		deletedAt: text("deleted_at"),

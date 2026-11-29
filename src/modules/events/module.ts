@@ -8,6 +8,7 @@ import {
 	debriefRequestedNotification,
 	debriefSubmittedNotification,
 	saleAlertNotification,
+	salesOpenNotification,
 	ticketConfirmationNotification,
 } from "./emails";
 import { eventsPages } from "./pages";
@@ -83,9 +84,11 @@ export const eventsModule = defineModule({
 		debriefSubmittedNotification,
 		applicationReceivedNotification,
 		applicationDecidedNotification,
+		salesOpenNotification,
 	],
 	// Participation badges (tag rules) for events that have ended since (also run on each RSVP),
-	// and the debrief requests to organisers of ended events (spec 5.2; lazy like the handlers).
+	// the debrief requests to organisers of ended events (spec 5.2; lazy like the handlers), and
+	// the message to the waitlist when ticket sales open (#144).
 	schedules: [
 		{
 			id: "tag-rules",
@@ -99,6 +102,13 @@ export const eventsModule = defineModule({
 			every: "1d",
 			run: async (ctx) => {
 				await (await import("./debrief")).runDebriefRequests(ctx);
+			},
+		},
+		{
+			id: "waitlist-sales-open",
+			every: "15m",
+			run: async (ctx) => {
+				await (await import("./waitlist")).runSalesOpenNotices(ctx);
 			},
 		},
 	],

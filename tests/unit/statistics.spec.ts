@@ -4,7 +4,11 @@ import { peopleBreakdowns } from "~/core/registry/statistics";
 import { statisticsService } from "~/core/statistics/statistics.service";
 import { suppressCount, suppressSmall } from "~/core/statistics/suppress";
 import { attendanceService } from "~/modules/events/services/attendance";
-import { eventStatisticsService } from "~/modules/events/services/statistics";
+import { participationService } from "~/modules/events/services/participation";
+import {
+	eventStatisticsService,
+	salesFunnel,
+} from "~/modules/events/services/statistics";
 import { qualificationsService } from "~/modules/qualifications/service";
 import {
 	createTestEvent,
@@ -525,6 +529,154 @@ describe("eventStatisticsService.forEvent", () => {
 		expect(
 			s.attendeesPerMonth.reduce((sum, b) => sum + (b.count ?? 0), 0),
 		).toBeGreaterThanOrEqual(1);
+	});
+});
+
+describe("salesFunnel", () => {
+	it("counts each person from their first step and keeps the steps nested", () => {
+		const rsvps = [
+			// a: on the waitlist ("maybe") on 1 May, turned into "yes" by buying on 3 May
+			{
+				userId: "a",
+				status: "yes",
+				updatedAt: "2026-05-03 10:00:00",
+				interestedAt: "2026-05-01 10:00:00",
+			},
+			// b: an answer from before the first interest was kept
+			{
+				userId: "b",
+				status: "maybe",
+				updatedAt: "2026-05-02T09:00:00.000Z",
+				interestedAt: null,
+			},
+			{
+				userId: "c",
+				status: "no",
+				updatedAt: "2026-05-02T09:00:00.000Z",
+				interestedAt: null,
+			},
+			{
+				userId: "d",
+				status: "yes",
+				updatedAt: "2026-05-04T09:00:00.000Z",
+				interestedAt: "2026-05-04T09:00:00.000Z",
+			},
+		];
+		const orders = [
+			// a: an abandoned checkout, then a paid one
+			{
+				userId: "a",
+				status: "canceled",
+				createdAt: "2026-05-02",
+				paymentDate: "2026-05-02",
+			},
+			{
+				userId: "a",
+				status: "paid",
+				createdAt: "2026-05-03",
+				paymentDate: "2026-05-03",
+			},
+			// b: left the checkout unpaid
+			{
+				userId: "b",
+				status: "canceled",
+				createdAt: "2026-05-03",
+				paymentDate: "2026-05-03",
+			},
+			// e: bought without an RSVP, after the event started
+			{
+				userId: "e",
+				status: "paid",
+				createdAt: "2026-05-06",
+				paymentDate: "2026-05-06",
+			},
+		];
+		const { funnel, timeline } = salesFunnel(
+			rsvps,
+			orders,
+			"2026-05-05T18:00:00.000Z",
+			new Date("2026-06-01T00:00:00Z"),
+		);
+		expect(funnel).toEqual({ interested: 4, checkout: 3, bought: 2 });
+		expect(timeline.map((d) => d.day)).toEqual([
+			"2026-05-01",
+			"2026-05-02",
+			"2026-05-03",
+			"2026-05-04",
+			"2026-05-05",
+			"2026-05-06",
+		]);
+		expect(timeline[1]).toEqual({
+			day: "2026-05-02",
+			interested: 2,
+			checkout: 1,
+			bought: 0,
+		});
+		expect(timeline.at(-1)).toEqual({
+			day: "2026-05-06",
+			interested: 4,
+			checkout: 3,
+			bought: 2,
+		});
+	});
+
+	it("runs until today for an upcoming event and is empty without checkouts", () => {
+		const now = new Date("2026-05-03T12:00:00Z");
+		const rsvps = [
+			{
+				userId: "a",
+				status: "yes",
+				updatedAt: "2026-05-01",
+				interestedAt: "2026-05-01",
+			},
+		];
+		expect(salesFunnel(rsvps, [], "2026-06-01", now).timeline).toEqual([]);
+		const { timeline } = salesFunnel(
+			rsvps,
+			[
+				{
+					userId: "a",
+					status: "pending",
+					createdAt: "2026-05-01",
+					paymentDate: "2026-05-01",
+				},
+			],
+			"2026-06-01",
+			now,
+		);
+		expect(timeline.at(-1)?.day).toBe("2026-05-03");
+	});
+});
+
+describe("participationService: first interest", () => {
+	it("keeps the date of the first yes or maybe when the answer changes", async () => {
+		const organizer = user();
+		const a = user();
+		const b = user();
+		const { eventId, cleanup } = createTestEvent(organizer);
+		cleanups.push(cleanup);
+
+		await participationService.upsert(b, eventId, "no");
+		expect(
+			(await participationService.getStatus(b, eventId))?.interestedAt,
+		).toBeNull();
+
+		await participationService.upsert(a, eventId, "maybe");
+		const first = (await participationService.getStatus(a, eventId))
+			?.interestedAt;
+		expect(first).toBeTruthy();
+		await new Promise((r) => setTimeout(r, 5));
+		await participationService.autoUpgradeToYes(a, eventId);
+		await participationService.upsert(a, eventId, "no");
+		await participationService.upsert(a, eventId, "yes");
+		const after = await participationService.getStatus(a, eventId);
+		expect(after?.status).toBe("yes");
+		expect(after?.interestedAt).toBe(first);
+
+		await participationService.upsert(b, eventId, "yes");
+		expect(
+			(await participationService.getStatus(b, eventId))?.interestedAt,
+		).toBeTruthy();
 	});
 });
 

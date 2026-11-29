@@ -7,7 +7,9 @@ code:
   - src/routes/admin/[scope]/statistics/index.tsx
   - src/modules/events/services/statistics.ts
   - src/modules/events/settings.ts
+  - src/modules/events/services/participation.ts
   - src/modules/events/admin/statistics.tsx
+  - src/modules/events/admin/SalesFunnelChart.tsx
   - src/core/registry/statistics.ts
   - src/modules/qualifications/service.ts
 tags: [admin, statistics]
@@ -20,7 +22,7 @@ Who the members are, whether they come to events (and whom we have lost), as cou
 flowchart TD
     Root["Platform: everyone<br/>compare all chapters"] --> Region["Region: its members<br/>own events or everything below"]
     Region --> Chapter["Chapter: its members<br/>and events"]
-    Chapter --> Event["Event tab: who came"]
+    Chapter --> Event["Event tab: who came<br/>interest to purchase"]
 ```
 
 ## Where
@@ -46,6 +48,7 @@ flowchart TD
 - Where the people who came live: country and city, and from how many countries. Useful for international events.
 - Birth period, gender, tier, and home chapter (this chapter, another chapter, none; not on the root, where everyone belongs).
 - Tickets sold and revenue per ticket type (paid orders).
+- **From interest to purchase** (events that sell tickets): how many people were interested, started a checkout and bought, with the share kept at each step and the lost prospects (interested but did not buy: never started a checkout, or left it unpaid). One chart shows the three as nested areas, day by day, so the gaps are the lost prospects and the slope of "bought" is the sales timeline; the event's start is marked. Hovering a day shows its totals.
 
 ## Rules
 - **Nobody is shown individually.** Only counts leave the server. In the home-chapter breakdown and the module breakdowns (e.g. qualifications) a group of 1 to 4 people reads "fewer than 5"; when exactly one group would be hidden, the next smallest is hidden too, so it cannot be worked out from the total.
@@ -65,6 +68,7 @@ flowchart TD
 - **Global events** are the root's events; **chapter events** are those of any other scope.
 - **Came / took part** = on a scanned ticket, joined through their personal link, or marked by an organiser ([[rsvp-and-check-in]]). In person = scanned, or marked at an in-person or hybrid event; online = joined through the link, or marked at an online event. Birth period, gender, tier and home chapter only count people with an account.
 - **By qualification** counts approved qualifications only; someone with two counts in both groups.
+- **Interest to purchase** counts people with an account, each from their first step: **interested** = said yes or maybe (joining the waitlist before ticket sales open is a maybe), or started a checkout; **started a checkout** = has any order, paid or not; **bought** = has a paid order (refunded ones no longer count). Each step is part of the one before. Interest counts from the first yes or maybe, which is kept when the answer changes (buying turns a maybe into a yes); answers given before 2026-11-29, when that date started to be kept, count from the day they were last changed. The days run from the first interest to the event's start (or today, if it has not started), and on to the last purchase after it; at most the last 12 months of that.
 
 ## Decisions
 - 2026-11: three levels (site, chapter, event) in the admin area. No page views or visitor tracking in the CMS: that is left to a third-party tool.
@@ -79,4 +83,6 @@ flowchart TD
 - 2026-11: people are counted by the birth period they gave ([[user-requirements]]), not by age; the periods that occur are listed, oldest first, with exact counts: a period of 5 or 10 years is anonymous enough, so small groups are not hidden there.
 - 2026-11: online attendance is checked through personal join links ([[online-meetings]], #137); a "yes" alone no longer counts as taking part.
 - 2026-11: later, not now: a +1 on free-event RSVPs and a standard feedback email after events.
+- 2026-11: sales over time and lost prospects in one chart rather than two (#59): cumulative counts of interested, checkout and bought per day, nested, so the gaps between the areas are the people lost at each step. Only people with an account count, since an order always has one and an answer needs one.
 - **Open:** add how long people have been members.
+- 2026-11: the date of a person's first yes or maybe is kept, so a waitlisted buyer counts as interested from the day they joined the waitlist, not the day they bought. Older answers are not back-filled.

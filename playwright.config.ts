@@ -64,6 +64,9 @@ export default defineConfig({
 			NOTIFICATIONS_POLL_INTERVAL_MS: "500",
 			// Run due schedules and review handlers quickly too.
 			SCHEDULER_POLL_INTERVAL_MS: "500",
+			// Search by words only: no 130 MB model download per run (search by meaning is
+			// unit-tested with a fake model).
+			SEARCH_EMBEDDING_MODEL: "",
 		},
 	},
 	use: {

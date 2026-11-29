@@ -20,6 +20,7 @@ import { reviews } from "../reviews/schema";
 import { redirects } from "../router/schema";
 import { handlerCalls, scheduleRuns } from "../scheduler/schema";
 import { scopeMemberships, scopeRoles, scopes } from "../scopes/schema/scopes";
+import { articleSearchIndex } from "../search/schema";
 import { tagDefinitions } from "../tags/schema/tag-definitions";
 import { userTags } from "../tags/schema/user-tags";
 import { users } from "../users/schema";
@@ -43,6 +44,7 @@ export * from "../reviews/schema";
 export * from "../router/schema";
 export * from "../scheduler/schema";
 export * from "../scopes/schema/scopes";
+export * from "../search/schema";
 export * from "../tags/schema/tag-definitions";
 export * from "../tags/schema/user-tags";
 export * from "../users/schema";
@@ -66,6 +68,7 @@ export const schemaRelations = defineRelations(
 		redirects,
 		scheduleRuns,
 		handlerCalls,
+		articleSearchIndex,
 		payments,
 		paymentEvents,
 		reviews,

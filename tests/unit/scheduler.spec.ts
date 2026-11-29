@@ -73,6 +73,7 @@ describe("intervals and registration", () => {
 		// Core's own schedules (payment expiry, spec 4.7) always run.
 		expect(buildSchedules(active).map((s) => s.key)).toEqual([
 			"core.payments-expiry",
+			"core.search-index",
 			"on.x",
 		]);
 	});

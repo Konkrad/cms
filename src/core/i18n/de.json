@@ -701,6 +701,8 @@
 	"core.scopes.reservedSlug": "Der Gruppen-Slug „{slug}“ ist reserviert",
 	"core.scopes.rootCannotDelete": "Die Wurzel kann nicht gelöscht werden",
 	"core.scopes.rootCannotMove": "Die Wurzel kann nicht verschoben werden",
+	"core.search.title": "Suche",
+	"core.search.titleFor": "Suche: {query}",
 	"core.setup.title": "Vervollständige dein Profil",
 	"core.siteTitleFallback": "Community Hub",
 	"core.ui.addressAutocomplete.placeholder": "Adresse eingeben...",

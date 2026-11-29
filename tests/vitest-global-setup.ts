@@ -26,8 +26,9 @@ export async function setup() {
 	// ── 1. Isolated test database ─────────────────────────────────────────────
 	tmpDbPath = path.join(os.tmpdir(), `cms-test-${Date.now()}.db`);
 	process.env.DB_PATH = tmpDbPath;
-	// Push the current Drizzle schema into the blank temp DB.
-	execSync("npx drizzle-kit push --force", {
+	// Apply the committed migrations to the blank temp DB, like the app does on start (they
+	// also hold what the Drizzle schema cannot express, e.g. the search's FTS5 table).
+	execSync("npx drizzle-kit migrate", {
 		env: { ...process.env, DB_PATH: tmpDbPath },
 		stdio: "pipe",
 	});

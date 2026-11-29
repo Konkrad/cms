@@ -12,4 +12,15 @@ export const coreSchedules: ScheduleDefinition[] = [
 			await (await import("~/core/payments/payments")).expireStalePayments(now);
 		},
 	},
+	// Search (#57): words of articles written before the index existed, and the vectors of new
+	// or changed articles (made here, so saving an article never waits for the model).
+	{
+		id: "search-index",
+		every: "1m",
+		run: async () => {
+			await (
+				await import("~/core/search/search-index.service")
+			).searchIndexService.indexPending();
+		},
+	},
 ];

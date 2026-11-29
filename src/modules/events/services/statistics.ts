@@ -75,6 +75,124 @@ export interface EventStatistics {
 	breakdowns: PeopleBreakdownResult[];
 	/** Paid orders per product (tickets sold and revenue in EUR). */
 	products: Array<{ name: string; sold: number; revenue: number }>;
+	/**
+	 * From interest to purchase, people with an account: interested (said yes or maybe, or
+	 * started a checkout), started a checkout, bought (has a paid order). Each step is part of
+	 * the one before, so the gaps are the lost prospects.
+	 */
+	funnel: SalesFunnel;
+	/** The funnel per day, cumulative (empty when nobody started a checkout). */
+	timeline: SalesDay[];
+}
+
+export interface SalesFunnel {
+	interested: number;
+	checkout: number;
+	bought: number;
+}
+
+/** One day of the sales timeline (UTC date), totals up to and including that day. */
+export interface SalesDay extends SalesFunnel {
+	day: string;
+}
+
+/** The timeline covers at most this many days, up to its last day. */
+const TIMELINE_MAX_DAYS = 366;
+const DAY_MS = 86400000;
+
+/**
+ * The sales funnel per person and its cumulative timeline. A person counts from their first
+ * step: interested from their first yes/maybe (answers from before that date was kept: the day
+ * they last changed it) or first checkout,
+ * whichever is earlier; checkout from their first order; bought from their first paid one.
+ * The timeline runs from the first interest to the event's start (or today, if earlier), and
+ * on to the last step after it.
+ */
+export function salesFunnel(
+	rsvps: ReadonlyArray<{
+		userId: string;
+		status: string;
+		updatedAt: string;
+		interestedAt: string | null;
+	}>,
+	orders: ReadonlyArray<{
+		userId: string;
+		status: string;
+		createdAt: string;
+		paymentDate: string;
+	}>,
+	eventStart: string,
+	now: Date,
+): { funnel: SalesFunnel; timeline: SalesDay[] } {
+	const day = (iso: string) => iso.slice(0, 10);
+	const earliest = (map: Map<string, string>, id: string, at: string) => {
+		const d = day(at);
+		const prev = map.get(id);
+		if (!prev || d < prev) map.set(id, d);
+	};
+	const interested = new Map<string, string>();
+	const checkout = new Map<string, string>();
+	const bought = new Map<string, string>();
+	for (const r of rsvps)
+		if (r.status === "yes" || r.status === "maybe")
+			earliest(interested, r.userId, r.interestedAt ?? r.updatedAt);
+	for (const o of orders) {
+		earliest(interested, o.userId, o.createdAt);
+		earliest(checkout, o.userId, o.createdAt);
+		if (o.status === "paid") earliest(bought, o.userId, o.paymentDate);
+	}
+	const funnel = {
+		interested: interested.size,
+		checkout: checkout.size,
+		bought: bought.size,
+	};
+	if (checkout.size === 0) return { funnel, timeline: [] };
+
+	const days = [
+		...interested.values(),
+		...checkout.values(),
+		...bought.values(),
+	];
+	const today = day(now.toISOString());
+	const start = day(eventStart);
+	let last = days.reduce((a, b) => (b > a ? b : a));
+	const until = start < today ? start : today;
+	if (until > last) last = until;
+	let first = days.reduce((a, b) => (b < a ? b : a));
+	const lastMs = Date.parse(`${last}T00:00:00Z`);
+	const minFirst = day(
+		new Date(lastMs - (TIMELINE_MAX_DAYS - 1) * DAY_MS).toISOString(),
+	);
+	if (first < minFirst) first = minFirst;
+
+	const perDay = (map: Map<string, string>) => {
+		const counts = new Map<string, number>();
+		let before = 0;
+		for (const d of map.values()) {
+			if (d < first) before++;
+			else counts.set(d, (counts.get(d) ?? 0) + 1);
+		}
+		return { counts, before };
+	};
+	const steps = {
+		interested: perDay(interested),
+		checkout: perDay(checkout),
+		bought: perDay(bought),
+	};
+	const totals = {
+		interested: steps.interested.before,
+		checkout: steps.checkout.before,
+		bought: steps.bought.before,
+	};
+	const timeline: SalesDay[] = [];
+	for (let ms = Date.parse(`${first}T00:00:00Z`); ms <= lastMs; ms += DAY_MS) {
+		const d = new Date(ms).toISOString().slice(0, 10);
+		totals.interested += steps.interested.counts.get(d) ?? 0;
+		totals.checkout += steps.checkout.counts.get(d) ?? 0;
+		totals.bought += steps.bought.counts.get(d) ?? 0;
+		timeline.push({ day: d, ...totals });
+	}
+	return { funnel, timeline };
 }
 
 export interface ScopeEventStatistics {
@@ -432,44 +550,59 @@ export const eventStatisticsService = {
 		event: { id: string; scopeId: string; startDate: string; endDate: string },
 		now: Date = new Date(),
 	): Promise<EventStatistics> {
-		const [rsvpRows, eventTickets, paid, came, sales] = await Promise.all([
-			db
-				.select({ status: participationStatus.status })
-				.from(participationStatus)
-				.where(eq(participationStatus.eventId, event.id)),
-			db
-				.select({ id: tickets.id, scannedAt: tickets.scannedAt })
-				.from(tickets)
-				.where(eq(tickets.eventId, event.id)),
-			db
-				.select({ id: transactions.id })
-				.from(transactions)
-				.where(
-					and(
-						eq(transactions.eventId, event.id),
-						eq(transactions.status, "paid"),
+		const [rsvpRows, eventTickets, paid, came, sales, orders] =
+			await Promise.all([
+				db
+					.select({
+						userId: participationStatus.userId,
+						status: participationStatus.status,
+						updatedAt: participationStatus.updatedAt,
+						interestedAt: participationStatus.interestedAt,
+					})
+					.from(participationStatus)
+					.where(eq(participationStatus.eventId, event.id)),
+				db
+					.select({ id: tickets.id, scannedAt: tickets.scannedAt })
+					.from(tickets)
+					.where(eq(tickets.eventId, event.id)),
+				db
+					.select({ id: transactions.id })
+					.from(transactions)
+					.where(
+						and(
+							eq(transactions.eventId, event.id),
+							eq(transactions.status, "paid"),
+						),
 					),
-				),
-			checkedInPeople([event.id]),
-			db
-				.select({
-					name: products.name,
-					quantity: transactionItems.quantity,
-					unitPrice: transactionItems.unitPrice,
-				})
-				.from(transactionItems)
-				.innerJoin(
-					transactions,
-					eq(transactions.id, transactionItems.transactionId),
-				)
-				.innerJoin(products, eq(products.id, transactionItems.productId))
-				.where(
-					and(
-						eq(transactions.eventId, event.id),
-						eq(transactions.status, "paid"),
+				checkedInPeople([event.id]),
+				db
+					.select({
+						name: products.name,
+						quantity: transactionItems.quantity,
+						unitPrice: transactionItems.unitPrice,
+					})
+					.from(transactionItems)
+					.innerJoin(
+						transactions,
+						eq(transactions.id, transactionItems.transactionId),
+					)
+					.innerJoin(products, eq(products.id, transactionItems.productId))
+					.where(
+						and(
+							eq(transactions.eventId, event.id),
+							eq(transactions.status, "paid"),
+						),
 					),
-				),
-		]);
+				db
+					.select({
+						userId: transactions.userId,
+						status: transactions.status,
+						createdAt: transactions.createdAt,
+						paymentDate: transactions.paymentDate,
+					})
+					.from(transactions)
+					.where(eq(transactions.eventId, event.id)),
+			]);
 
 		const rsvp = { yes: 0, maybe: 0, no: 0 };
 		for (const r of rsvpRows) rsvp[r.status]++;
@@ -520,6 +653,7 @@ export const eventStatisticsService = {
 		return {
 			past: event.endDate < now.toISOString(),
 			rsvp,
+			...salesFunnel(rsvpRows, orders, event.startDate, now),
 			paidOrders: paid.length,
 			ticketsIssued: eventTickets.length,
 			ticketsScanned: eventTickets.filter((t) => t.scannedAt).length,

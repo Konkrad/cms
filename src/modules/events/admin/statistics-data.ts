@@ -6,7 +6,7 @@ import { requireAdminEvent } from "./event-guards";
 export async function loadAdminEventStatistics(event: RequestEventLoader) {
 	const { event: target } = await requireAdminEvent(event);
 	return {
-		event: { id: target.id, title: target.title },
+		event: { id: target.id, title: target.title, startDate: target.startDate },
 		stats: await eventStatisticsService.forEvent(target),
 	};
 }

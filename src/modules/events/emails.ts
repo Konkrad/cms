@@ -222,3 +222,42 @@ export const debriefSubmittedNotification = defineNotification<{
 		},
 	},
 });
+
+/** To the waitlist: ticket sales of an event have opened (#144, `waitlist.ts`). */
+export const salesOpenNotification = defineNotification<{ eventId: string }>({
+	id: "events.sales-open",
+	label: t("events.notifications.salesOpen.label"),
+	channels: ["email"],
+	optional: true,
+	render: {
+		async email(data, ctx) {
+			const event = await eventsService.getById(data.eventId);
+			if (!event) throw new Error(`Event ${data.eventId} not found`);
+			return {
+				subject: t("events.notifications.salesOpen.subject", {
+					title: event.title,
+				}),
+				react: createElement(NoticeEmail, {
+					baseUrl: ctx.appUrl,
+					recipientName:
+						ctx.recipient.name ?? t("events.notifications.fallbackName"),
+					title: t("events.notifications.salesOpen.title"),
+					subtitle: event.title,
+					paragraphs: [
+						t("events.notifications.salesOpen.body", {
+							title: event.title,
+							date: formatDate(event.startDate),
+						}),
+					],
+					quote: null,
+					buttonLabel: t("events.notifications.salesOpen.button"),
+					buttonUrl: new URL(
+						await itemUrl("events:event", event),
+						ctx.appUrl,
+					).toString(),
+					unsubscribeUrl: ctx.unsubscribeUrl,
+				}),
+			};
+		},
+	},
+});

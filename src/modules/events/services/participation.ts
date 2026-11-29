@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import {
 	db,
 	formatCountry,
@@ -19,10 +19,16 @@ import {
 	type ParticipationStatus,
 	participationStatus,
 } from "../schema/participation-status";
+import { transactions } from "../schema/transactions";
 
 export const participationService = {
 	async create(data: InsertParticipationStatus): Promise<ParticipationStatus> {
-		const validated = insertParticipationStatusSchema.parse(data);
+		const validated = insertParticipationStatusSchema.parse({
+			...data,
+			interestedAt:
+				data.interestedAt ??
+				(data.status === "no" ? null : new Date().toISOString()),
+		});
 		const [result] = await db
 			.insert(participationStatus)
 			.values(validated as any)
@@ -59,11 +65,18 @@ export const participationService = {
 		eventId: string,
 		status: "yes" | "no" | "maybe",
 	): Promise<ParticipationStatus> {
+		const now = new Date().toISOString();
 		const [result] = await db
 			.update(participationStatus)
 			.set({
 				status,
-				updatedAt: new Date().toISOString(),
+				updatedAt: now,
+				// The first yes or maybe stays (statistics: interest to purchase).
+				...(status === "no"
+					? {}
+					: {
+							interestedAt: sql`coalesce(${participationStatus.interestedAt}, ${now})`,
+						}),
 			})
 			.where(
 				and(
@@ -202,6 +215,32 @@ export const participationService = {
 				},
 			];
 		});
+	},
+
+	/**
+	 * The waitlist of an event: people who said yes or maybe and have no order for it yet (paid
+	 * or pending), so they can still be told that tickets are on sale. User ids only.
+	 */
+	async waitlistUserIds(eventId: string): Promise<string[]> {
+		const rows = await db
+			.select({ userId: participationStatus.userId })
+			.from(participationStatus)
+			.leftJoin(
+				transactions,
+				and(
+					eq(transactions.eventId, participationStatus.eventId),
+					eq(transactions.userId, participationStatus.userId),
+					inArray(transactions.status, ["paid", "pending"]),
+				),
+			)
+			.where(
+				and(
+					eq(participationStatus.eventId, eventId),
+					inArray(participationStatus.status, ["yes", "maybe"]),
+					isNull(transactions.id),
+				),
+			);
+		return [...new Set(rows.map((r) => r.userId))];
 	},
 
 	async autoUpgradeToYes(

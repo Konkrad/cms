@@ -26,7 +26,7 @@ flowchart LR
 | Create & publish | Created as a draft in a scope's admin area; published directly or after approval. | [[event-proposals]] |
 | Tickets | Optional. Places come in capacity pools, shared by ticket types with a price, a per-person limit and how many people one ticket covers. | [[ticket-checkout]] |
 | Sign-up | Here (RSVP or tickets), on the organiser's own site (a link), or by applying: the organisers accept or reject on the Applications tab. | [[event-signup]] |
-| RSVP | "Going / maybe / not going", no payment, no capacity. Buying a ticket sets "going" automatically. | [[rsvp-and-check-in]] |
+| RSVP | "Going / maybe / not going", no payment, no capacity. Buying a ticket sets "going" automatically. Before ticket sales open, a "maybe" puts people on the waitlist, who are emailed when sales open. | [[rsvp-and-check-in]] |
 | Buy | Questions (food, photo consent), attendee names, then payment. A €0 ticket goes through the same steps and is issued at once. | [[ticket-checkout]] |
 | Free tickets by hand | Admins can issue a free ticket to someone's email address, e.g. for guests or press. | [[rsvp-and-check-in]] |
 | Check-in | Each ticket is a QR code under "My tickets"; scanned at the door with a phone, once only. Online, everyone joins with a personal link; organisers can also mark who came by hand. | [[rsvp-and-check-in]], [[online-meetings]] |
@@ -42,7 +42,7 @@ flowchart LR
 - Every event belongs to one scope and has one address under it ([[urls-and-pages]]).
 - Anyone with a managing role on the event's scope or above may edit it; so may its organisers, for that event only ([[event-organisers]]).
 - The food and photo answers are private; organisers see them only in the participant list.
-- Messages (ticket email, sale alert, debrief) go through [[notifications]].
+- Messages (ticket email, sale alert, debrief, "ticket sales are open" to the waitlist) go through [[notifications]].
 
 ## Also see
 The step-by-step guide for admins with screenshots: [event and ticketing flow](../../../../docs/event-ticketing-flow.md).

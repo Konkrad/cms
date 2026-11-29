@@ -18,6 +18,8 @@ export const participationStatus = sqliteTable(
 			.references(() => events.id, { onDelete: "cascade" }),
 		status: text("status", { enum: ["yes", "no", "maybe"] }).notNull(),
 		updatedAt: text("updated_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+		/** When they first said yes or maybe; kept when the answer changes (null: never did). */
+		interestedAt: text("interested_at"),
 	},
 	(table) => ({
 		uniqueUserEvent: unique().on(table.userId, table.eventId),
@@ -37,7 +39,7 @@ export const insertParticipationStatusSchema = baseInsertSchema
 		status: z.enum(["yes", "no", "maybe"]),
 		updatedAt: z.string().default(() => new Date().toISOString()),
 	})
-	.partial({ id: true, updatedAt: true });
+	.partial({ id: true, updatedAt: true, interestedAt: true });
 
 export const selectParticipationStatusSchema = baseSelectSchema;
 

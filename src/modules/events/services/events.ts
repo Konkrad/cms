@@ -1,4 +1,16 @@
-import { and, desc, eq, inArray, isNull, like, lt, or, sql } from "drizzle-orm";
+import {
+	and,
+	desc,
+	eq,
+	gt,
+	inArray,
+	isNull,
+	like,
+	lt,
+	lte,
+	or,
+	sql,
+} from "drizzle-orm";
 import {
 	type ContentFilter,
 	createCursorFromItem,
@@ -21,6 +33,7 @@ import type {
 	UpdateEvent,
 } from "../schema/events";
 import { events, insertEventSchema, updateEventSchema } from "../schema/events";
+import { inventoryGroups } from "../schema/inventory-groups";
 
 /** An event with its organizer's public identity (never the organizer's email or profile row). */
 export type EventWithUser = Event & {
@@ -500,6 +513,43 @@ export const eventsService = {
 					),
 				),
 			);
+	},
+
+	/**
+	 * Upcoming published events that sign up here and whose ticket sales opened between `since`
+	 * and `now` (a ticket group's sales start, still on sale), and whose waitlist was not told yet.
+	 */
+	async listSalesOpenCandidates(now: Date, since: Date) {
+		const nowIso = now.toISOString();
+		return db
+			.selectDistinct({ id: events.id, title: events.title })
+			.from(events)
+			.innerJoin(inventoryGroups, eq(inventoryGroups.eventId, events.id))
+			.where(
+				and(
+					isNull(events.deletedAt),
+					eq(events.status, "published"),
+					eq(events.signupType, "standard"),
+					isNull(events.salesOpenNotifiedAt),
+					gt(events.startDate, nowIso),
+					gt(inventoryGroups.salesStartDate, since.toISOString()),
+					lte(inventoryGroups.salesStartDate, nowIso),
+					or(
+						isNull(inventoryGroups.salesEndDate),
+						gt(inventoryGroups.salesEndDate, nowIso),
+					),
+				),
+			);
+	},
+
+	/** Marks the waitlist as told; false when it already was (another run got there first). */
+	async claimSalesOpenNotice(id: string, now: Date): Promise<boolean> {
+		const updated = await db
+			.update(events)
+			.set({ salesOpenNotifiedAt: now.toISOString() })
+			.where(and(eq(events.id, id), isNull(events.salesOpenNotifiedAt)))
+			.returning({ id: events.id });
+		return updated.length === 1;
 	},
 
 	/** Marks the debrief as requested; false when it already was (another run got there first). */

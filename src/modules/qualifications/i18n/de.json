@@ -30,7 +30,7 @@
 	"qualifications.admin.qualifications.pending": "Ausstehend ({count})",
 	"qualifications.admin.qualifications.qualifications": "Qualifikationen",
 	"qualifications.admin.qualifications.review": "Prüfen",
-	"qualifications.admin.qualifications.searchableHint": "Jedes angemeldete Mitglied sieht dann in der Personensuche, wer sie hat. Verwalter können immer danach suchen.",
+	"qualifications.admin.qualifications.searchableHint": "Jedes Mitglied (assoziierte oder volle Mitgliedschaft) sieht dann in der Personensuche, wer sie hat. Verwalter können immer danach suchen.",
 	"qualifications.admin.qualifications.searchableLabel": "Mitglieder können Personen nach dieser Qualifikation finden",
 	"qualifications.admin.qualifications.searchableOff": "Für Mitglieder nicht suchbar",
 	"qualifications.admin.qualifications.searchableOn": "Für Mitglieder suchbar ✓",

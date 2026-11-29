@@ -1,1 +1,0 @@
-ALTER TABLE `qualification_types` ADD `searchable_by_members` integer DEFAULT false NOT NULL;

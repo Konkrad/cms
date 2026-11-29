@@ -31,7 +31,7 @@ sequenceDiagram
 - A pending claim is decided in the **Reviews** queue ([[review-flow]]) by the root's managers; a rejection keeps the reviewer's comment on the claim.
 - Approval raises the tier if the qualification grants a higher one, never lowers it.
 - The statistics pages ([[statistics]]) count who holds which qualification: the members of a scope, who came to an event. Approved only.
-- **Finding people** ([[search]]): managers can find members by any qualification. Any logged-in member can find people by a qualification only when it is marked **searchable by members** (off by default, set per qualification on the admin page), because who holds a qualification is otherwise known only to the managers. Approved only.
+- **Finding people** ([[search]]): managers can find members by any qualification. Members (with a membership tier, [[membership-tiers]]) can find people by a qualification only when it is marked **searchable by members** (off by default, set per qualification on the admin page), because who holds a qualification is otherwise known only to the managers. Approved only.
 
 ## Decisions
 - QR codes for in-person checks (at an event or info desk) approve immediately; no second check.

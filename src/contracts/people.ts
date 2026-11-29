@@ -1,7 +1,7 @@
 /**
- * Core → theme data contract for the people search (`/people`, logged-in members): find
- * people by name and by what modules let members search by (e.g. qualifications marked
- * searchable). Results are public profiles only.
+ * Core → theme data contract for the people search (`/people`, members with a membership
+ * tier): find people by name and by what modules let members search by (e.g. qualifications
+ * marked searchable). Results are public profiles only.
  */
 
 export type PeopleFilterField = {
@@ -21,6 +21,8 @@ export type PersonCardData = {
 };
 
 export type PeopleViewData = {
+	/** False for a logged-in person without a membership tier: nothing to search with. */
+	allowed: boolean;
 	/** Where the form sends the query (this page). */
 	action: string;
 	name: string;

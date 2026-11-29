@@ -455,6 +455,7 @@
 	"theme.pastEventsBlock.viewDetails": "Details ansehen",
 	"theme.people.any": "Alle",
 	"theme.people.hint": "Gib mindestens {min} Buchstaben eines Namens ein oder wähle einen Filter.",
+	"theme.people.membersOnly": "Personen finden können Mitglieder (assoziierte oder volle Mitgliedschaft).",
 	"theme.people.name": "Name",
 	"theme.people.namePlaceholder": "Vor- oder Nachname",
 	"theme.people.noResults": "Niemand gefunden.",

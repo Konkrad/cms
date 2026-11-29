@@ -1,10 +1,10 @@
 {
+  "id": "d12da0e5-984b-4fe9-98f4-f80e78542973",
+  "prevIds": [
+    "8e814eee-cb41-47d7-adb4-f79a37f8d689"
+  ],
   "version": "7",
   "dialect": "sqlite",
-  "id": "3a13e11b-351c-4708-8755-9cb451969d09",
-  "prevIds": [
-    "8f8bc40f-f199-44e3-98ad-272eddabdd5a"
-  ],
   "ddl": [
     {
       "name": "logins",
@@ -4109,36 +4109,6 @@
       "table": "article_search_index"
     },
     {
-      "type": "blob",
-      "notNull": false,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "name": "embedding",
-      "entityType": "columns",
-      "table": "article_search_index"
-    },
-    {
-      "type": "text",
-      "notNull": false,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "name": "embedding_model",
-      "entityType": "columns",
-      "table": "article_search_index"
-    },
-    {
-      "type": "text",
-      "notNull": false,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "name": "embedded_at",
-      "entityType": "columns",
-      "table": "article_search_index"
-    },
-    {
       "type": "text",
       "notNull": false,
       "autoincrement": false,
@@ -6620,20 +6590,6 @@
       "name": "scope_roles_scope_idx",
       "entityType": "indexes",
       "table": "scope_roles"
-    },
-    {
-      "columns": [
-        {
-          "value": "embedding_model",
-          "isExpression": false
-        }
-      ],
-      "isUnique": false,
-      "where": null,
-      "origin": "manual",
-      "name": "article_search_index_model_idx",
-      "entityType": "indexes",
-      "table": "article_search_index"
     },
     {
       "columns": [

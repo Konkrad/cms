@@ -455,6 +455,7 @@
 	"theme.pastEventsBlock.viewDetails": "View Details",
 	"theme.people.any": "Any",
 	"theme.people.hint": "Enter at least {min} letters of a name, or pick a filter.",
+	"theme.people.membersOnly": "Finding people is open to members (associated or full membership).",
 	"theme.people.name": "Name",
 	"theme.people.namePlaceholder": "First or family name",
 	"theme.people.noResults": "Nobody found.",

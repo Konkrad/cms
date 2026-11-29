@@ -1,18 +1,36 @@
 /**
- * E2E: finding people. Members search `/people` by name and by qualifications marked
+ * E2E: finding people. Members (with a membership tier) search `/people` by name and by qualifications marked
  * searchable by members; managers search `/admin/<scope>/members/find` by any qualification
  * (and by sign-up answers, unit-tested in tests/unit/people-search.spec.ts against a form of
  * its own).
  */
 
+import type { Browser } from "@playwright/test";
 import {
 	createQualificationInDb,
 	createQualificationTypeInDb,
 	createUserSession,
+	createUserSessionWithMembership,
 	expect,
 	requireModules,
 	test,
 } from "../fixtures";
+
+async function pageFor(browser: Browser, sessionToken: string) {
+	const ctx = await browser.newContext();
+	await ctx.addCookies([
+		{
+			name: "session",
+			value: sessionToken,
+			domain: "localhost",
+			path: "/",
+			httpOnly: true,
+			secure: false,
+			sameSite: "Strict",
+		},
+	]);
+	return { ctx, page: await ctx.newPage() };
+}
 
 requireModules("qualifications");
 
@@ -51,9 +69,20 @@ test("guests are sent to the login", async ({ guestPage: page }) => {
 	await expect(page).toHaveURL(/\/login/);
 });
 
-test("a member finds people by name and by a searchable qualification only", async ({
+test("an account without a membership tier cannot search", async ({
 	memberPage: page,
 }) => {
+	const response = await page.goto("/people");
+	expect(response?.status()).toBe(403);
+	await expect(page.getByTestId("people-members-only")).toBeVisible();
+	await expect(page.getByTestId("people-name")).toHaveCount(0);
+});
+
+test("a member finds people by name and by a searchable qualification only", async ({
+	browser,
+}) => {
+	const member = createUserSessionWithMembership("associated");
+	const { ctx, page } = await pageFor(browser, member.sessionToken);
 	await page.goto("/people");
 	const filter = page.getByTestId("people-filter-qualifications.type");
 	await expect(filter.locator("option", { hasText: OPEN })).toHaveCount(1);
@@ -69,6 +98,8 @@ test("a member finds people by name and by a searchable qualification only", asy
 	await expect(page.getByTestId("people-results")).toContainText(
 		`Holder${tag} Person`,
 	);
+	await ctx.close();
+	member.cleanup();
 });
 
 test("a manager finds members by any qualification", async ({

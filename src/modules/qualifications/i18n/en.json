@@ -30,7 +30,7 @@
 	"qualifications.admin.qualifications.pending": "Pending ({count})",
 	"qualifications.admin.qualifications.qualifications": "Qualifications",
 	"qualifications.admin.qualifications.review": "Review",
-	"qualifications.admin.qualifications.searchableHint": "Any logged-in member can then see who holds it, in the people search. Managers can always search by it.",
+	"qualifications.admin.qualifications.searchableHint": "Every member (associated or full membership) can then see who holds it, in the people search. Managers can always search by it.",
 	"qualifications.admin.qualifications.searchableLabel": "Members can find people by this qualification",
 	"qualifications.admin.qualifications.searchableOff": "Not searchable by members",
 	"qualifications.admin.qualifications.searchableOn": "Searchable by members ✓",

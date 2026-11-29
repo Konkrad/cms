@@ -1,10 +1,10 @@
 {
-  "id": "8f8bc40f-f199-44e3-98ad-272eddabdd5a",
-  "prevIds": [
-    "c6663d22-bacd-4e7c-810b-61a29d8814d4"
-  ],
   "version": "7",
   "dialect": "sqlite",
+  "id": "8e814eee-cb41-47d7-adb4-f79a37f8d689",
+  "prevIds": [
+    "678095ea-62ea-4506-a9fd-d417379bbb61"
+  ],
   "ddl": [
     {
       "name": "logins",
@@ -171,10 +171,6 @@
       "entityType": "tables"
     },
     {
-      "name": "article_search_index",
-      "entityType": "tables"
-    },
-    {
       "name": "scope_memberships",
       "entityType": "tables"
     },
@@ -184,6 +180,10 @@
     },
     {
       "name": "scopes",
+      "entityType": "tables"
+    },
+    {
+      "name": "article_search_index",
       "entityType": "tables"
     },
     {
@@ -3379,6 +3379,16 @@
       "table": "qualification_types"
     },
     {
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "false",
+      "generated": null,
+      "name": "searchable_by_members",
+      "entityType": "columns",
+      "table": "qualification_types"
+    },
+    {
       "type": "text",
       "notNull": true,
       "autoincrement": false,
@@ -3900,56 +3910,6 @@
     },
     {
       "type": "text",
-      "notNull": false,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "name": "article_id",
-      "entityType": "columns",
-      "table": "article_search_index"
-    },
-    {
-      "type": "text",
-      "notNull": true,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "name": "source_updated_at",
-      "entityType": "columns",
-      "table": "article_search_index"
-    },
-    {
-      "type": "blob",
-      "notNull": false,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "name": "embedding",
-      "entityType": "columns",
-      "table": "article_search_index"
-    },
-    {
-      "type": "text",
-      "notNull": false,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "name": "embedding_model",
-      "entityType": "columns",
-      "table": "article_search_index"
-    },
-    {
-      "type": "text",
-      "notNull": false,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "name": "embedded_at",
-      "entityType": "columns",
-      "table": "article_search_index"
-    },
-    {
-      "type": "text",
       "notNull": true,
       "autoincrement": false,
       "default": null,
@@ -4127,6 +4087,26 @@
       "name": "created_at",
       "entityType": "columns",
       "table": "scopes"
+    },
+    {
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "article_id",
+      "entityType": "columns",
+      "table": "article_search_index"
+    },
+    {
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "source_updated_at",
+      "entityType": "columns",
+      "table": "article_search_index"
     },
     {
       "type": "text",
@@ -5495,21 +5475,6 @@
     },
     {
       "columns": [
-        "article_id"
-      ],
-      "tableTo": "articles",
-      "columnsTo": [
-        "id"
-      ],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "nameExplicit": false,
-      "name": "fk_article_search_index_article_id_articles_id_fk",
-      "entityType": "fks",
-      "table": "article_search_index"
-    },
-    {
-      "columns": [
         "user_id"
       ],
       "tableTo": "users",
@@ -5582,6 +5547,21 @@
       "name": "fk_scopes_parent_id_scopes_id_fk",
       "entityType": "fks",
       "table": "scopes"
+    },
+    {
+      "columns": [
+        "article_id"
+      ],
+      "tableTo": "articles",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "nameExplicit": false,
+      "name": "fk_article_search_index_article_id_articles_id_fk",
+      "entityType": "fks",
+      "table": "article_search_index"
     },
     {
       "columns": [
@@ -6010,20 +5990,20 @@
     },
     {
       "columns": [
-        "article_id"
-      ],
-      "nameExplicit": false,
-      "name": "article_search_index_pk",
-      "table": "article_search_index",
-      "entityType": "pks"
-    },
-    {
-      "columns": [
         "id"
       ],
       "nameExplicit": false,
       "name": "scopes_pk",
       "table": "scopes",
+      "entityType": "pks"
+    },
+    {
+      "columns": [
+        "article_id"
+      ],
+      "nameExplicit": false,
+      "name": "article_search_index_pk",
+      "table": "article_search_index",
       "entityType": "pks"
     },
     {
@@ -6582,20 +6562,6 @@
       "name": "handler_calls_due_idx",
       "entityType": "indexes",
       "table": "handler_calls"
-    },
-    {
-      "columns": [
-        {
-          "value": "embedding_model",
-          "isExpression": false
-        }
-      ],
-      "isUnique": false,
-      "where": null,
-      "origin": "manual",
-      "name": "article_search_index_model_idx",
-      "entityType": "indexes",
-      "table": "article_search_index"
     },
     {
       "columns": [

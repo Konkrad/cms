@@ -1,9 +1,7 @@
 /**
- * E2E: the search page (`/search`). The e2e server runs without a vector model
- * (SEARCH_EMBEDDING_MODEL is empty in playwright.config.ts), so this covers word search, the
- * viewer's visibility and the navigation link; search by meaning is unit-tested with a fake
- * model (tests/unit/search.spec.ts). Articles written straight to the DB reach the index on
- * the next run of the `search-index` schedule, hence the polling.
+ * E2E: the search page (`/search`): word search, the viewer's visibility and the navigation
+ * link. Articles written straight to the DB reach the index on the next run of the
+ * `search-index` schedule, hence the polling.
  */
 
 import {

@@ -48,15 +48,6 @@ const envSchema = z.object({
 	// database
 	DB_PATH: z.string().default("my-database.db"),
 
-	// search (src/core/search): the model that turns article text and queries into vectors
-	// (a Hugging Face model id run locally by transformers.js; empty = word search only), and
-	// where its files are cached after the first download.
-	SEARCH_EMBEDDING_MODEL: z.string().default("Xenova/multilingual-e5-small"),
-	SEARCH_MODEL_CACHE_DIR: z.string().default(".cache/search-models"),
-	// How close (cosine distance, 0..2) an article must be to a query to be found by meaning
-	// alone; depends on the model (multilingual-e5-small: related texts are below ~0.2).
-	SEARCH_MAX_DISTANCE: z.coerce.number().positive().max(2).default(0.21),
-
 	// security
 	MAGIC_LINK_SECRET: z.string(),
 
@@ -230,9 +221,6 @@ export const env = {
 	APP_URL: _env.APP_URL,
 	SITE_LOCALE: _env.SITE_LOCALE,
 	DB_PATH: _env.DB_PATH,
-	SEARCH_EMBEDDING_MODEL: _env.SEARCH_EMBEDDING_MODEL,
-	SEARCH_MODEL_CACHE_DIR: _env.SEARCH_MODEL_CACHE_DIR,
-	SEARCH_MAX_DISTANCE: _env.SEARCH_MAX_DISTANCE,
 	MAGIC_LINK_SECRET: _env.MAGIC_LINK_SECRET,
 	SMTP_HOST: _env.SMTP_HOST,
 	SMTP_PORT: _env.SMTP_PORT,

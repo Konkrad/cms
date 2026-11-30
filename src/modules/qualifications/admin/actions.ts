@@ -8,14 +8,7 @@ export const useCreateType = routeAction$(
 		const { scope } = await requireModuleAdmin(event, {
 			module: "qualifications",
 		});
-		await qualificationsService.createType({
-			slug: data.slug,
-			label: data.label,
-			description: data.description,
-			grantsMembershipTier: data.grantsMembershipTier,
-			searchableByMembers: data.searchableByMembers === "on",
-			scopeId: scope.id,
-		});
+		await qualificationsService.createType({ ...data, scopeId: scope.id });
 		return { success: true };
 	},
 	zod$({
@@ -23,20 +16,7 @@ export const useCreateType = routeAction$(
 		label: z.string().min(1),
 		description: z.string().optional(),
 		grantsMembershipTier: z.enum(["associated", "full"]),
-		searchableByMembers: z.literal("on").optional(),
 	}),
-);
-
-/** Lets members find people by this qualification, or stops it (people search). */
-export const useSetTypeSearchable = routeAction$(
-	async (data, event) => {
-		await requireModuleAdmin(event, { module: "qualifications" });
-		await qualificationsService.updateType(data.typeId, {
-			searchableByMembers: data.searchable === "1",
-		});
-		return { success: true };
-	},
-	zod$({ typeId: z.string().uuid(), searchable: z.enum(["0", "1"]) }),
 );
 
 export const useDeleteType = routeAction$(

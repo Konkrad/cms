@@ -71,7 +71,6 @@ mindmap
       questions users must answer
       forms
       statistics breakdowns
-      people search filters
       people who run one item
     Links
       addresses of its items

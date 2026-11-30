@@ -35,7 +35,7 @@ Who may see what: [[visibility]].
 - **One address per item**, under the scope that owns it. Reaching it any other way redirects there.
 - **Moving or renaming** a scope or a page records the old address, which keeps redirecting.
 - **Links are stored as references, not addresses.** A menu entry, a link in an article or in an email points to "event 42" or "the Berlin scope"; the current address is filled in when the page is shown. Renames never break links.
-- Page slugs and scope names never collide, so `/germany/berlin/about` is always unambiguous. Names the site uses itself (e.g. notes, articles, search, people, and every module's pages) cannot be taken by a scope.
+- Page slugs and scope names never collide, so `/germany/berlin/about` is always unambiguous. Names the site uses itself (e.g. notes, articles, search, and every module's pages) cannot be taken by a scope.
 - The admin area lives at `/admin/<scope>` (e.g. `/admin/germany.berlin`) and shows what the viewer's role on that scope allows.
 
 ## Decisions

@@ -28,20 +28,6 @@ export const qualificationsModule = defineModule({
 			count: (userIds) => qualificationsService.countHoldersByType(userIds),
 		},
 	],
-	// People search: by qualification held. Members see only types marked searchable by
-	// members; managers every type.
-	peopleFilters: [
-		{
-			id: "qualifications.type",
-			label: () => t("qualifications.people.filter"),
-			options: async (audience) =>
-				(await qualificationsService.getTypes())
-					.filter((type) => audience === "managers" || type.searchableByMembers)
-					.map((type) => ({ value: type.id, label: type.label })),
-			matching: (value, audience) =>
-				qualificationsService.holderIds(value, audience),
-		},
-	],
 	// Demo qualification types and user qualifications; lazy (dev dependencies stay out of the server).
 	seed: async (ctx) => (await import("./seed")).seedQualifications(ctx),
 });

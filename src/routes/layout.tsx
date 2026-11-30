@@ -11,7 +11,6 @@ import { menuItemsService } from "~/core/content/menu-items.service";
 import { resolveMenuUrls } from "~/core/content/menu-links";
 import { t } from "~/core/i18n";
 import { deriveThumbnailKey, publicImageUrlFromKey } from "~/core/media/images";
-import { membershipsService } from "~/core/memberships/memberships.service";
 import { activeFeeds, activeUserMenuLinks } from "~/core/registry/manifests";
 import { requirements } from "~/core/registry/requirements";
 import { GLOBAL_CONTEXT } from "~/core/requirements/define";
@@ -77,13 +76,7 @@ export const useUserSession = routeLoader$(async (event): Promise<NavUser> => {
 			: t("core.layout.userFallbackName"),
 		isAdmin: (await listManagedScopes(u)).length > 0,
 		profilePictureSmallUrl: publicImageUrlFromKey(thumbKey),
-		links: [
-			// Core's people search (members with a tier), then the modules' links ("My tickets").
-			...((await membershipsService.hasTier(u.id, "associated"))
-				? [{ label: t("core.people.menu"), url: "/people" }]
-				: []),
-			...activeUserMenuLinks.map(({ label, url }) => ({ label, url })),
-		],
+		links: activeUserMenuLinks.map(({ label, url }) => ({ label, url })),
 	});
 });
 

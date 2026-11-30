@@ -118,18 +118,9 @@ export default component$(() => {
 
 	return (
 		<div class="space-y-8">
-			<div class="flex items-center justify-between gap-4">
-				<h2 class="text-2xl font-bold text-gray-800">
-					{t("admin.members.membersOf", { scopeName: data.value.scopeName })}
-				</h2>
-				<Link
-					href={`${membersUrl}/find`}
-					class="text-sm text-blue-600 hover:underline"
-					data-testid="find-members-link"
-				>
-					{t("admin.members.find.link")}
-				</Link>
-			</div>
+			<h2 class="text-2xl font-bold text-gray-800">
+				{t("admin.members.membersOf", { scopeName: data.value.scopeName })}
+			</h2>
 			{errors.map((e) => (
 				<p key={e} class="text-sm text-red-600" role="alert">
 					{e}

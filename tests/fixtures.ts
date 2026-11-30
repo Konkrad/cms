@@ -1655,14 +1655,13 @@ export function createQualificationTypeInDb(
 	const db = openDb();
 	const typeId = crypto.randomUUID();
 	db.prepare(
-		`INSERT INTO qualification_types (id, slug, label, grants_membership_tier, searchable_by_members, scope_id, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+		`INSERT INTO qualification_types (id, slug, label, grants_membership_tier, scope_id, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
 	).run(
 		typeId,
 		(overrides.slug as string) ?? `e2e-type-${typeId.slice(0, 8)}`,
 		(overrides.label as string) ?? "E2E Test Type",
 		(overrides.grantsMembershipTier as string) ?? "associated",
-		overrides.searchableByMembers ? 1 : 0,
 		(overrides.scopeId as string) ?? rootScopeId(db),
 		new Date().toISOString(),
 		new Date().toISOString(),

@@ -1,10 +1,10 @@
 {
-  "id": "d12da0e5-984b-4fe9-98f4-f80e78542973",
-  "prevIds": [
-    "8e814eee-cb41-47d7-adb4-f79a37f8d689"
-  ],
   "version": "7",
   "dialect": "sqlite",
+  "id": "4c6e2e62-0e43-46a7-9661-bd111fd4719e",
+  "prevIds": [
+    "678095ea-62ea-4506-a9fd-d417379bbb61"
+  ],
   "ddl": [
     {
       "name": "logins",
@@ -3375,16 +3375,6 @@
       "default": null,
       "generated": null,
       "name": "grants_membership_tier",
-      "entityType": "columns",
-      "table": "qualification_types"
-    },
-    {
-      "type": "integer",
-      "notNull": true,
-      "autoincrement": false,
-      "default": "false",
-      "generated": null,
-      "name": "searchable_by_members",
       "entityType": "columns",
       "table": "qualification_types"
     },

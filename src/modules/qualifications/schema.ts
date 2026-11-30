@@ -19,11 +19,6 @@ export const qualificationTypes = sqliteTable("qualification_types", {
 	grantsMembershipTier: text("grants_membership_tier", {
 		enum: ["associated", "full"],
 	}).notNull(),
-	// Whether any logged-in member may find people by this qualification (people search);
-	// off by default: who holds it is otherwise known only to the managers.
-	searchableByMembers: integer("searchable_by_members", { mode: "boolean" })
-		.notNull()
-		.default(false),
 	// Owning scope (spec 4.2: every scoped content row has one; site-wide = the root).
 	scopeId: text("scope_id")
 		.notNull()

@@ -14,6 +14,7 @@ import {
 	currentScopeRest,
 } from "~/core/router/scope-request";
 import { loadScopeHome } from "~/core/scopes/scope-home";
+import { searchPage } from "~/core/search/search-page";
 import { assertNoPrivateFields } from "~/core/shared/no-private-fields";
 import { PageView } from "~theme/routes/page/PageView";
 import { ScopeView } from "~theme/routes/scopes/ScopeView";
@@ -74,7 +75,7 @@ export const usePathPage = routeLoader$(async (event) => {
 	// Core pages (notes, articles) first, then the active modules' pages, in declared order. Referenced
 	// only inside the loader: a top-level constant would pull the server graph into the
 	// client's route module.
-	const match = matchPage([...corePages, ...modulePages], rest);
+	const match = matchPage([...corePages, searchPage, ...modulePages], rest);
 	if (match) {
 		const data = await match.page.load(event, {
 			params: match.params,

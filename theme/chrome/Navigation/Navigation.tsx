@@ -108,6 +108,27 @@ export const Navigation = component$<{
 							</div>
 						)}
 
+						{/* Search (desktop and mobile) */}
+						<Link
+							href="/search"
+							aria-label={t("theme.navigation.search")}
+							title={t("theme.navigation.search")}
+							data-testid="nav-search"
+							class="flex items-center justify-center w-10 h-10 rounded-md text-text-secondary hover:text-primary hover:bg-bg-muted transition-colors"
+						>
+							<svg
+								aria-hidden="true"
+								class="h-5 w-5"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="2"
+								viewBox="0 0 24 24"
+							>
+								<circle cx="11" cy="11" r="7" />
+								<path stroke-linecap="round" d="m20 20-3.5-3.5" />
+							</svg>
+						</Link>
+
 						{/* Desktop user menu */}
 						<div class="hidden md:block">
 							{user ? (

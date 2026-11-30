@@ -19,6 +19,7 @@ import { type Article, articles } from "~/core/content/schema/articles";
 import { tombstonesService } from "~/core/content/tombstones.service";
 import { db } from "~/core/db/connection";
 import { t } from "~/core/i18n";
+import { searchIndexService } from "~/core/search/search-index.service";
 import {
 	type PublicUser,
 	publicUserColumns,
@@ -252,9 +253,11 @@ export const articlesService = {
 				updatedAt: now,
 			})
 			.returning();
-		return (await submitNewItem("article", row, input.authorId))
+		const result = (await submitNewItem("article", row, input.authorId))
 			? ((await this.publish(row.id)) ?? row)
 			: row;
+		await searchIndexService.syncArticle(row.id);
+		return result;
 	},
 
 	/**
@@ -301,6 +304,7 @@ export const articlesService = {
 		}
 		// Made members-only (or back to public): the public feeds follow (spec 5.3).
 		await tombstonesService.sync("article", current, result);
+		await searchIndexService.syncArticle(row.id);
 		return result;
 	},
 
@@ -322,5 +326,6 @@ export const articlesService = {
 			.where(eq(articles.id, id))
 			.returning();
 		await tombstonesService.sync("article", row, null);
+		await searchIndexService.removeArticle(id);
 	},
 };

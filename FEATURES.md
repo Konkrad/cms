@@ -22,6 +22,7 @@ Start page of the knowledge base: what the CMS does, why, and how it is built. E
 
 ## Content
 - [[notes-and-articles]]: short and long posts, updates about items
+- [[search]]: find articles by their words
 - [[pages-and-menus]]: page builder, blocks, main and footer menu
 - [[forms]]: surveys and workflow forms
 - [[images]]: uploads, public and private images

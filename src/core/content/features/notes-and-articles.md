@@ -26,6 +26,7 @@ The two kinds of posts. Both belong to a scope, have a [[visibility]] and go thr
 - Listings (news, a scope's home page, archives, updates about an event) mix both kinds, newest first, filtered by [[visibility]].
 - Every post has one address under its scope ([[urls-and-pages]]). Links inside posts are stored as references, so they survive renames.
 - Text is cleaned on saving: only safe formatting and links are kept.
+- Published articles can be found with the site search, by their words ([[search]]); notes not yet.
 - Public posts also appear in the site's feeds ([[social-web]]). When a public post is deleted or made non-public, a deletion marker is kept so followers' copies can be removed.
 
 ```mermaid

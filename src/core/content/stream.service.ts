@@ -133,6 +133,13 @@ export const stream = {
 		return { ...page, items: await hydrate(page.items) };
 	},
 
+	/** Published articles by id, in the given order (search results; others left out). */
+	async articlesInOrder(ids: readonly string[]): Promise<StreamRow[]> {
+		return hydrate(
+			ids.map((id) => ({ type: "article" as const, id, publishedAt: "" })),
+		);
+	},
+
 	/** The newest items of a listing. */
 	async recent(
 		filter: ContentFilter,

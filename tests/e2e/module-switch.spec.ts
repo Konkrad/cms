@@ -25,7 +25,7 @@ test.describe("Module switch", () => {
 		const active = isModuleActive("events");
 		await page.goto("/admin/root");
 		await expect(page.locator("h2").first()).toBeVisible({ timeout: 15000 });
-		await expect(page.getByTestId("dashboard-events")).toHaveCount(
+		await expect(page.getByTestId("overview-events")).toHaveCount(
 			active ? 1 : 0,
 		);
 		await expect(

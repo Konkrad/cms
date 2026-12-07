@@ -25,10 +25,7 @@ export const useSubmitProposal = routeAction$(
 				fieldErrors: {} as Record<string, string>,
 			});
 		const ref = `events:event:${event.id}`;
-		const form = await forms.active(
-			{ scopeId: event.scopeId },
-			"events.proposal",
-		);
+		const form = await forms.active("events.proposal");
 		await eventsService.setAnnounceOnApproval(event.id, data.announce === "on");
 		let required: boolean;
 		try {
@@ -64,10 +61,7 @@ export const useSubmitDebrief = routeAction$(
 	async (data, requestEvent) => {
 		const { user, event } = await requireAdminEvent(requestEvent);
 		const ref = `events:event:${event.id}`;
-		const form = await forms.active(
-			{ scopeId: event.scopeId },
-			DEBRIEF_PURPOSE,
-		);
+		const form = await forms.active(DEBRIEF_PURPOSE);
 		if (
 			!form ||
 			event.status !== "published" ||

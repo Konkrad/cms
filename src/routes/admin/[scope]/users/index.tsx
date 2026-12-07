@@ -9,12 +9,12 @@ import {
 } from "@qwik.dev/router";
 import { PAGE_SIZE, Pagination } from "~/core/admin/Pagination/Pagination";
 import { SearchBar } from "~/core/admin/SearchBar/SearchBar";
+import { badgesService } from "~/core/badges/badges.service";
 import { formatDate, t } from "~/core/i18n";
 import { membershipsService } from "~/core/memberships/memberships.service";
 import { adminUrl } from "~/core/router/scope-path";
 import { requireSystemAdmin } from "~/core/scopes/access";
 import { assertNoPrivateFields } from "~/core/shared/no-private-fields";
-import { userTagsService } from "~/core/tags/user-tags.service";
 import { adminUsersService } from "~/core/users/admin-users.service";
 
 /** All users (root only; scopes below show their members on the members page). */
@@ -27,7 +27,7 @@ export const useUsers = routeLoader$(async (event) => {
 		parseInt(url.searchParams.get("page") ?? "1", 10) || 1,
 	);
 	const offset = (page - 1) * PAGE_SIZE;
-	const definitions = await userTagsService.getDefinitions();
+	const definitions = await badgesService.getDefinitions();
 
 	const { users, total } = await adminUsersService.listWithEmailAndRole({
 		search,
@@ -73,10 +73,10 @@ export const useRemoveMembership = routeAction$(
 	zod$({ userId: z.string().uuid() }),
 );
 
-export const useGrantTag = routeAction$(
+export const useGrantBadge = routeAction$(
 	async (data, event) => {
 		const { user: admin } = await requireSystemAdmin(event);
-		await userTagsService.grantFromDefinition(
+		await badgesService.grantFromDefinition(
 			data.userId,
 			data.definitionId,
 			admin.id,
@@ -89,10 +89,10 @@ export const useGrantTag = routeAction$(
 	}),
 );
 
-export const useRevokeTag = routeAction$(
+export const useRevokeBadge = routeAction$(
 	async (data, event) => {
 		await requireSystemAdmin(event);
-		await userTagsService.revoke(data.userId, data.slug);
+		await badgesService.revoke(data.userId, data.slug);
 		return { success: true };
 	},
 	zod$({ userId: z.string().uuid(), slug: z.string().min(1) }),
@@ -102,8 +102,8 @@ export default component$(() => {
 	const data = useUsers();
 	const setTierAction = useSetTier();
 	const removeAction = useRemoveMembership();
-	const grantTagAction = useGrantTag();
-	const revokeTagAction = useRevokeTag();
+	const grantBadgeAction = useGrantBadge();
+	const revokeBadgeAction = useRevokeBadge();
 	const openUserId = useSignal<string | null>(null);
 
 	const totalPages = Math.ceil(data.value.total / data.value.pageSize);
@@ -116,10 +116,10 @@ export default component$(() => {
 				</h2>
 				<div class="flex items-center gap-3">
 					<Link
-						href={`${data.value.base}/tags`}
+						href={`${data.value.base}/badges`}
 						class="text-sm text-gray-500 hover:text-gray-700 border border-gray-300 rounded px-3 py-1.5"
 					>
-						{t("admin.users.manageTags")}
+						{t("admin.users.manageBadges")}
 					</Link>
 				</div>
 			</div>
@@ -131,9 +131,9 @@ export default component$(() => {
 
 			{data.value.definitions.length === 0 && (
 				<div class="mb-4 p-3 bg-amber-50 border border-amber-200 rounded text-amber-800 text-sm">
-					{t("admin.users.noTagDefinitionsYet")}{" "}
-					<a href={`${data.value.base}/tags`} class="underline font-medium">
-						{t("admin.users.addSomeTags")}
+					{t("admin.users.noBadgeDefinitionsYet")}{" "}
+					<a href={`${data.value.base}/badges`} class="underline font-medium">
+						{t("admin.users.addSomeBadges")}
 					</a>{" "}
 					{t("admin.users.beforeYouCanAssignThem")}
 				</div>
@@ -247,18 +247,18 @@ export default component$(() => {
 											)}
 											<div class="border-t border-gray-100 my-1" />
 											<div class="px-3 py-1.5 text-xs font-semibold text-gray-400 uppercase tracking-wide">
-												{t("admin.users.tags")}
+												{t("admin.users.badges")}
 											</div>
-											{user.tags.length > 0 && (
+											{user.badges.length > 0 && (
 												<div class="px-4 pb-2 flex flex-wrap gap-1">
-													{user.tags.map((tag) => (
+													{user.badges.map((badge) => (
 														<span
-															key={tag.id}
+															key={badge.id}
 															class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-xs bg-indigo-50 text-indigo-700 border border-indigo-100"
 														>
-															{tag.label}
-															{tag.sourceType === "manual" && (
-																<Form action={revokeTagAction} class="inline">
+															{badge.label}
+															{badge.source === "manual" && (
+																<Form action={revokeBadgeAction} class="inline">
 																	<input
 																		type="hidden"
 																		name="userId"
@@ -267,12 +267,12 @@ export default component$(() => {
 																	<input
 																		type="hidden"
 																		name="slug"
-																		value={tag.slug}
+																		value={badge.slug}
 																	/>
 																	<button
 																		type="submit"
 																		class="ml-0.5 text-indigo-400 hover:text-red-500 leading-none"
-																		title={t("admin.users.revokeTag")}
+																		title={t("admin.users.revokeBadge")}
 																	>
 																		×
 																	</button>
@@ -284,7 +284,7 @@ export default component$(() => {
 											)}
 											{data.value.definitions.length > 0 && (
 												<Form
-													action={grantTagAction}
+													action={grantBadgeAction}
 													class="px-4 pb-3 flex gap-1"
 												>
 													<input type="hidden" name="userId" value={user.id} />

@@ -64,6 +64,7 @@
 	"elections.review.applicationTitle": "Candidacy for {position} ({election})",
 	"elections.review.experience": "Relevant experience",
 	"elections.review.goals": "Goals",
+	"elections.review.kind": "Election application",
 	"elections.review.why": "Why they want this role",
 	"elections.service.associatedMember": "Associated Member",
 	"elections.service.electionCycleNotFound": "Election cycle not found",

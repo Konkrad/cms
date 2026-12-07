@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { userTagsService } from "~/core/tags/user-tags.service";
-import { tagRulesService } from "~/modules/events/services/tag-rules";
+import { badgesService } from "~/core/badges/badges.service";
+import { badgeRulesService } from "~/modules/events/services/badge-rules";
 import {
 	createTestEvent,
 	createTestParticipation,
@@ -14,7 +14,7 @@ const cleanups: (() => void)[] = [];
 afterEach(() => {
 	const db = openDb();
 	for (const { userId, slug } of cleanupTagSlugs.splice(0)) {
-		db.prepare("DELETE FROM user_tags WHERE user_id = ? AND slug = ?").run(
+		db.prepare("DELETE FROM user_badges WHERE user_id = ? AND slug = ?").run(
 			userId,
 			slug,
 		);
@@ -24,21 +24,19 @@ afterEach(() => {
 	vi.restoreAllMocks();
 });
 
-describe("tagRulesService.evaluateRulesForUser", () => {
+describe("badgeRulesService.evaluateRulesForUser", () => {
 	beforeEach(() => {
-		vi.mock("~/modules/events/tag-rules.config", () => ({
-			TAG_RULES: [
+		vi.mock("~/modules/events/badge-rules.config", () => ({
+			BADGE_RULES: [
 				{
 					slug: "test-total-badge",
 					label: "Test Total Badge",
-					category: "participation",
 					conditionType: "participation_total",
 					conditionCount: 2,
 				},
 				{
 					slug: "test-location-badge",
 					label: "Test Location Badge",
-					category: "participation",
 					conditionType: "participation_locationType",
 					conditionCount: 1,
 					conditionFilter: "in-person",
@@ -59,9 +57,9 @@ describe("tagRulesService.evaluateRulesForUser", () => {
 		const p2 = createTestParticipation(userId, e2.eventId, "yes");
 		cleanups.push(p1.cleanup, p2.cleanup);
 
-		await tagRulesService.evaluateRulesForUser(userId);
+		await badgeRulesService.evaluateRulesForUser(userId);
 
-		const tags = await userTagsService.getByUser(userId);
+		const tags = await badgesService.getByUser(userId);
 		expect(tags.some((t) => t.slug === "test-total-badge")).toBe(true);
 	});
 
@@ -74,9 +72,9 @@ describe("tagRulesService.evaluateRulesForUser", () => {
 		const p1 = createTestParticipation(userId, e1.eventId, "yes");
 		cleanups.push(p1.cleanup);
 
-		await tagRulesService.evaluateRulesForUser(userId);
+		await badgeRulesService.evaluateRulesForUser(userId);
 
-		const tags = await userTagsService.getByUser(userId);
+		const tags = await badgesService.getByUser(userId);
 		expect(tags.some((t) => t.slug === "test-total-badge")).toBe(false);
 	});
 
@@ -92,9 +90,9 @@ describe("tagRulesService.evaluateRulesForUser", () => {
 		const p2 = createTestParticipation(userId, inPerson.eventId, "yes");
 		cleanups.push(p1.cleanup, p2.cleanup);
 
-		await tagRulesService.evaluateRulesForUser(userId);
+		await badgeRulesService.evaluateRulesForUser(userId);
 
-		const tags = await userTagsService.getByUser(userId);
+		const tags = await badgesService.getByUser(userId);
 		// in-person badge granted (threshold 1 met)
 		expect(tags.some((t) => t.slug === "test-location-badge")).toBe(true);
 	});
@@ -110,12 +108,12 @@ describe("tagRulesService.evaluateRulesForUser", () => {
 		cleanups.push(createTestParticipation(userId, e1.eventId).cleanup);
 		cleanups.push(createTestParticipation(userId, e2.eventId).cleanup);
 
-		await tagRulesService.evaluateRulesForUser(userId);
-		await tagRulesService.evaluateRulesForUser(userId);
+		await badgeRulesService.evaluateRulesForUser(userId);
+		await badgeRulesService.evaluateRulesForUser(userId);
 
 		const db = openDb();
 		const rows = db
-			.prepare("SELECT * FROM user_tags WHERE user_id = ? AND slug = ?")
+			.prepare("SELECT * FROM user_badges WHERE user_id = ? AND slug = ?")
 			.all(userId, "test-total-badge");
 		db.close();
 		expect(rows).toHaveLength(1);

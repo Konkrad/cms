@@ -129,8 +129,13 @@ describe("admin sections limited to scope kinds", () => {
 			id: "m",
 			admin: {
 				sections: [
-					{ path: "a", label: "A", scopes: ["region", "district"] },
-					{ path: "b", label: "B", scopes: "all" },
+					{
+						path: "a",
+						label: "A",
+						group: "more",
+						scopes: ["region", "district"],
+					},
+					{ path: "b", label: "B", group: "more", scopes: "all" },
 				],
 			},
 		});

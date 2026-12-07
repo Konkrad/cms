@@ -10,14 +10,12 @@ import { buildFormPath } from "~/core/forms/forms";
 import { formsService } from "~/core/forms/forms.service";
 import { SimpleFormBuilder } from "~/core/forms/SimpleFormBuilder";
 import { t } from "~/core/i18n";
-import { formPurposes, isFormPurpose } from "~/core/registry/forms";
 import { buildFormsAdminBasePath, resolveFormsAdminScope } from "../_utils";
 
 export const useScope = routeLoader$(async (event) => {
 	await resolveFormsAdminScope(event);
 	return {
 		basePath: buildFormsAdminBasePath(event.params.scope),
-		purposes: formPurposes(),
 	};
 });
 
@@ -40,15 +38,11 @@ export const useCreateForm = routeAction$(
 				);
 			}
 
-			if (data.purpose && !isFormPurpose(data.purpose)) {
-				return { success: false, error: t("admin.forms.unknownPurpose") };
-			}
 			const created = await formsService.create({
 				title: data.title,
 				slug: data.slug,
 				description: data.description || null,
 				schema: schemaJson,
-				purpose: data.purpose || null,
 				visibility: data.visibility,
 				scopeId: scope.scope.id,
 				createdBy: scope.userId,
@@ -80,7 +74,6 @@ export const useCreateForm = routeAction$(
 		builderMode: z.enum(["simple", "json"]).default("simple"),
 		simpleFieldsJson: z.string().optional(),
 		schemaJson: z.string().default('{"pages":[]}'),
-		purpose: z.string().optional(),
 	}),
 );
 
@@ -201,19 +194,6 @@ export default component$(() => {
 							rows={14}
 						/>
 					)}
-
-					<Select
-						name="purpose"
-						label={t("admin.forms.new.purpose")}
-						value={(action.formData?.get("purpose") as string) || ""}
-					>
-						<option value="">{t("admin.forms.new.noneASurvey")}</option>
-						{scope.value.purposes.map((p) => (
-							<option key={p.purpose} value={p.purpose}>
-								{p.label}
-							</option>
-						))}
-					</Select>
 
 					<p class="text-sm text-gray-500">
 						{t("admin.forms.new.publicUrlPreview", {

@@ -21,7 +21,7 @@ only within one community.
 ## 2. Setting up tickets
 
 Pricing and how many spots are available are configured separately, on the
-event's Products tab, using two ideas:
+event's Ticket types page (Setup tab), using two ideas:
 
 - A **ticket group** is a pool of spots — a name, a maximum capacity, an
   optional window of dates during which it can be purchased, and a switch
@@ -91,10 +91,10 @@ their own profile — each one shows as a QR code.
 At the door, an admin or community representative opens the event's Scan
 page and uses a phone or tablet camera to scan each attendee's QR code,
 which checks them in and prevents the same ticket being used twice. The
-Attendance tab shows the full check-in list.
+Check-in list (People tab) shows the full check-in list.
 
 ## 6. Issuing free tickets directly
 
-The Comp Tickets tab lets an admin issue a free ticket straight to
+Free tickets (Sales tab) lets an admin issue a free ticket straight to
 someone's email address without them going through checkout at all — handy
 for guests, speakers, or press.

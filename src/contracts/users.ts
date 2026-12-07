@@ -13,7 +13,7 @@ export type PublicProfileViewData = {
 	country: string | null;
 	/** Public thumbnail URL (never the private full-size picture). */
 	profilePictureUrl: string | null;
-	tags: { id: string; label: string }[];
+	badges: { id: string; label: string }[];
 	communities: { name: string; url: string }[];
 	isOwner: boolean;
 	/** Owner only: the viewer's own login email, birth period and gender. */

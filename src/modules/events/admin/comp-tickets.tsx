@@ -65,11 +65,11 @@ export const AdminEventCompTickets = component$<Props>(({ data }) => {
 	const showForm = useSignal(false);
 
 	return (
-		<div class="container mx-auto p-6">
+		<div>
 			<div class="mb-6">
-				<h1 class="text-3xl font-bold mb-2">
+				<h2 class="text-lg font-semibold text-gray-900">
 					{t("events.admin.compTickets.issueComplimentaryTickets")}
-				</h1>
+				</h2>
 				<p class="text-gray-600">
 					{t("events.admin.compTickets.event", { title: data.event.title })}
 				</p>

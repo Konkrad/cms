@@ -53,8 +53,8 @@ export const participationService = {
 				});
 
 		if (status === "yes") {
-			const { tagRulesService } = await import("./tag-rules");
-			await tagRulesService.evaluateRulesForUser(userId);
+			const { badgeRulesService } = await import("./badge-rules");
+			await badgeRulesService.evaluateRulesForUser(userId);
 		}
 
 		return result;

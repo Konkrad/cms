@@ -36,7 +36,7 @@ flowchart LR
 ## Where events show up
 - **Public:** the Events page of each scope (its own and its parents' events, plus public events from scopes below: [[visibility]]), the event's own page, page-builder blocks, the scope's home page, the sitemap (public events only), a calendar file in the ticket email (never the online meeting address: [[online-meetings]]).
 - **Personal:** "My tickets" in the user menu, and the food preference / photo consent settings in the profile.
-- **Admin:** the Events section in every scope's admin area, including the root. Per event: details, tickets, orders, participants, who came, applications, organisers, attendance, scan, free tickets, photos, updates, review and statistics ([[statistics]]); the Statistics page of a scope adds an events section.
+- **Admin:** the Events section in every scope's admin area, including the root. The list has a Statistics tab. Each event has five tabs: **Summary** (status and review, statistics: [[statistics]]), **Setup** (details, ticket types, photos), **People** (participants, applications, check-in list, who came, updates), **Sales** (tickets, orders, free tickets) and **Settings** (organisers, deleting the event); a tab with several lists picks one with a Show drop-down. Scanning tickets is a button in the event's header. The Statistics page of a scope adds an events section too ([[admin-area]]).
 
 ## Rules that hold everywhere
 - Every event belongs to one scope and has one address under it ([[urls-and-pages]]).

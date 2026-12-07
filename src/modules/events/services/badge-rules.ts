@@ -1,8 +1,8 @@
 import { and, eq } from "drizzle-orm";
-import { db, userTagsService } from "~/core";
+import { badgesService, db } from "~/core";
+import { BADGE_RULES } from "../badge-rules.config";
 import { events } from "../schema/events";
 import { participationStatus } from "../schema/participation-status";
-import { TAG_RULES } from "../tag-rules.config";
 
 async function evaluateRulesForUser(userId: string): Promise<void> {
 	const participations = await db
@@ -21,7 +21,7 @@ async function evaluateRulesForUser(userId: string): Promise<void> {
 		(row) => row.event && row.event.endDate < now,
 	);
 
-	for (const rule of TAG_RULES) {
+	for (const rule of BADGE_RULES) {
 		let count = 0;
 
 		switch (rule.conditionType) {
@@ -46,19 +46,13 @@ async function evaluateRulesForUser(userId: string): Promise<void> {
 		}
 
 		if (count >= rule.conditionCount) {
-			await userTagsService.grant(
-				userId,
-				rule.slug,
-				rule.label,
-				rule.category,
-				"rule",
-			);
+			await badgesService.grant(userId, rule.slug, rule.label, "rule");
 		}
 	}
 }
 
 /**
- * Re-runs the rules for every user who said "yes" to an event (the daily `tag-rules` schedule:
+ * Re-runs the rules for every user who said "yes" to an event (the daily `badge-rules` schedule:
  * an event's end turns a "yes" into a past participation the rules count). Returns how many
  * users were evaluated.
  */
@@ -71,4 +65,4 @@ async function evaluateRulesForAll(): Promise<number> {
 	return rows.length;
 }
 
-export const tagRulesService = { evaluateRulesForUser, evaluateRulesForAll };
+export const badgeRulesService = { evaluateRulesForUser, evaluateRulesForAll };

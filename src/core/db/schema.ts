@@ -1,13 +1,15 @@
 import { defineRelations } from "drizzle-orm/relations";
 import { logins } from "../auth/schema/logins";
 import { sessions } from "../auth/schema/sessions";
+import { badgeDefinitions } from "../badges/schema/badge-definitions";
+import { userBadges } from "../badges/schema/user-badges";
 import { articles } from "../content/schema/articles";
 import { menuItems } from "../content/schema/menu-items";
 import { notes } from "../content/schema/notes";
 import { pages } from "../content/schema/pages";
 import { contentTombstones } from "../content/schema/tombstones";
 import { formResults } from "../forms/schema/form-results";
-import { formAssignments, forms } from "../forms/schema/forms";
+import { forms } from "../forms/schema/forms";
 import { userMemberships } from "../memberships/schema";
 import {
 	notificationOutbox,
@@ -21,12 +23,12 @@ import { redirects } from "../router/schema";
 import { handlerCalls, scheduleRuns } from "../scheduler/schema";
 import { scopeMemberships, scopeRoles, scopes } from "../scopes/schema/scopes";
 import { articleSearchIndex } from "../search/schema";
-import { tagDefinitions } from "../tags/schema/tag-definitions";
-import { userTags } from "../tags/schema/user-tags";
 import { users } from "../users/schema";
 
 export * from "../auth/schema/logins";
 export * from "../auth/schema/sessions";
+export * from "../badges/schema/badge-definitions";
+export * from "../badges/schema/user-badges";
 export * from "../content/schema/articles";
 export * from "../content/schema/menu-items";
 export * from "../content/schema/notes";
@@ -45,8 +47,6 @@ export * from "../router/schema";
 export * from "../scheduler/schema";
 export * from "../scopes/schema/scopes";
 export * from "../search/schema";
-export * from "../tags/schema/tag-definitions";
-export * from "../tags/schema/user-tags";
 export * from "../users/schema";
 
 export const schemaRelations = defineRelations(
@@ -60,7 +60,6 @@ export const schemaRelations = defineRelations(
 		articles,
 		contentTombstones,
 		forms,
-		formAssignments,
 		formResults,
 		userMemberships,
 		notificationOutbox,
@@ -73,8 +72,8 @@ export const schemaRelations = defineRelations(
 		paymentEvents,
 		reviews,
 		userRequirements,
-		tagDefinitions,
-		userTags,
+		badgeDefinitions,
+		userBadges,
 		scopes,
 		scopeRoles,
 		scopeMemberships,
@@ -91,8 +90,8 @@ export const schemaRelations = defineRelations(
 			menuItems,
 			pages,
 			userMemberships,
-			tagDefinitions,
-			userTags,
+			badgeDefinitions,
+			userBadges,
 			scopes,
 			scopeRoles,
 			scopeMemberships,
@@ -150,13 +149,13 @@ export const schemaRelations = defineRelations(
 					}),
 					granter: one.users({ from: userMemberships.grantedBy, to: users.id }),
 				},
-				userTags: {
+				userBadges: {
 					user: one.users({
-						from: userTags.userId,
+						from: userBadges.userId,
 						to: users.id,
 						optional: false,
 					}),
-					granter: one.users({ from: userTags.grantedBy, to: users.id }),
+					granter: one.users({ from: userBadges.grantedBy, to: users.id }),
 				},
 				scopes: {
 					parent: one.scopes({ from: scopes.parentId, to: scopes.id }),
@@ -207,7 +206,7 @@ export const schemaRelations = defineRelations(
 						from: users.id,
 						to: userMemberships.userId,
 					}),
-					tags: many.userTags({ from: users.id, to: userTags.userId }),
+					badges: many.userBadges({ from: users.id, to: userBadges.userId }),
 				},
 			},
 			r,

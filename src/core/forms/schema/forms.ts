@@ -1,11 +1,5 @@
 import { sql } from "drizzle-orm";
-import {
-	index,
-	integer,
-	primaryKey,
-	sqliteTable,
-	text,
-} from "drizzle-orm/sqlite-core";
+import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { scopes } from "../../scopes/schema/scopes";
 import { users } from "../../users/schema";
 
@@ -16,8 +10,9 @@ export type FormSchema = Record<string, any>;
  * A form (spec 4.10), owned by a scope (site-wide forms belong to the root). The question
  * schema is SurveyJS JSON, edited in the admin form builder. `purpose` marks a form used by a
  * workflow (`core.onboarding`, `events.proposal`, …; declared by core or a module manifest's
- * `forms`); the active form of a purpose is picked per scope in `form_assignments`. A form
- * with at least one result is locked: its schema can no longer change (duplicate it instead).
+ * `forms`); each purpose has one form, owned by the root, empty until admins add questions.
+ * A form with at least one result is locked: its schema can no longer change (a survey is
+ * duplicated instead; workflow forms are never copied).
  */
 export const forms = sqliteTable(
 	"forms",
@@ -51,25 +46,5 @@ export const forms = sqliteTable(
 	],
 );
 
-/**
- * The active form of a purpose in a scope; the nearest scope up the tree with an assignment
- * wins (`formAssignmentsService.activeFor`). One row per purpose and scope.
- */
-export const formAssignments = sqliteTable(
-	"form_assignments",
-	{
-		purpose: text("purpose").notNull(),
-		scopeId: text("scope_id")
-			.notNull()
-			.references(() => scopes.id, { onDelete: "cascade" }),
-		formId: text("form_id")
-			.notNull()
-			.references(() => forms.id, { onDelete: "cascade" }),
-		updatedAt: text("updated_at").notNull(),
-	},
-	(table) => [primaryKey({ columns: [table.purpose, table.scopeId] })],
-);
-
 export type Form = typeof forms.$inferSelect;
 export type NewForm = typeof forms.$inferInsert;
-export type FormAssignment = typeof formAssignments.$inferSelect;

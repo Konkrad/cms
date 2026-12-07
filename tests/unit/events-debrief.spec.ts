@@ -1,8 +1,4 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import {
-	formAssignmentsService,
-	formsService,
-} from "~/core/forms/forms.service";
 import { forms } from "~/core/forms/forms-api";
 import type { Scope } from "~/core/scopes/schema/scopes";
 import { scopesService } from "~/core/scopes/scopes.service";
@@ -10,13 +6,19 @@ import {
 	listOverdueDebriefs,
 	runDebriefRequests,
 } from "~/modules/events/debrief";
-import { createTestEvent, createTestUser, openDb } from "./helpers";
+import {
+	createTestEvent,
+	createTestUser,
+	openDb,
+	setWorkflowForm,
+} from "./helpers";
 
 const tag = Date.now().toString(36);
 const cleanups: Array<() => void> = [];
 let region: Scope;
 let organiser: string;
 let formId: string;
+let restoreDebrief: () => void = () => {};
 const DAY = 86_400_000;
 
 function endedEvent(daysAgo: number, status = "published") {
@@ -57,30 +59,22 @@ beforeAll(async () => {
 	const u = createTestUser();
 	cleanups.push(u.cleanup);
 	organiser = u.userId;
-	const form = await formsService.create({
-		scopeId: region.id,
-		title: "Debrief",
-		slug: "debrief",
-		schema: {
-			pages: [
-				{
-					name: "p",
-					elements: [{ type: "comment", name: "how", title: "How did it go?" }],
-				},
-			],
-		},
-		purpose: "events.debrief",
-		createdBy: null,
+	const workflow = setWorkflowForm("events.debrief", {
+		pages: [
+			{
+				name: "p",
+				elements: [{ type: "comment", name: "how", title: "How did it go?" }],
+			},
+		],
 	});
-	formId = form.id;
-	await formAssignmentsService.setActive("events.debrief", region.id, form.id);
+	restoreDebrief = workflow.restore;
+	formId = workflow.formId ?? "";
 });
 
 afterAll(() => {
 	for (const c of cleanups.reverse()) c();
 	const db = openDb();
-	db.prepare("DELETE FROM form_assignments WHERE scope_id = ?").run(region.id);
-	db.prepare("DELETE FROM form_results WHERE form_id = ?").run(formId);
+	restoreDebrief();
 	db.prepare("DELETE FROM forms WHERE scope_id = ?").run(region.id);
 	db.prepare("DELETE FROM scopes WHERE id = ?").run(region.id);
 	db.close();

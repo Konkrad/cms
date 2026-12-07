@@ -8,8 +8,8 @@ import { formResultsService } from "~/core/forms/form-results.service";
 import {
 	FormInputError,
 	FormLockedError,
-	formAssignmentsService,
 	formsService,
+	workflowFormsService,
 } from "~/core/forms/forms.service";
 import { FormAccessError, forms } from "~/core/forms/forms-api";
 import { isSurveyForm } from "~/core/forms/purposes";
@@ -19,6 +19,8 @@ import { createTestEvent, createTestUser, openDb } from "./helpers";
 
 const tag = Date.now().toString(36);
 const PURPOSE = `test.purpose-${tag}`;
+const WORKFLOW = `test.workflow-${tag}`;
+const API_PURPOSE = `test.api-${tag}`;
 const cleanups: Array<() => void> = [];
 let root: Scope;
 let region: Scope;
@@ -96,17 +98,17 @@ afterAll(() => {
 	for (const c of cleanups.reverse()) c();
 	const db = openDb();
 	for (const s of [chapter, region, otherRegion]) {
-		db.prepare("DELETE FROM form_assignments WHERE scope_id = ?").run(s.id);
 		db.prepare(
 			"DELETE FROM form_results WHERE form_id IN (SELECT id FROM forms WHERE scope_id = ?)",
 		).run(s.id);
 		db.prepare("DELETE FROM forms WHERE scope_id = ?").run(s.id);
 	}
-	db.prepare("DELETE FROM form_assignments WHERE purpose = ?").run(PURPOSE);
-	db.prepare(
-		"DELETE FROM form_results WHERE form_id IN (SELECT id FROM forms WHERE purpose = ?)",
-	).run(PURPOSE);
-	db.prepare("DELETE FROM forms WHERE purpose = ?").run(PURPOSE);
+	for (const p of [PURPOSE, WORKFLOW, API_PURPOSE]) {
+		db.prepare(
+			"DELETE FROM form_results WHERE form_id IN (SELECT id FROM forms WHERE purpose = ?)",
+		).run(p);
+		db.prepare("DELETE FROM forms WHERE purpose = ?").run(p);
+	}
 	for (const s of [chapter, region, otherRegion])
 		db.prepare("DELETE FROM scopes WHERE id = ?").run(s.id);
 	db.close();
@@ -214,43 +216,38 @@ describe("locking and duplicate", () => {
 	});
 });
 
-describe("active form per purpose", () => {
-	it("the nearest scope up the tree with an assignment wins", async () => {
-		const rootForm = await form(root.id);
-		const regionForm = await form(region.id);
-		await formAssignmentsService.setActive(PURPOSE, root.id, rootForm.id);
-		expect(
-			(await formAssignmentsService.activeFor(PURPOSE, chapter.id))?.id,
-		).toBe(rootForm.id);
-		await formAssignmentsService.setActive(PURPOSE, region.id, regionForm.id);
-		expect(
-			(await formAssignmentsService.activeFor(PURPOSE, chapter.id))?.id,
-		).toBe(regionForm.id);
-		expect(
-			(await formAssignmentsService.activeFor(PURPOSE, region.id))?.id,
-		).toBe(regionForm.id);
-		expect(
-			(await formAssignmentsService.activeFor(PURPOSE, otherRegion.id))?.id,
-		).toBe(rootForm.id);
-		// Clearing the region's own choice falls back to the root's.
-		await formAssignmentsService.setActive(PURPOSE, region.id, null);
-		expect(
-			(await formAssignmentsService.activeFor(PURPOSE, chapter.id))?.id,
-		).toBe(rootForm.id);
-		expect(
-			await formAssignmentsService.activeFor("test.none", chapter.id),
-		).toBe(undefined);
+describe("workflow forms", () => {
+	it("are never duplicated", async () => {
+		const f = await form(region.id);
+		await expect(formsService.duplicate(f.id, author)).rejects.toBeInstanceOf(
+			FormInputError,
+		);
 	});
+});
 
-	it("rejects a form of another purpose or of a scope that is not an ancestor", async () => {
-		const survey = await form(root.id, null);
-		await expect(
-			formAssignmentsService.setActive(PURPOSE, region.id, survey.id),
-		).rejects.toBeInstanceOf(FormInputError);
-		const siblings = await form(otherRegion.id);
-		await expect(
-			formAssignmentsService.setActive(PURPOSE, chapter.id, siblings.id),
-		).rejects.toBeInstanceOf(FormInputError);
+describe("workflow forms", () => {
+	it("exist empty on the organisation from the start and are skipped until they have questions", async () => {
+		const purposes = [{ purpose: WORKFLOW, label: "Test workflow" }];
+		await workflowFormsService.ensureAll(purposes, author);
+		await workflowFormsService.ensureAll(purposes, author);
+		const db = openDb();
+		const rows = db
+			.prepare("SELECT id FROM forms WHERE purpose = ?")
+			.all(WORKFLOW);
+		db.close();
+		expect(rows).toHaveLength(1);
+		const empty = await workflowFormsService.get(WORKFLOW);
+		expect(empty?.scopeId).toBe(root.id);
+		expect(empty && formsService.questions(empty)).toHaveLength(0);
+		expect(await workflowFormsService.active(WORKFLOW)).toBeUndefined();
+		expect(await forms.active(WORKFLOW)).toBeNull();
+
+		if (!empty) throw new Error("no workflow form");
+		await formsService.update(empty.id, { schema });
+		expect((await forms.active(WORKFLOW))?.id).toBe(empty.id);
+		// A chapter's form with the same purpose is never the workflow's.
+		await form(region.id, WORKFLOW);
+		expect((await forms.active(WORKFLOW))?.id).toBe(empty.id);
 	});
 
 	it("only surveys and the onboarding survey are filled on their own page", () => {
@@ -271,9 +268,8 @@ describe("module API", () => {
 		cleanups.push(event.cleanup);
 		const ref = `events:event:${event.eventId}`;
 
-		const f = await form(region.id);
-		await formAssignmentsService.setActive(PURPOSE, region.id, f.id);
-		const active = await forms.active({ scopeId: chapter.id }, PURPOSE);
+		const f = await form(root.id, API_PURPOSE);
+		const active = await forms.active(API_PURPOSE);
 		expect(active?.id).toBe(f.id);
 		expect(active?.questions.map((q) => q.name)).toContain("story");
 

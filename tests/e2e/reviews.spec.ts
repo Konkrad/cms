@@ -131,8 +131,14 @@ async function decide(
 	await page.goto(`${regionAdmin()}/reviews`);
 	const item = page.locator(`[data-ref="${ref}"]`).first();
 	await expect(item).toBeVisible({ timeout: 15_000 });
-	if (comment) await item.locator('textarea[name="comment"]').fill(comment);
-	await item.getByRole("button", { name: decision }).click();
+	if (decision === "Reject") {
+		// Rejecting asks why first.
+		await item.getByTestId("reject-open").click();
+		await item.locator('textarea[name="comment"]').fill(comment ?? "Not now");
+		await item.locator('button[name="decision"][value="reject"]').click();
+	} else {
+		await item.locator('button[name="decision"][value="approve"]').click();
+	}
 	await expect(
 		page.getByTestId("review-queue").locator(`[data-ref="${ref}"]`),
 	).toHaveCount(0, { timeout: 15_000 });

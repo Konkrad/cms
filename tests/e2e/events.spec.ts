@@ -477,7 +477,7 @@ test.describe("Events — admin scope", () => {
 		const { ctx, page } = await pageFor(browser, repA);
 		try {
 			for (const tab of [
-				"details",
+				"review",
 				"edit",
 				"products",
 				"tickets",
@@ -489,7 +489,7 @@ test.describe("Events — admin scope", () => {
 				);
 				expect(res?.status(), tab).toBe(200);
 			}
-			await page.goto(`/admin/${slugA}/events/${eventA.eventId}/details`);
+			await page.goto(`/admin/${slugA}/events/${eventA.eventId}/edit`);
 			await expect(page.locator('input[name="title"]')).toHaveValue(
 				"Scope Event Of A",
 			);
@@ -508,7 +508,7 @@ test.describe("Events — admin scope", () => {
 		try {
 			// Own slug, foreign event id.
 			for (const tab of [
-				"details",
+				"review",
 				"edit",
 				"products",
 				"tickets",
@@ -531,7 +531,7 @@ test.describe("Events — admin scope", () => {
 			for (const url of [
 				`/admin/${slugB}`,
 				`/admin/${slugB}/events`,
-				`/admin/${slugB}/events/${eventB.eventId}/details`,
+				`/admin/${slugB}/events/${eventB.eventId}/review`,
 			]) {
 				const res = await page.goto(url);
 				expect(res?.status(), url).toBe(403);
@@ -548,12 +548,12 @@ test.describe("Events — admin scope", () => {
 		const { ctx, page } = await pageFor(browser, repAB);
 		try {
 			const res = await page.goto(
-				`/admin/${slugB}/events/${eventA.eventId}/details`,
+				`/admin/${slugB}/events/${eventA.eventId}/review`,
 			);
 			expect(res?.status()).toBe(403);
 			expect(await page.content()).not.toContain("Scope Event Of A");
 			const own = await page.goto(
-				`/admin/${slugB}/events/${eventB.eventId}/details`,
+				`/admin/${slugB}/events/${eventB.eventId}/review`,
 			);
 			expect(own?.status()).toBe(200);
 		} finally {

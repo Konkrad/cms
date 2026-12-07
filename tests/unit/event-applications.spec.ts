@@ -15,7 +15,12 @@ import { applicationsService } from "~/modules/events/services/applications";
 import { organizersService } from "~/modules/events/services/attendance";
 import { eventsService } from "~/modules/events/services/events";
 import { participationService } from "~/modules/events/services/participation";
-import { createTestEvent, createTestUser, openDb } from "./helpers";
+import {
+	createTestEvent,
+	createTestUser,
+	openDb,
+	setWorkflowForm,
+} from "./helpers";
 
 // Events v2 (spec 5.2): application events go through core's review flow with the event's
 // organisers as deciders; external events link out.
@@ -175,38 +180,43 @@ describe("event applications", () => {
 	});
 });
 
-/** An "Event application" form of a scope, with one required question; optionally its default. */
+const SCHEMA = {
+	pages: [
+		{
+			name: "p1",
+			elements: [
+				{ type: "text", name: "why", title: "Why?", isRequired: true },
+			],
+		},
+	],
+};
+
+/**
+ * A survey of a scope with one required question, which an event may pick as its application
+ * form; with `asDefault` the organisation's "Event application" form instead.
+ */
 function applicationFormIn(scopeId: string, title: string, asDefault = false) {
+	if (asDefault) {
+		const workflow = setWorkflowForm("events.application", SCHEMA);
+		cleanups.push(workflow.restore);
+		return workflow.formId as string;
+	}
 	const id = crypto.randomUUID();
 	const db = openDb();
 	db.prepare(
-		"INSERT INTO forms (id, scope_id, title, slug, schema, purpose, visibility, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'events.application', 'private', ?, ?)",
+		"INSERT INTO forms (id, scope_id, title, slug, schema, purpose, visibility, created_at, updated_at) VALUES (?, ?, ?, ?, ?, NULL, 'private', ?, ?)",
 	).run(
 		id,
 		scopeId,
 		title,
 		`f-${id.slice(0, 8)}`,
-		JSON.stringify({
-			pages: [
-				{
-					name: "p1",
-					elements: [
-						{ type: "text", name: "why", title: "Why?", isRequired: true },
-					],
-				},
-			],
-		}),
+		JSON.stringify(SCHEMA),
 		new Date().toISOString(),
 		new Date().toISOString(),
 	);
-	if (asDefault)
-		db.prepare(
-			"INSERT OR REPLACE INTO form_assignments (purpose, scope_id, form_id, updated_at) VALUES ('events.application', ?, ?, ?)",
-		).run(scopeId, id, new Date().toISOString());
 	db.close();
 	cleanups.push(() => {
 		const db2 = openDb();
-		db2.prepare("DELETE FROM form_assignments WHERE form_id = ?").run(id);
 		db2.prepare("DELETE FROM form_results WHERE form_id = ?").run(id);
 		db2
 			.prepare(
@@ -220,7 +230,7 @@ function applicationFormIn(scopeId: string, title: string, asDefault = false) {
 }
 
 describe("the application form of an event", () => {
-	it("asks the form picked for the event, else the scope's default", async () => {
+	it("asks the form picked for the event, else the organisation's default", async () => {
 		const creator = user();
 		const root = await scopesService.ensureRoot();
 		const scope = await scopesService.create(

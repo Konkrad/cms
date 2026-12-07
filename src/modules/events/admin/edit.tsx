@@ -144,15 +144,6 @@ export const AdminEventEdit = component$<Props>(
 
 		return (
 			<div>
-				<div class="flex items-center justify-between mb-6">
-					<h2 class="text-2xl font-bold text-gray-800">
-						{t("events.admin.edit.editEvent")}
-					</h2>
-					<Button href={`${groupContext.adminBase}/events`} variant="secondary">
-						{t("events.admin.edit.backToEvents")}
-					</Button>
-				</div>
-
 				<div class="bg-white rounded-lg shadow-sm p-6">
 					<form
 						preventdefault:submit

@@ -37,11 +37,11 @@ export const AdminEventWhoCame = component$<{ data: AdminWhoCameData }>(
 	({ data }) => {
 		const mark = useMarkCame();
 		return (
-			<div class="container mx-auto px-4 py-8 max-w-7xl space-y-6">
+			<div class="space-y-6">
 				<div>
-					<h1 class="text-3xl font-bold text-gray-900">
-						{t("events.admin.whoCame.title", { title: data.event.title })}
-					</h1>
+					<h2 class="text-lg font-semibold text-gray-900">
+						{t("events.admin.whoCame.title")}
+					</h2>
 					<p class="mt-2 text-gray-600">{t("events.admin.whoCame.intro")}</p>
 				</div>
 				<p class="text-sm text-gray-700" data-testid="who-came-count">

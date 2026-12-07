@@ -21,11 +21,11 @@ export const AdminEventStatistics = component$<Props>(({ data }) => {
 		? stats.ticketsIssued - stats.ticketsScanned
 		: null;
 	return (
-		<div class="container mx-auto px-4 py-8 max-w-7xl space-y-6">
+		<div class="space-y-6">
 			<div>
-				<h1 class="text-3xl font-bold text-gray-900">
-					{t("events.admin.statistics.title", { title: event.title })}
-				</h1>
+				<h2 class="text-lg font-semibold text-gray-900">
+					{t("events.admin.statistics.title")}
+				</h2>
 				<p class="mt-2 text-gray-600">{t("events.admin.statistics.intro")}</p>
 			</div>
 

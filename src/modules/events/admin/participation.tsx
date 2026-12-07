@@ -6,20 +6,13 @@ import type { AdminParticipationData } from "./participation-data";
 type Props = { data: AdminParticipationData };
 
 export const AdminEventParticipation = component$<Props>(({ data }) => {
-	const { event, participationData } = data;
+	const { participationData } = data;
 
 	return (
-		<div class="container mx-auto px-4 py-8 max-w-7xl">
-			<div class="mb-6">
-				<h1 class="text-3xl font-bold text-gray-900">
-					{t("events.admin.participation.participationSummary", {
-						title: event.title,
-					})}
-				</h1>
-				<p class="mt-2 text-gray-600">
-					{t("events.admin.participation.trackWhoPlansToAttend")}
-				</p>
-			</div>
+		<div>
+			<p class="mb-6 text-gray-600">
+				{t("events.admin.participation.trackWhoPlansToAttend")}
+			</p>
 
 			{/* Summary Cards */}
 			<div class="mb-8">

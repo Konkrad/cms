@@ -1,6 +1,7 @@
 import { component$ } from "@qwik.dev/core";
 import { routeLoader$ } from "@qwik.dev/router";
 import { getCurrentUserData, requireAuth } from "~/core/auth/server-auth";
+import { badgesService } from "~/core/badges/badges.service";
 import { formResultsService } from "~/core/forms/form-results.service";
 import { buildFormPath } from "~/core/forms/forms";
 import { ONBOARDING_PURPOSE } from "~/core/forms/purposes";
@@ -9,7 +10,6 @@ import { listNotificationSettings } from "~/core/notifications/preferences";
 import { scopeUrl } from "~/core/router/scope-path";
 import { scopesService } from "~/core/scopes/scopes.service";
 import { assertNoPrivateFields } from "~/core/shared/no-private-fields";
-import { userTagsService } from "~/core/tags/user-tags.service";
 import { formatAffiliationResultJson } from "~/core/users/affiliation";
 import { ownBirthPeriod } from "~/core/users/own-birth-period";
 import { UserProfile } from "~theme/routes/profile/UserProfile/UserProfile";
@@ -50,10 +50,10 @@ export const useProfile = routeLoader$(async (event) => {
 			)
 		: null;
 
-	const [submittedForms, tags, userGroups, notificationSettings] =
+	const [submittedForms, badges, userGroups, notificationSettings] =
 		await Promise.all([
 			formResultsService.getByUser(user.id),
-			userTagsService.getByUser(user.id),
+			badgesService.getByUser(user.id),
 			scopesService.listUserScopes(user.id),
 			listNotificationSettings(user.id),
 		]);
@@ -66,7 +66,7 @@ export const useProfile = routeLoader$(async (event) => {
 			country: user.country ?? null,
 			countryCode: user.countryCode ?? null,
 			profilePictureUrl,
-			tags: tags.map((t) => ({ id: t.id, label: t.label })),
+			badges: badges.map((b) => ({ id: b.id, label: b.label })),
 			communities: userGroups.map((g) => ({
 				name: g.name,
 				url: scopeUrl(g.path),

@@ -1,28 +1,27 @@
 import { component$ } from "@qwik.dev/core";
 import { Form, routeAction$, routeLoader$, z, zod$ } from "@qwik.dev/router";
+import { badgesService } from "~/core/badges/badges.service";
 import { t } from "~/core/i18n";
 import { requireSystemAdmin } from "~/core/scopes/access";
-import { userTagsService } from "~/core/tags/user-tags.service";
 
-export const useTagsData = routeLoader$(async (event) => {
+export const useBadgesData = routeLoader$(async (event) => {
 	await requireSystemAdmin(event);
-	const definitions = await userTagsService.getDefinitions();
+	const definitions = await badgesService.getDefinitions();
 	return { definitions };
 });
 
 export const useCreateDefinition = routeAction$(
 	async (data, event) => {
 		await requireSystemAdmin(event);
-		await userTagsService.createDefinition(data as any);
+		await badgesService.createDefinition(data as any);
 		return { success: true };
 	},
 	zod$({
 		slug: z
 			.string()
 			.min(1)
-			.regex(/^[a-z0-9-]+$/, t("admin.tags.slugFormat")),
+			.regex(/^[a-z0-9-]+$/, t("admin.badges.slugFormat")),
 		label: z.string().min(1),
-		category: z.enum(["board", "qualification", "participation", "custom"]),
 		description: z.string().optional(),
 	}),
 );
@@ -30,21 +29,14 @@ export const useCreateDefinition = routeAction$(
 export const useDeleteDefinition = routeAction$(
 	async (data, event) => {
 		await requireSystemAdmin(event);
-		await userTagsService.deleteDefinition(data.definitionId);
+		await badgesService.deleteDefinition(data.definitionId);
 		return { success: true };
 	},
 	zod$({ definitionId: z.string().uuid() }),
 );
 
-const CATEGORY_COLORS: Record<string, string> = {
-	board: "bg-purple-100 text-purple-800",
-	qualification: "bg-blue-100 text-blue-800",
-	participation: "bg-green-100 text-green-800",
-	custom: "bg-gray-100 text-gray-700",
-};
-
 export default component$(() => {
-	const data = useTagsData();
+	const data = useBadgesData();
 	const createAction = useCreateDefinition();
 	const deleteAction = useDeleteDefinition();
 
@@ -52,18 +44,16 @@ export default component$(() => {
 		<div>
 			<div class="flex items-center justify-between mb-6">
 				<h2 class="text-2xl font-bold text-gray-800">
-					{t("admin.tags.tagDefinitions")}
+					{t("admin.badges.title")}
 				</h2>
 			</div>
-			<p class="text-sm text-gray-500 mb-6">
-				{t("admin.tags.defineTheTagsThatCan")}
-			</p>
+			<p class="text-sm text-gray-500 mb-6">{t("admin.badges.intro")}</p>
 
 			{createAction.value?.failed && (
 				<div class="mb-4 p-3 bg-red-50 border border-red-200 rounded text-red-700 text-sm">
 					{String(
 						(createAction.value as any).fieldErrors ??
-							t("admin.tags.somethingWentWrong"),
+							t("admin.badges.somethingWentWrong"),
 					)}
 				</div>
 			)}
@@ -72,13 +62,13 @@ export default component$(() => {
 				{/* Existing definitions */}
 				<div class="bg-white rounded-lg shadow-sm overflow-x-auto">
 					<div class="px-5 py-3 bg-gray-50 border-b text-sm font-medium text-gray-700">
-						{t("admin.tags.definedTags", {
+						{t("admin.badges.defined", {
 							count: data.value.definitions.length,
 						})}
 					</div>
 					{data.value.definitions.length === 0 ? (
 						<div class="px-5 py-8 text-center text-gray-400 text-sm">
-							{t("admin.tags.noTagsDefinedYetAdd")}
+							{t("admin.badges.none")}
 						</div>
 					) : (
 						<ul class="divide-y divide-gray-100">
@@ -91,11 +81,6 @@ export default component$(() => {
 										<div class="flex items-center gap-2 flex-wrap">
 											<span class="text-sm font-medium text-gray-900">
 												{def.label}
-											</span>
-											<span
-												class={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium capitalize ${CATEGORY_COLORS[def.category] ?? "bg-gray-100 text-gray-700"}`}
-											>
-												{def.category}
 											</span>
 										</div>
 										<div class="text-xs text-gray-400 font-mono mt-0.5">
@@ -116,7 +101,9 @@ export default component$(() => {
 											onClick$={(e) => {
 												if (
 													!confirm(
-														t("admin.tags.confirmDelete", { label: def.label }),
+														t("admin.badges.confirmDelete", {
+															label: def.label,
+														}),
 													)
 												)
 													return;
@@ -125,7 +112,7 @@ export default component$(() => {
 													?.requestSubmit();
 											}}
 										>
-											{t("admin.tags.delete")}
+											{t("admin.badges.delete")}
 										</button>
 									</Form>
 								</li>
@@ -137,78 +124,56 @@ export default component$(() => {
 				{/* Add new definition */}
 				<div class="bg-white rounded-lg shadow-sm p-5">
 					<h3 class="text-base font-medium text-gray-900 mb-4">
-						{t("admin.tags.addNewTag")}
+						{t("admin.badges.addNew")}
 					</h3>
 					<Form action={createAction} class="space-y-4">
 						<div>
 							<label
-								for="tag-label"
+								for="badge-label"
 								class="block text-sm font-medium text-gray-700 mb-1"
 							>
-								{t("admin.tags.label")}
+								{t("admin.badges.label")}
 							</label>
 							<input
 								type="text"
-								id="tag-label"
+								id="badge-label"
 								name="label"
 								required
-								placeholder={t("admin.tags.eGBoardMember2026")}
+								placeholder={t("admin.badges.labelPlaceholder")}
 								class="w-full border rounded-md px-3 py-2 text-sm"
 							/>
 						</div>
 						<div>
 							<label
-								for="tag-slug"
+								for="badge-slug"
 								class="block text-sm font-medium text-gray-700 mb-1"
 							>
-								{t("admin.tags.slug")}
+								{t("admin.badges.slug")}
 								<span class="ml-1 text-gray-400 font-normal">
-									{t("admin.tags.lowercaseHyphensOnly")}
+									{t("admin.badges.lowercaseHyphensOnly")}
 								</span>
 							</label>
 							<input
 								type="text"
-								id="tag-slug"
+								id="badge-slug"
 								name="slug"
 								required
-								placeholder={t("admin.tags.eGBoardMember20262")}
+								placeholder={t("admin.badges.slugPlaceholder")}
 								class="w-full border rounded-md px-3 py-2 text-sm font-mono"
 							/>
 						</div>
 						<div>
 							<label
-								for="tag-category"
+								for="badge-description"
 								class="block text-sm font-medium text-gray-700 mb-1"
 							>
-								{t("admin.tags.category")}
-							</label>
-							<select
-								id="tag-category"
-								name="category"
-								class="w-full border rounded-md px-3 py-2 text-sm"
-							>
-								<option value="board">{t("admin.tags.board")}</option>
-								<option value="custom">{t("admin.tags.custom")}</option>
-								<option value="participation">
-									{t("admin.tags.participation")}
-								</option>
-								<option value="qualification">
-									{t("admin.tags.qualification")}
-								</option>
-							</select>
-						</div>
-						<div>
-							<label
-								for="tag-description"
-								class="block text-sm font-medium text-gray-700 mb-1"
-							>
-								{t("admin.tags.descriptionOptional")}
+								{t("admin.badges.descriptionOptional")}
 							</label>
 							<input
 								type="text"
-								id="tag-description"
+								id="badge-description"
 								name="description"
-								placeholder={t("admin.tags.shownOnMemberProfile")}
+								placeholder={t("admin.badges.shownOnMemberProfile")}
 								class="w-full border rounded-md px-3 py-2 text-sm"
 							/>
 						</div>
@@ -216,7 +181,7 @@ export default component$(() => {
 							type="submit"
 							class="w-full bg-blue-600 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-blue-700"
 						>
-							{t("admin.tags.addTag")}
+							{t("admin.badges.add")}
 						</button>
 					</Form>
 				</div>

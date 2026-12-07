@@ -1840,98 +1840,85 @@ for (const m of menuDefs) {
 }
 console.log(`  menu items seeded (${menuDefs.length})`);
 
-// ─── 17b. Tag definitions ─────────────────────────────────────────────────────
+// ─── 17b. Badge definitions ───────────────────────────────────────────────────
 
-const tagDefDefs: Array<{
+const badgeDefDefs: Array<{
 	slug: string;
 	label: string;
-	category: "board" | "qualification" | "participation" | "custom";
 	description: string;
 }> = [
 	// Board
 	{
 		slug: "board-member",
 		label: "Board Member",
-		category: "board",
 		description: "Serves on the organisation's board.",
 	},
 	{
 		slug: "board-president",
 		label: "President",
-		category: "board",
 		description: "President of the board.",
 	},
 	{
 		slug: "board-secretary",
 		label: "Secretary",
-		category: "board",
 		description: "Secretary of the board.",
 	},
 	{
 		slug: "board-treasurer",
 		label: "Treasurer",
-		category: "board",
 		description: "Treasurer of the board.",
 	},
 	// Participation
 	{
 		slug: "event-speaker",
 		label: "Event Speaker",
-		category: "participation",
 		description: "Has spoken at one of our events.",
 	},
 	{
 		slug: "event-volunteer",
 		label: "Event Volunteer",
-		category: "participation",
 		description: "Has volunteered at one of our events.",
 	},
 	{
 		slug: "program-graduate",
 		label: "Program Graduate",
-		category: "participation",
 		description: "Completed one of our programs.",
 	},
 	// Custom
 	{
 		slug: "mentor",
 		label: "Mentor",
-		category: "custom",
 		description: "Active mentor in the community.",
 	},
 	{
 		slug: "ambassador",
 		label: "Ambassador",
-		category: "custom",
 		description: "Community ambassador in their city or region.",
 	},
 	{
 		slug: "chapter-lead",
 		label: "Chapter Lead",
-		category: "custom",
 		description: "Leads a local chapter.",
 	},
 	{
 		slug: "founding-member",
 		label: "Founding Member",
-		category: "custom",
 		description: "Was part of the community from the very beginning.",
 	},
 ];
 
-for (const def of tagDefDefs) {
+for (const def of badgeDefDefs) {
 	const exists = db
 		.select()
-		.from(schema.tagDefinitions)
+		.from(schema.badgeDefinitions)
 		.all()
 		.find((d) => d.slug === def.slug);
 	if (!exists) {
-		db.insert(schema.tagDefinitions)
+		db.insert(schema.badgeDefinitions)
 			.values({
 				id: uuid(),
 				slug: def.slug,
 				label: def.label,
-				category: def.category,
 				description: def.description,
 				createdAt: now(),
 				updatedAt: now(),
@@ -1939,7 +1926,7 @@ for (const def of tagDefDefs) {
 			.run();
 	}
 }
-console.log(`  tag definitions seeded (${tagDefDefs.length})`);
+console.log(`  badge definitions seeded (${badgeDefDefs.length})`);
 
 // ─── Modules ─────────────────────────────────────────────────────────────────
 // Each ACTIVE module's `seed` adds its demo data (spec 6): events, deals, jobs, qualifications.
@@ -1988,7 +1975,7 @@ const counts = {
 	menuItems: db.select().from(schema.menuItems).all().length,
 	forms: db.select().from(schema.forms).all().length,
 	userMemberships: db.select().from(schema.userMemberships).all().length,
-	userTags: db.select().from(schema.userTags).all().length,
+	userBadges: db.select().from(schema.userBadges).all().length,
 };
 
 console.log("\n✅ Seed complete:");

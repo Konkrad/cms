@@ -64,7 +64,7 @@ export function createTestUser(overrides: Record<string, unknown> = {}): {
 				.prepare("DELETE FROM user_qualifications WHERE user_id = ?")
 				.run(userId);
 			db2.prepare("DELETE FROM user_memberships WHERE user_id = ?").run(userId);
-			db2.prepare("DELETE FROM user_tags WHERE user_id = ?").run(userId);
+			db2.prepare("DELETE FROM user_badges WHERE user_id = ?").run(userId);
 			db2
 				.prepare("DELETE FROM participation_status WHERE user_id = ?")
 				.run(userId);
@@ -206,36 +206,6 @@ export function createTestMembership(
 			db2
 				.prepare("DELETE FROM user_memberships WHERE id = ?")
 				.run(membershipId);
-			db2.close();
-		},
-	};
-}
-
-export function createTestTag(
-	userId: string,
-	slug: string,
-	overrides: Record<string, unknown> = {},
-): { tagId: string; cleanup: () => void } {
-	const db = openDb();
-	const tagId = crypto.randomUUID();
-	db.prepare(
-		`INSERT INTO user_tags (id, user_id, slug, label, category, source_type, granted_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
-	).run(
-		tagId,
-		userId,
-		slug,
-		(overrides.label as string) ?? "Test Tag",
-		(overrides.category as string) ?? "custom",
-		(overrides.sourceType as string) ?? "manual",
-		new Date().toISOString(),
-	);
-	db.close();
-	return {
-		tagId,
-		cleanup() {
-			const db2 = openDb();
-			db2.prepare("DELETE FROM user_tags WHERE id = ?").run(tagId);
 			db2.close();
 		},
 	};
@@ -468,4 +438,58 @@ export async function waitForEmail(
 export async function clearMailpit(): Promise<void> {
 	const apiUrl = process.env.MAILPIT_API_URL ?? "http://localhost:8025";
 	await fetch(`${apiUrl}/api/v1/messages`, { method: "DELETE" });
+}
+
+/**
+ * Makes a new form with these questions the organisation's form of `purpose` for a test, or
+ * leaves the workflow without one (`null`: its step is skipped). The forms it replaces are set
+ * aside and come back with `restore`.
+ */
+export function setWorkflowForm(
+	purpose: string,
+	schema: Record<string, unknown> | null,
+): { formId: string | null; restore: () => void } {
+	const rootId = ensureRootScope();
+	const db = openDb();
+	const aside = `${purpose}.aside-${crypto.randomUUID().slice(0, 8)}`;
+	const hidden = db
+		.prepare("SELECT id FROM forms WHERE purpose = ?")
+		.all(purpose) as Array<{ id: string }>;
+	db.prepare("UPDATE forms SET purpose = ? WHERE purpose = ?").run(
+		aside,
+		purpose,
+	);
+	let formId: string | null = null;
+	if (schema) {
+		formId = crypto.randomUUID();
+		const now = new Date().toISOString();
+		db.prepare(
+			"INSERT INTO forms (id, scope_id, title, slug, schema, purpose, visibility, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 'private', ?, ?)",
+		).run(
+			formId,
+			rootId,
+			`Workflow ${purpose}`,
+			`workflow-${formId.slice(0, 8)}`,
+			JSON.stringify(schema),
+			purpose,
+			now,
+			now,
+		);
+	}
+	db.close();
+	return {
+		formId,
+		restore() {
+			const db2 = openDb();
+			if (formId) {
+				db2.prepare("DELETE FROM form_results WHERE form_id = ?").run(formId);
+				db2.prepare("DELETE FROM forms WHERE id = ?").run(formId);
+			}
+			for (const { id } of hidden)
+				db2
+					.prepare("UPDATE forms SET purpose = ? WHERE id = ?")
+					.run(purpose, id);
+			db2.close();
+		},
+	};
 }

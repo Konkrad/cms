@@ -1,35 +1,65 @@
 ---
-status: shipped
+status: partial
 code:
   - src/core/admin/sections.ts
-  - src/core/admin/dashboard.service.ts
+  - src/core/admin/nav.ts
+  - src/core/admin/AdminNav/AdminNav.tsx
+  - src/core/admin/Breadcrumbs/Breadcrumbs.tsx
+  - src/core/admin/Frame/Frame.tsx
   - src/core/registry/module-admin.ts
   - src/routes/admin/[scope]/layout.tsx
+  - src/routes/admin/[scope]/index.tsx
+  - src/core/reviews/reviews.ts
 tags: [foundation, admin]
 ---
 # Admin area
 
-Every scope has its own admin area at `/admin/<scope>` (e.g. `/admin/germany.berlin`). What a person sees there depends on their role on that scope or above ([[scopes-and-roles]]).
+The organisation and every chapter have their own admin area. What a person sees there depends on their role on that chapter or above ([[scopes-and-roles]]). Most sites have no chapters; then the admin is one place, and the chapter parts (switcher, chapter names in the trail) do not appear.
 
 ```mermaid
 flowchart TD
-    who{"Role on this scope<br/>or above?"}
+    who{"Role here<br/>or above?"}
     who -- "none" --> no["No access, except an organiser<br/>of an event: that event's pages"]
     who -- "coordinator" --> rev["Reviews only"]
-    who -- "representative" --> man["Scope sections"]
+    who -- "representative" --> man["The chapter's sections"]
     who -- "admin / moderator" --> man
-    man --> s1["Notes, articles, pages, forms,<br/>members, scope settings, statistics,<br/>events, jobs, deals, … (active modules)"]
-    who -- "admin / moderator<br/>of the root" --> sys["+ system sections:<br/>users, badges, notifications, payments"]
+    man --> s1["Overview, Reviews, events, notes, articles,<br/>members, More and Setup menus"]
+    who -- "admin / moderator<br/>of the organisation" --> sys["+ badges, organisation settings<br/>and the System menu"]
 ```
 
+## The top bar
+One row across the top, the same order for everyone; a person sees fewer entries, never different ones.
+
+| Place | Entries |
+|---|---|
+| Start | Overview, Reviews (with the number of submissions waiting for this person) |
+| Daily work | Events, notes, articles, members |
+| More ▾ | Pages, elections, deals, jobs, forms |
+| Setup ▾ | Badges and the organisation's settings (organisation), qualifications, the chapter's settings (chapter) |
+| System ▾ | Payments, system health (organisation only) |
+
+While a page from a menu is open, the menu names it ("Setup › Badges"). On a site with chapters, the bar starts with the chapter's name, a menu to the other chapters the person manages. "View site" opens the chapter's public page.
+
+Above every page one line shows where it is: Overview › Setup › Badges, or with chapters Organisation › Berlin › Events. On an event's own pages, Events is the way back.
+
+## Every page
+Every page starts the same way: a title, one line saying what the page is for (on an item: its date and status), and its buttons on the right. Under it, where needed, one row of tabs and then one row of filters (search and drop-downs). An item has at most five tabs, Summary first and Settings (with deleting) last; a tab holding several lists switches between them with a Show drop-down. Only full-screen editors such as the page builder look different. Events are the first area on this frame ([[events]]); the other pages follow area by area, and a check fails when a new page leaves it out.
+
+## Overview
+The first page of every admin: what is waiting for the person (submissions to review; on the organisation also notifications that could not be delivered and failing background jobs, linking to system health), the headline figures (members, new members in the last 30 days, notes and articles of the last 12 months, events, new members per month) and shortcuts to create a note, article or page. The full counts are on the statistics page ([[statistics]]), opened from the overview.
+
 ## Rules
-- A scope switcher moves between the scopes a person manages; managing a region includes its chapters.
-- Everything shown is limited to the scope and the scopes below it. An item from another branch of the tree answers "not found", even by direct address.
-- The **system sections** exist only on the root, for platform admins: users (with email addresses and membership tiers), badges, failed notifications and background jobs, payments.
-- Every scope has a Statistics page ([[statistics]]): counts only, small groups hidden.
-- Modules add their sections; a module decides on which levels it appears (root only, all scopes, or certain kinds).
-- A module can let people run **one item** without a role on the scope (an event's organisers, [[event-organisers]]): they reach that item's pages only, with no other section.
+- Everything shown is limited to the chapter and the chapters below it. An item from another branch answers "not found", even by direct address.
+- Badges ([[badges]]), system health, payments and the users list (with email addresses and membership tiers, shown as Members) exist on the organisation only, for its admins.
+- Modules add their sections and say where they go in the bar; a module decides whether its section exists on the organisation only or everywhere.
+- A module can let people run **one item** without a role (an event's organisers, [[event-organisers]]): they reach that item's pages only, with no other section.
 - The admin area always uses the built-in design; the theme does not apply.
 
 ## Decisions
-- One admin area per scope instead of one global back office, so chapters manage themselves without seeing other chapters' data.
+- One admin area per chapter instead of one back office, so chapters manage themselves without seeing other chapters' data.
+- 2026-12: the menu, a row of 15 tabs that grew with every module, became a top bar ordered by how often things are used: daily work as links, the rest in More, Setup and System menus. A grouped sidebar was tried first and rejected. The dashboard became the Overview, which leads with what is waiting.
+- 2026-12: one word for every level below the organisation: **chapter**. A site needs no chapters; the chapter parts appear once the first one exists.
+- 2026-12: statistics move to where they are counted (members, events, one event) and to the Overview; the separate statistics page has no menu entry.
+- 2026-12: the page builder keeps its full-screen editor (blocks, preview in the site's design, settings); using the same editor for events, articles and forms was tried in a prototype and rejected.
+- 2026-12: one page frame for every page (title, intro, buttons; tabs; filters). An event's 12 tabs became five (Summary, Setup, People, Sales, Settings); its separate details page went into Summary, its statistics into Summary, and deleting moved from the events list to the event's Settings, so a list row only opens the event.
+- **Open:** the pages outside events still have their own headers and back links; they move to the frame area by area. Notes and articles become one posts list; organisers get "My events".

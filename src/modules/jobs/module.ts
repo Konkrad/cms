@@ -12,7 +12,13 @@ export const jobsModule = defineModule({
 	// Jobs are owned by a scope; each scope's admin manages its own and its subtree's.
 	admin: {
 		sections: [
-			{ path: "jobs", label: t("jobs.module.jobs"), order: 110, scopes: "all" },
+			{
+				path: "jobs",
+				label: t("jobs.module.jobs"),
+				group: "more",
+				order: 40,
+				scopes: "all",
+			},
 		],
 	},
 	menuLinks: [{ key: "jobs", label: t("jobs.module.jobs"), url: "/jobs" }],

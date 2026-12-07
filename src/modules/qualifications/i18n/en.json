@@ -39,6 +39,7 @@
 	"qualifications.admin.qualifications.user": "User",
 	"qualifications.admin.qualifications.verificationQrCode": "Verification QR code",
 	"qualifications.module.qualifications": "Qualifications",
+	"qualifications.review.kind": "Qualification claim",
 	"qualifications.service.invalidOrUnknownToken": "Invalid or unknown token.",
 	"qualifications.service.thisQrCodeHasBeen": "This QR code has been deactivated.",
 	"qualifications.service.thisQrCodeHasExpired": "This QR code has expired.",

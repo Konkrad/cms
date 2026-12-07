@@ -9,7 +9,7 @@ tags: [events, reviews, forms]
 ---
 # Event proposals
 
-There is **one way to create an event**: in the admin area of a scope. Every new event starts as a **draft**, visible only in the admin area. The organiser (whoever created it, see [[scopes-and-roles]]) submits it on the event's Review tab. Whether that publishes it straight away or turns it into a *proposal* waiting for approval depends only on who submits it and on its visibility ([[review-flow]]).
+There is **one way to create an event**: in the admin area of a scope. Every new event starts as a **draft**, visible only in the admin area. The organiser (whoever created it, see [[scopes-and-roles]]) submits it on the event's Summary tab. Whether that publishes it straight away or turns it into a *proposal* waiting for approval depends only on who submits it and on its visibility ([[review-flow]]).
 
 ```mermaid
 stateDiagram-v2
@@ -23,9 +23,9 @@ stateDiagram-v2
 
 ## Rules
 - Only a draft can be submitted.
-- If the scope has a **proposal form**, the organiser fills it in when submitting; the reviewer sees the answers.
+- If the organisation's **proposal form** has questions, the organiser fills it in when submitting; the reviewer sees the answers.
 - On approval, the event is published and, unless the organiser unticked "Post announcement", a short note announcing it is posted in the organiser's name.
-- **Debrief:** after the event, the organiser is asked to fill in the scope's debrief form, if there is one: once by email, and once more a week later ([[notifications]]). After that it shows as overdue in the admin list. Nothing is blocked if it stays empty. Events that ended more than 30 days before this started are not asked.
+- **Debrief:** after the event, the organiser is asked to fill in the organisation's debrief form, if it has questions: once by email, and once more a week later ([[notifications]]). After that it shows as overdue in the admin list. Nothing is blocked if it stays empty. Events that ended more than 30 days before this started are not asked.
 
 ```mermaid
 timeline

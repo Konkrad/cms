@@ -1,12 +1,12 @@
 import crypto from "crypto";
 import { and, eq, inArray, lte } from "drizzle-orm";
 import {
+	badgesService,
 	db,
 	membershipsService,
 	type PublicUser,
 	publicUserColumns,
 	t,
-	userTagsService,
 } from "~/core";
 import {
 	insertQualificationTokenSchema,
@@ -251,11 +251,10 @@ export const qualificationsService = {
 			qual.type.grantsMembershipTier,
 		);
 
-		await userTagsService.grant(
+		await badgesService.grant(
 			qual.userId,
 			qual.type.slug,
 			qual.type.label,
-			"qualification",
 			"qualification",
 			id,
 		);

@@ -1,6 +1,7 @@
 import type { Component } from "@qwik.dev/core";
 import type { ZodObject } from "zod";
 import type { SlotComponents, SlotName, SlotProps } from "~/contracts/slots";
+import type { AdminNavGroup } from "~/core/admin/nav";
 import type { ModuleSeed } from "~/core/db/seed";
 import type { FormPurpose } from "~/core/forms/purposes";
 import type { NotificationDefinition } from "~/core/notifications/define";
@@ -15,6 +16,12 @@ export interface AdminSection {
 	/** Path relative to the admin base path, e.g. "jobs" -> /admin/root/jobs. */
 	path: string;
 	label: string;
+	/**
+	 * Where the section sits in the admin top bar: `daily` (a link in the bar), or the `more`,
+	 * `setup` or `system` drop-down (`.claude/skills/admin-ui/SKILL.md`).
+	 */
+	group: AdminNavGroup;
+	/** Sort key within the group (default: last); core uses tens (notes 20, members 40). */
 	order?: number;
 	/**
 	 * Which scopes' admin has the section (spec 4.8): the root only ("root", default), every
@@ -208,7 +215,7 @@ export interface ModuleDefinition {
 	refs?: Record<string, RefTypeDefinition>;
 	/**
 	 * Form purposes this module uses (spec 4.10), e.g. `{ purpose: "events.proposal", label }`.
-	 * Admins pick the active form per purpose and scope; read it with `forms.active(ctx, purpose)`.
+	 * One form per purpose for the organisation (empty = the step is skipped); read it with `forms.active(purpose)`.
 	 */
 	forms?: FormPurpose[];
 	/**

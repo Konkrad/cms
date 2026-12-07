@@ -244,7 +244,7 @@ export const AdminEventProducts = component$<Props>(({ data }) => {
 
 			<div>
 				<div class="flex justify-between items-center mb-4">
-					<h2 class="text-2xl font-bold">
+					<h2 class="text-lg font-semibold text-gray-900">
 						{t("events.admin.products.inventoryGroupsProducts")}
 					</h2>
 					<Button

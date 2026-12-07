@@ -14,7 +14,8 @@ export const dealsModule = defineModule({
 			{
 				path: "deals",
 				label: t("deals.module.deals"),
-				order: 100,
+				group: "more",
+				order: 30,
 				scopes: "all",
 			},
 		],

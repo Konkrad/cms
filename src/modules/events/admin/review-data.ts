@@ -21,9 +21,7 @@ export async function loadAdminEventReview(event: RequestEventLoader) {
 	const ended = new Date(target.endDate).getTime() < Date.now();
 	const [review, proposal, results, debriefDone] = await Promise.all([
 		reviews.statusOf(ref),
-		target.status === "draft"
-			? forms.active({ scopeId: target.scopeId }, "events.proposal")
-			: null,
+		target.status === "draft" ? forms.active("events.proposal") : null,
 		// The stored answers are for the scope's managers; organisers without a role on the
 		// scope submit the proposal and debrief here but do not read them back.
 		itemManagerOnly ? [] : forms.resultsFor({ userId: user.id }, ref),
@@ -33,7 +31,7 @@ export async function loadAdminEventReview(event: RequestEventLoader) {
 	// schedule, but nothing stops an organiser from doing it earlier).
 	const debrief =
 		target.status === "published" && ended && !debriefDone
-			? await forms.active({ scopeId: target.scopeId }, DEBRIEF_PURPOSE)
+			? await forms.active(DEBRIEF_PURPOSE)
 			: null;
 	return {
 		event: {

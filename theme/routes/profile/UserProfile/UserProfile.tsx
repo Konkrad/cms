@@ -19,7 +19,7 @@ import { ProfileDetailsEdit } from "~theme/shared/ProfileDetailsEdit/ProfileDeta
 import { ProfileLocationEdit } from "~theme/shared/ProfileLocationEdit/ProfileLocationEdit";
 import { ProfileNameEdit } from "~theme/shared/ProfileNameEdit/ProfileNameEdit";
 
-interface Tag {
+interface Badge {
 	id: string;
 	label: string;
 }
@@ -45,7 +45,7 @@ export interface UserProfileProps {
 	country?: string | null;
 	countryCode?: string | null;
 	profilePictureUrl?: string | null;
-	tags: Tag[];
+	badges: Badge[];
 	communities: Community[];
 	// Owner-only
 	isOwner: boolean;
@@ -84,7 +84,7 @@ export const UserProfile = component$<UserProfileProps>((props) => {
 		country,
 		countryCode,
 		profilePictureUrl,
-		tags,
+		badges,
 		communities,
 		isOwner,
 		email,
@@ -172,14 +172,14 @@ export const UserProfile = component$<UserProfileProps>((props) => {
 							</p>
 						)
 					)}
-					{tags.length > 0 && (
+					{badges.length > 0 && (
 						<div class="flex flex-wrap gap-1.5 mt-2">
-							{tags.map((tag) => (
+							{badges.map((badge) => (
 								<span
-									key={tag.id}
+									key={badge.id}
 									class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium bg-info-bg text-info border border-info-border"
 								>
-									{tag.label}
+									{badge.label}
 								</span>
 							))}
 						</div>

@@ -1,4 +1,4 @@
-import { type ReviewHandlers, reviews } from "~/core";
+import { type ReviewHandlers, reviews, t } from "~/core";
 import { notifyJobApproved } from "./notifications";
 import { jobsService } from "./service";
 
@@ -9,6 +9,7 @@ import { jobsService } from "./service";
  * a decision and retries them until they succeed, so both are safe to call again. Server-only.
  */
 export const jobReview: ReviewHandlers = {
+	label: t("jobs.review.kind"),
 	required: "unless-manager",
 	deciders: "scope-managers",
 	// The poster hears about an approval through the optional "job approved" email.

@@ -26,7 +26,7 @@ flowchart LR
 |---|---|---|
 | Using the site at all | Profile basics (name, birth period, gender, picture) | core |
 | Using the site at all | Location (city, country) | core |
-| Using the site at all | Onboarding survey, **only while one is set up** ([[forms]]) | core |
+| Using the site at all | Onboarding survey, **only while the onboarding form has questions** ([[forms]]) | core |
 | Buying a ticket / registering | Food preference, photo consent | [[ticket-checkout]] |
 
 ## Rules

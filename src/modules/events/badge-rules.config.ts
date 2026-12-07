@@ -1,25 +1,23 @@
-export type TagRuleConditionType =
+export type BadgeRuleConditionType =
 	| "participation_total"
 	| "participation_locationType"
 	| "participation_group"
 	| "participation_visibility";
 
-export type TagRule = {
+export type BadgeRule = {
 	slug: string;
 	label: string;
-	category: "participation";
-	conditionType: TagRuleConditionType;
+	conditionType: BadgeRuleConditionType;
 	conditionCount: number;
 	conditionFilter?: string;
 };
 
-export const TAG_RULES: TagRule[] = [
+export const BADGE_RULES: BadgeRule[] = [
 	{
 		slug: "active-member",
 		label: "Active Member",
 		conditionType: "participation_total",
 		conditionCount: 5,
-		category: "participation",
 	},
 	{
 		slug: "local-veteran",
@@ -27,6 +25,5 @@ export const TAG_RULES: TagRule[] = [
 		conditionType: "participation_locationType",
 		conditionCount: 10,
 		conditionFilter: "in-person",
-		category: "participation",
 	},
 ];

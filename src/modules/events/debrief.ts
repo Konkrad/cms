@@ -31,8 +31,7 @@ export async function runDebriefRequests({ now }: { now: Date }): Promise<{
 	for (const event of candidates) {
 		if (await forms.hasResult(refOf(event.id), DEBRIEF_PURPOSE)) continue;
 		// No debrief form for this scope: nothing to ask for.
-		if (!(await forms.active({ scopeId: event.scopeId }, DEBRIEF_PURPOSE)))
-			continue;
+		if (!(await forms.active(DEBRIEF_PURPOSE))) continue;
 		const reminder = !!event.debriefRequestedAt;
 		const claimed = reminder
 			? await eventsService.claimDebriefReminder(event.id, now)

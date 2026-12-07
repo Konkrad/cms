@@ -1,5 +1,7 @@
 import { component$ } from "@qwik.dev/core";
 import { Form, routeAction$, routeLoader$, z, zod$ } from "@qwik.dev/router";
+import { AdminTable } from "~/components/ui/AdminTable";
+import { FilterRow, PageHeader, ViewSelect } from "~/core/admin/Frame/Frame";
 import { formatDate, t } from "~/core/i18n";
 import {
 	decideReview,
@@ -13,18 +15,41 @@ import {
 	requireScopeRole,
 	requireWithinScope,
 } from "~/core/scopes/access";
+import { scopesService } from "~/core/scopes/scopes.service";
 import { assertNoPrivateFields } from "~/core/shared/no-private-fields";
 
 /**
  * The review queue of a scope (spec 4.9): items in review in the scope's subtree that the
  * viewer may decide by the item type's rule (content: coordinators and admins above the item's
  * scope; jobs, election applications, qualification claims: managers of the item's scope or
- * above; root admins always; never the submitter), and the viewer's own submissions with the
- * reviewer's comment.
+ * above; root admins always; never the submitter). Filters (kind, chapter) are kept in the
+ * address.
  */
 export const useReviewQueue = routeLoader$(async (event) => {
 	const { user, scope } = await requireScopeRole(event, REVIEW_ACCESS);
-	return assertNoPrivateFields(await reviewQueue(user, scope));
+	const { pending } = await reviewQueue(user, scope);
+	const below = await scopesService.getDescendants(scope.id);
+	const names = new Map([scope, ...below].map((s) => [s.id, s.name] as const));
+	const params = event.url.searchParams;
+	const kind = params.get("kind") ?? "";
+	const chapter = params.get("chapter") ?? "";
+	const items = pending
+		.filter((i) => !kind || i.kind === kind)
+		.filter((i) => !chapter || i.scopeId === chapter)
+		.map((i) => ({ ...i, chapterName: names.get(i.scopeId) ?? "" }));
+	return assertNoPrivateFields({
+		kind,
+		chapter,
+		items,
+		// The filters offer what occurs in the list.
+		kinds: [...new Set(pending.map((i) => i.kind))].sort(),
+		chapters: below.length
+			? [...new Set(pending.map((i) => i.scopeId))]
+					.map((id) => ({ id, name: names.get(id) ?? "" }))
+					.sort((a, b) => a.name.localeCompare(b.name))
+			: null,
+		path: event.url.pathname,
+	});
 });
 
 /** Approves, or rejects with a comment, one submission of this scope's subtree. */
@@ -51,155 +76,234 @@ export const useDecideReview = routeAction$(
 	zod$({
 		reviewId: z.string().min(1),
 		decision: z.enum(["approve", "reject"]),
-		comment: z.string().max(2000).optional(),
+		comment: z.string().trim().max(2000).optional(),
 	}),
 );
 
-const STATUS_LABELS: Record<string, string> = {
-	draft: t("admin.reviews.status.draft"),
-	in_review: t("admin.reviews.status.inReview"),
-	approved: t("admin.reviews.status.approved"),
-	rejected: t("admin.reviews.status.rejected"),
-};
+const th =
+	"px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500";
+const td = "px-4 py-3 align-top text-sm";
 
+type Queue = ReturnType<typeof useReviewQueue>["value"];
+
+/** An address of this page with one filter changed (the others kept). */
+function hrefWith(
+	q: Queue,
+	change: Partial<Record<"kind" | "chapter", string>>,
+) {
+	const next = { kind: q.kind, chapter: q.chapter, ...change };
+	const params = new URLSearchParams();
+	if (next.kind) params.set("kind", next.kind);
+	if (next.chapter) params.set("chapter", next.chapter);
+	const query = params.toString();
+	return query ? `${q.path}?${query}` : q.path;
+}
+
+/** Title; the answers sent with it open underneath. */
+const ItemTitle = component$<{ item: Queue["items"][number] }>(({ item }) =>
+	item.answers.length > 0 ? (
+		<details>
+			<summary class="cursor-pointer font-medium text-blue-700 hover:underline">
+				{item.title}
+			</summary>
+			<dl class="mt-2 grid gap-2">
+				{item.answers.map((a) => (
+					<div key={a.question}>
+						<dt class="font-medium text-gray-700">{a.question}</dt>
+						<dd class="whitespace-pre-wrap text-gray-600">{a.answer}</dd>
+					</div>
+				))}
+			</dl>
+			{item.url && (
+				<a
+					href={item.url}
+					target="_blank"
+					class="mt-2 inline-block text-blue-700 hover:underline"
+				>
+					{t("admin.reviews.viewOnSite")}
+				</a>
+			)}
+		</details>
+	) : item.url ? (
+		<a
+			href={item.url}
+			target="_blank"
+			class="font-medium text-blue-700 hover:underline"
+		>
+			{item.title}
+		</a>
+	) : (
+		<span class="font-medium">{item.title}</span>
+	),
+);
+
+/**
+ * The one place where submissions are decided: a filter row (kind, chapter) and one table; the
+ * title opens the answers, the name the submitter's profile; Approve decides at once, Reject asks
+ * why first (the submitter reads it).
+ */
 export default component$(() => {
 	const queue = useReviewQueue();
 	const decide = useDecideReview();
-	const { pending, mine } = queue.value;
+	const q = queue.value;
+	const showChapter = q.chapters !== null;
 
 	return (
 		<div>
-			<h2 class="text-2xl font-bold text-gray-800 mb-2">
-				{t("admin.reviews.reviews")}
-			</h2>
-			<p class="text-sm text-gray-500 mb-6">
-				{t("admin.reviews.publicContentFromTheGroups")}
-			</p>
+			<PageHeader
+				title={t("admin.reviews.reviews")}
+				intro={t("admin.reviews.intro")}
+			/>
+			<FilterRow>
+				{q.kinds.length > 1 && (
+					<ViewSelect
+						label={t("admin.reviews.kind")}
+						testId="review-kind"
+						current={hrefWith(q, {})}
+						options={[
+							{
+								href: hrefWith(q, { kind: "" }),
+								label: t("admin.reviews.allKinds"),
+							},
+							...q.kinds.map((k) => ({
+								href: hrefWith(q, { kind: k }),
+								label: k,
+							})),
+						]}
+					/>
+				)}
+				{q.chapters && q.chapters.length > 1 && (
+					<ViewSelect
+						label={t("admin.reviews.chapter")}
+						testId="review-chapter"
+						current={hrefWith(q, {})}
+						options={[
+							{
+								href: hrefWith(q, { chapter: "" }),
+								label: t("admin.reviews.allChapters"),
+							},
+							...q.chapters.map((c) => ({
+								href: hrefWith(q, { chapter: c.id }),
+								label: c.name,
+							})),
+						]}
+					/>
+				)}
+			</FilterRow>
 			{decide.value?.failed && (
 				<p class="mb-4 text-sm text-red-700" role="alert">
 					{decide.value.message}
 				</p>
 			)}
 
-			<section class="mb-10" data-testid="review-queue">
-				<h3 class="text-lg font-semibold mb-3">
-					{t("admin.reviews.waitingForYourDecision")}
-				</h3>
-				{pending.length === 0 ? (
-					<div class="bg-white rounded-lg shadow-sm px-5 py-8 text-center text-gray-400 text-sm">
-						{t("admin.reviews.nothingToReview")}
-					</div>
-				) : (
-					<ul class="space-y-4">
-						{pending.map((item) => (
-							<li
+			{q.items.length === 0 ? (
+				<div
+					class="rounded-lg bg-white px-5 py-8 text-center text-sm text-gray-400 shadow-sm"
+					data-testid="review-queue"
+				>
+					{t("admin.reviews.nothingToReview")}
+				</div>
+			) : (
+				<AdminTable>
+					<thead class="bg-gray-50">
+						<tr>
+							<th class={th}>{t("admin.reviews.kind")}</th>
+							<th class={th}>{t("admin.reviews.title")}</th>
+							<th class={th}>{t("admin.reviews.from")}</th>
+							{showChapter && <th class={th}>{t("admin.reviews.chapter")}</th>}
+							<th class={th}>{t("admin.reviews.sent")}</th>
+							<th class={th}>
+								<span class="sr-only">{t("admin.reviews.decision")}</span>
+							</th>
+						</tr>
+					</thead>
+					<tbody
+						class="divide-y divide-gray-200 bg-white"
+						data-testid="review-queue"
+					>
+						{q.items.map((item) => (
+							<tr
 								key={item.reviewId}
-								class="bg-white rounded-lg shadow-sm p-5"
 								data-review-id={item.reviewId}
 								data-ref={item.ref}
 							>
-								<div class="flex flex-wrap justify-between gap-2 mb-2">
-									<div>
-										<p class="font-semibold">
-											{item.url ? (
-												<a
-													href={item.url}
-													class="text-blue-700 hover:underline"
-													target="_blank"
+								<td class={`${td} text-gray-600`}>{item.kind}</td>
+								<td class={td}>
+									<ItemTitle item={item} />
+								</td>
+								<td class={td}>
+									<a
+										href={item.submitterUrl}
+										target="_blank"
+										class="text-blue-700 hover:underline"
+										data-testid="review-submitter"
+									>
+										{item.submitterName}
+									</a>
+								</td>
+								{showChapter && <td class={td}>{item.chapterName}</td>}
+								<td class={`${td} whitespace-nowrap text-gray-500`}>
+									{formatDate(item.submittedAt, "dateTime")}
+								</td>
+								<td class={`${td} text-right`}>
+									<div class="flex flex-wrap items-start justify-end gap-2">
+										<details class="group">
+											<summary
+												class="cursor-pointer list-none rounded-lg border border-gray-300 bg-white px-3 py-1.5 font-medium text-gray-700 hover:bg-gray-50 group-open:hidden"
+												data-testid="reject-open"
+											>
+												{t("admin.reviews.reject")}
+											</summary>
+											<Form
+												action={decide}
+												class="flex w-72 flex-col gap-2 text-left"
+											>
+												<input
+													type="hidden"
+													name="reviewId"
+													value={item.reviewId}
+												/>
+												<label class="text-sm text-gray-700">
+													{t("admin.reviews.whyReject")}
+													<textarea
+														name="comment"
+														rows={3}
+														required
+														class="mt-1 w-full rounded-sm border border-gray-300 px-2 py-1"
+													/>
+												</label>
+												<button
+													type="submit"
+													name="decision"
+													value="reject"
+													class="self-end rounded-lg bg-red-700 px-3 py-1.5 font-medium text-white"
 												>
-													{item.title}
-												</a>
-											) : (
-												item.title
-											)}
-										</p>
-										<p class="text-xs text-gray-500">
-											{item.submitterName} ·{" "}
-											{formatDate(item.submittedAt, "dateTime")}
-										</p>
+													{t("admin.reviews.sendRejection")}
+												</button>
+											</Form>
+										</details>
+										<Form action={decide}>
+											<input
+												type="hidden"
+												name="reviewId"
+												value={item.reviewId}
+											/>
+											<button
+												type="submit"
+												name="decision"
+												value="approve"
+												class="rounded-lg bg-blue-600 px-3 py-1.5 font-medium text-white hover:bg-blue-700"
+											>
+												{t("admin.reviews.approve")}
+											</button>
+										</Form>
 									</div>
-								</div>
-								{item.answers.length > 0 && (
-									<dl class="text-sm mb-4 grid gap-2">
-										{item.answers.map((a) => (
-											<div key={a.question}>
-												<dt class="font-medium text-gray-700">{a.question}</dt>
-												<dd class="text-gray-600 whitespace-pre-wrap">
-													{a.answer}
-												</dd>
-											</div>
-										))}
-									</dl>
-								)}
-								<Form action={decide} class="flex flex-col gap-2">
-									<input type="hidden" name="reviewId" value={item.reviewId} />
-									<label class="text-sm text-gray-700">
-										{t("admin.reviews.commentRequiredToReject")}
-										<textarea
-											name="comment"
-											rows={2}
-											class="mt-1 w-full border border-gray-300 rounded-sm px-2 py-1"
-										/>
-									</label>
-									<div class="flex gap-3">
-										<button
-											type="submit"
-											name="decision"
-											value="approve"
-											class="px-4 py-2 rounded-sm bg-green-700 text-white text-sm font-medium"
-										>
-											{t("admin.reviews.approve")}
-										</button>
-										<button
-											type="submit"
-											name="decision"
-											value="reject"
-											class="px-4 py-2 rounded-sm bg-red-700 text-white text-sm font-medium"
-										>
-											{t("admin.reviews.reject")}
-										</button>
-									</div>
-								</Form>
-							</li>
+								</td>
+							</tr>
 						))}
-					</ul>
-				)}
-			</section>
-
-			<section data-testid="my-submissions">
-				<h3 class="text-lg font-semibold mb-3">
-					{t("admin.reviews.yourSubmissions")}
-				</h3>
-				{mine.length === 0 ? (
-					<div class="bg-white rounded-lg shadow-sm px-5 py-8 text-center text-gray-400 text-sm">
-						{t("admin.reviews.youHaveNotSubmittedAnything")}
-					</div>
-				) : (
-					<ul class="bg-white rounded-lg shadow-sm divide-y divide-gray-200">
-						{mine.map((item) => (
-							<li
-								key={item.reviewId}
-								class="px-5 py-3 text-sm"
-								data-review-id={item.reviewId}
-								data-ref={item.ref}
-							>
-								<div class="flex flex-wrap justify-between gap-2">
-									<span class="font-medium">{item.title}</span>
-									<span class="text-gray-600">
-										{STATUS_LABELS[item.status]} ·{" "}
-										{formatDate(item.decidedAt ?? item.submittedAt, "dateTime")}
-									</span>
-								</div>
-								{item.comment && (
-									<p class="mt-1 text-gray-700 whitespace-pre-wrap">
-										“{item.comment}”
-									</p>
-								)}
-							</li>
-						))}
-					</ul>
-				)}
-			</section>
+					</tbody>
+				</AdminTable>
+			)}
 		</div>
 	);
 });

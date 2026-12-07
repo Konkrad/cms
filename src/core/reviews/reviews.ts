@@ -457,11 +457,15 @@ async function answersOf(
 export interface ReviewQueueItem {
 	reviewId: string;
 	ref: string;
+	/** What kind of submission it is ("Event proposal"), from the item type's definition. */
+	kind: string;
 	title: string;
 	url: string | null;
 	scopeId: string;
 	status: ReviewStatus;
 	submitterName: string;
+	/** The submitter's profile page. */
+	submitterUrl: string;
 	submittedAt: string;
 	comment: string | null;
 	decidedAt: string | null;
@@ -472,17 +476,17 @@ export interface ReviewQueueItem {
 
 /**
  * The review queue of a scope's admin: submissions in review in the scope's subtree that the
- * viewer may decide, and the viewer's own submissions there (any status), newest first.
+ * viewer may decide, newest first. (Submitters follow their own items where they manage them,
+ * not in the admin.)
  */
 export async function reviewQueue(
 	viewer: { id: string },
 	scope: Scope,
-): Promise<{ pending: ReviewQueueItem[]; mine: ReviewQueueItem[] }> {
+): Promise<{ pending: ReviewQueueItem[] }> {
 	const subtree = await scopesService.subtreeIds(scope.id);
-	const [inReview, mine] = await Promise.all([
-		reviewsService.listInScopes(subtree, { status: "in_review" }),
-		reviewsService.listInScopes(subtree, { submittedBy: viewer.id, limit: 50 }),
-	]);
+	const inReview = await reviewsService.listInScopes(subtree, {
+		status: "in_review",
+	});
 	const decidable = await Promise.all(
 		inReview.map((r) => mayDecide(viewer, r)),
 	);
@@ -492,15 +496,36 @@ export async function reviewQueue(
 	return {
 		// A submission whose item was deleted meanwhile has nothing left to decide.
 		pending: pending.filter((e) => !e.gone).map((e) => e.item),
-		mine: (await Promise.all(mine.map((r) => queueEntry(r, false)))).map(
-			(e) => e.item,
-		),
 	};
 }
 
+/**
+ * How many submissions in review in the scope's subtree the viewer may decide: the count next to
+ * Reviews in the admin sidebar (the queue itself also drops items deleted meanwhile).
+ */
+export async function pendingReviewCount(
+	viewer: { id: string },
+	scope: Scope,
+): Promise<number> {
+	const subtree = await scopesService.subtreeIds(scope.id);
+	const inReview = await reviewsService.listInScopes(subtree, {
+		status: "in_review",
+	});
+	const decidable = await Promise.all(
+		inReview.map((r) => mayDecide(viewer, r)),
+	);
+	return decidable.filter(Boolean).length;
+}
+
 /** A submission as a queue row; `gone` when its item no longer exists. */
+/** The label of a ref's item type ("Event proposal"), else the type itself. */
+function kindOf(ref: string): string {
+	const [owner, type] = ref.split(":");
+	return reviewTypeDefinition(owner, type)?.label ?? type;
+}
+
 async function queueEntry(
-	r: Review & { submitterName?: string },
+	r: Review & { submitterName?: string; submitterUrl?: string },
 	decidable: boolean,
 ): Promise<{ item: ReviewQueueItem; gone: boolean }> {
 	const [item, url] = await Promise.all([
@@ -512,11 +537,13 @@ async function queueEntry(
 		item: {
 			reviewId: r.id,
 			ref: r.ref,
+			kind: kindOf(r.ref),
 			title: item?.title ?? r.ref,
 			url,
 			scopeId: r.scopeId,
 			status: r.status,
 			submitterName: r.submitterName ?? "",
+			submitterUrl: r.submitterUrl ?? "",
 			submittedAt: r.createdAt,
 			comment: r.comment,
 			decidedAt: r.decidedAt,

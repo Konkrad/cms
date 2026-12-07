@@ -56,6 +56,7 @@
 	"jobs.notifications.approved.label": "Job approved",
 	"jobs.notifications.approved.subject": "Your job \"{jobTitle}\" is live",
 	"jobs.notifications.fallbackName": "there",
+	"jobs.review.kind": "Job listing",
 	"jobs.views.backToJobBoard": "Back to Job Board",
 	"jobs.views.backToMySubmissions": "Back to My Submissions",
 	"jobs.views.editJobPosting": "Edit Job Posting",

@@ -88,7 +88,7 @@ export function useEventSettings() {
 	return steps;
 }
 
-const fetchDashboardEvents = server$(async function () {
+const fetchOverviewEvents = server$(async function () {
 	const { scope, isRoot } = await requireModuleAdmin(
 		this as RequestEventCommon,
 		{ module: MODULE },
@@ -102,11 +102,11 @@ const fetchDashboardEvents = server$(async function () {
 	};
 });
 
-/** Event count for a scope's admin dashboard (`admin.dashboard.widgets`). */
-export function useDashboardEvents() {
+/** Event count for the overview of a scope.s admin (`admin.overview.widgets`). */
+export function useOverviewEvents() {
 	const data = useSignal<{ isRoot: boolean; count: number } | null>(null);
 	useTask$(async () => {
-		data.value = await fetchDashboardEvents();
+		data.value = await fetchOverviewEvents();
 	});
 	return data;
 }

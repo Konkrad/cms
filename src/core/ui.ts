@@ -18,6 +18,14 @@ export { ArticleForm } from "~/core/admin/ContentForms/ArticleForm";
 export type { ContentFormResult } from "~/core/admin/ContentForms/form-result";
 export { NoteForm } from "~/core/admin/ContentForms/NoteForm";
 export {
+	type AdminTab,
+	AdminTabs,
+	FilterRow,
+	PageHeader,
+	type ViewOption,
+	ViewSelect,
+} from "~/core/admin/Frame/Frame";
+export {
 	PAGE_SIZE,
 	Pagination,
 } from "~/core/admin/Pagination/Pagination";

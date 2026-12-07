@@ -13,13 +13,11 @@ export const AdminEventAttendance = component$<Props>(({ data }) => {
 	const scanPath = `/admin/${scopeSegment}/events/${event.id}/scan`;
 
 	return (
-		<div class="container mx-auto px-4 py-8 max-w-7xl">
+		<div>
 			<div class="mb-6">
-				<h1 class="text-3xl font-bold text-gray-900">
-					{t("events.admin.attendance.attendanceReport", {
-						title: event.title,
-					})}
-				</h1>
+				<h2 class="text-lg font-semibold text-gray-900">
+					{t("events.admin.attendance.attendanceReport")}
+				</h2>
 				<p class="mt-2 text-gray-600">
 					{t("events.admin.attendance.trackTicketScansAndAttendance")}
 				</p>

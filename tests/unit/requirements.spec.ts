@@ -1,9 +1,5 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { z } from "zod";
-import {
-	formAssignmentsService,
-	formsService,
-} from "~/core/forms/forms.service";
 import { ONBOARDING_PURPOSE } from "~/core/forms/purposes";
 import { activeModules, allModules } from "~/core/registry/manifests";
 import {
@@ -23,7 +19,12 @@ import { scopesService } from "~/core/scopes/scopes.service";
 import { findPrivateFields } from "~/core/shared/no-private-fields";
 import { participationService } from "~/modules/events/services/participation";
 import { REQUIREMENT_VERSIONS } from "../../scripts/seed-requirements";
-import { createTestEvent, createTestUser, openDb } from "./helpers";
+import {
+	createTestEvent,
+	createTestUser,
+	openDb,
+	setWorkflowForm,
+} from "./helpers";
 
 const tag = Date.now().toString(36);
 const cleanups: Array<() => void> = [];
@@ -430,48 +431,36 @@ describe("core requirements", () => {
 		).rejects.toBeInstanceOf(RequirementInputError);
 	});
 
-	it("the onboarding survey applies only while an onboarding form is active", async () => {
-		const root = await scopesService.ensureRoot();
-		const previous = await formAssignmentsService.activeFor(
-			ONBOARDING_PURPOSE,
-			root.id,
-		);
-		const author = newUser();
-		const form = await formsService.create({
-			scopeId: root.id,
-			title: `Onboarding ${tag}`,
-			slug: `onboarding-${tag}`,
-			purpose: ONBOARDING_PURPOSE,
-			createdBy: author.id,
-			schema: {
-				pages: [
-					{
-						name: "p",
-						elements: [
-							{
-								type: "radiogroup",
-								name: "status",
-								title: "Status",
-								isRequired: true,
-								choices: ["student", "alumni"],
-							},
-						],
-					},
-				],
-			},
+	it("the onboarding survey applies only while the onboarding form has questions", async () => {
+		const empty = setWorkflowForm(ONBOARDING_PURPOSE, {
+			pages: [{ name: "p", elements: [] }],
 		});
+		const user = newUser();
 		try {
-			await formAssignmentsService.setActive(ONBOARDING_PURPOSE, root.id, null);
-			const user = newUser();
 			expect(
 				(await requirements.pending(user, GLOBAL_CONTEXT)).map((p) => p.id),
 			).not.toContain("core.onboarding");
+		} finally {
+			empty.restore();
+		}
 
-			await formAssignmentsService.setActive(
-				ONBOARDING_PURPOSE,
-				root.id,
-				form.id,
-			);
+		const workflow = setWorkflowForm(ONBOARDING_PURPOSE, {
+			pages: [
+				{
+					name: "p",
+					elements: [
+						{
+							type: "radiogroup",
+							name: "status",
+							title: "Status",
+							isRequired: true,
+							choices: ["student", "alumni"],
+						},
+					],
+				},
+			],
+		});
+		try {
 			expect(
 				(await requirements.pending(user, GLOBAL_CONTEXT)).map((p) => p.id),
 			).toContain("core.onboarding");
@@ -500,19 +489,11 @@ describe("core requirements", () => {
 				.prepare(
 					"SELECT answers FROM form_results WHERE form_id = ? AND user_id = ?",
 				)
-				.get(form.id, user.id) as { answers: string };
+				.get(workflow.formId, user.id) as { answers: string };
 			db.close();
 			expect(JSON.parse(result.answers)).toEqual({ status: "alumni" });
 		} finally {
-			await formAssignmentsService.setActive(
-				ONBOARDING_PURPOSE,
-				root.id,
-				previous?.id ?? null,
-			);
-			const db = openDb();
-			db.prepare("DELETE FROM form_results WHERE form_id = ?").run(form.id);
-			db.prepare("DELETE FROM forms WHERE id = ?").run(form.id);
-			db.close();
+			workflow.restore();
 		}
 	});
 });

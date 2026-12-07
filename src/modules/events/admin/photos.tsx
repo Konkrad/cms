@@ -1,5 +1,5 @@
 import { $, component$, useSignal } from "@qwik.dev/core";
-import { Link, routeAction$, useLocation, z, zod$ } from "@qwik.dev/router";
+import { routeAction$, z, zod$ } from "@qwik.dev/router";
 import { deleteS3Objects, deriveThumbnailKey } from "~/core";
 import { Button, Card, formatDate, ImageUploader, t } from "~/core/ui";
 import { photosService } from "../services/photos";
@@ -63,21 +63,17 @@ type Props = { data: AdminPhotosData };
 
 export const AdminEventPhotos = component$<Props>(({ data }) => {
 	const { event, photos } = data;
-	const location = useLocation();
-	const parts = location.url.pathname.split("/");
-	const scopeSegment = parts[2] || "root";
-	const backUrl = `/admin/${scopeSegment}/events/${event.id}`;
 	const createPhotoAction = useCreatePhoto();
 	const deletePhotoAction = useDeletePhoto();
 	const uploadSuccess = useSignal<string | null>(null);
 	const uploadError = useSignal<string | null>(null);
 
 	return (
-		<div class="container mx-auto px-4 py-8 max-w-6xl">
+		<div>
 			<div class="mb-6">
-				<h1 class="text-3xl font-bold text-gray-900">
-					{t("events.admin.photos.managePhotos", { title: event.title })}
-				</h1>
+				<h2 class="text-lg font-semibold text-gray-900">
+					{t("events.admin.photos.managePhotos")}
+				</h2>
 				<p class="mt-2 text-gray-600">
 					{t("events.admin.photos.uploadPhotosThatWillBe")}
 				</p>
@@ -199,15 +195,6 @@ export const AdminEventPhotos = component$<Props>(({ data }) => {
 					</div>
 				)}
 			</Card>
-
-			<div class="mt-6">
-				<Link
-					href={backUrl}
-					class="text-blue-600 hover:text-blue-700 font-medium"
-				>
-					{t("events.admin.photos.backToEventDashboard")}
-				</Link>
-			</div>
 		</div>
 	);
 });

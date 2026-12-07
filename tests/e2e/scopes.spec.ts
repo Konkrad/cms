@@ -223,8 +223,8 @@ test.describe("Scope admin — representatives", () => {
 		try {
 			const own = await page.goto(`/admin/${SEG_A}`);
 			expect(own?.status()).toBe(200);
-			await expect(page.locator("h1")).toHaveText("E2E Chapter A Admin");
-			const nav = page.locator("nav.overflow-x-auto");
+			await expect(page.getByTestId("admin-scope")).toHaveText("E2E Chapter A");
+			const nav = page.getByTestId("admin-nav");
 			await expect(nav.getByRole("link", { name: "Members" })).toBeVisible();
 			// No users view and no system sections below the root.
 			await expect(nav.getByRole("link", { name: "Users" })).toHaveCount(0);

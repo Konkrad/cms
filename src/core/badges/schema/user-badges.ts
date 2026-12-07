@@ -5,8 +5,11 @@ import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import { users } from "../../users/schema";
 
-export const userTags = sqliteTable(
-	"user_tags",
+export const BADGE_SOURCES = ["manual", "qualification", "rule"] as const;
+export type BadgeSource = (typeof BADGE_SOURCES)[number];
+
+export const userBadges = sqliteTable(
+	"user_badges",
 	{
 		id: text("id").primaryKey(),
 		userId: text("user_id")
@@ -14,12 +17,9 @@ export const userTags = sqliteTable(
 			.references(() => users.id),
 		slug: text("slug").notNull(),
 		label: text("label").notNull(),
-		category: text("category", {
-			enum: ["board", "qualification", "participation", "custom"],
-		}).notNull(),
-		sourceType: text("source_type", {
-			enum: ["manual", "qualification", "election", "rule"],
-		}).notNull(),
+		// Who gave it: an admin by hand, an approved qualification, or a module's rule (events).
+		// Only manual badges can be taken away in the admin; the others follow their source.
+		source: text("source", { enum: BADGE_SOURCES }).notNull(),
 		sourceId: text("source_id"),
 		grantedBy: text("granted_by").references(() => users.id),
 		grantedAt: text("granted_at").notNull().default(sql`CURRENT_TIMESTAMP`),
@@ -27,9 +27,9 @@ export const userTags = sqliteTable(
 	(t) => [unique().on(t.userId, t.slug)],
 );
 
-const baseInsertSchema = createInsertSchema(userTags);
+const baseInsertSchema = createInsertSchema(userBadges);
 
-export const insertUserTagSchema = baseInsertSchema.extend({
+export const insertUserBadgeSchema = baseInsertSchema.extend({
 	id: z
 		.string()
 		.uuid()
@@ -37,10 +37,10 @@ export const insertUserTagSchema = baseInsertSchema.extend({
 	grantedAt: z.string().default(() => new Date().toISOString()),
 });
 
-export const updateUserTagSchema = baseInsertSchema
+export const updateUserBadgeSchema = baseInsertSchema
 	.omit({ id: true, grantedAt: true })
 	.partial();
 
-export type UserTag = InferSelectModel<typeof userTags>;
-export type InsertUserTag = z.infer<typeof insertUserTagSchema>;
-export type UpdateUserTag = z.infer<typeof updateUserTagSchema>;
+export type UserBadge = InferSelectModel<typeof userBadges>;
+export type InsertUserBadge = z.infer<typeof insertUserBadgeSchema>;
+export type UpdateUserBadge = z.infer<typeof updateUserBadgeSchema>;

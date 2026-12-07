@@ -447,6 +447,7 @@ test.describe("Jobs — admin", () => {
 		adminPage: page,
 	}) => {
 		await page.goto("/admin/root");
+		await page.getByTestId("admin-menu-more").getByRole("button").click();
 		await expect(page.locator("a[href='/admin/root/jobs']")).toBeVisible({
 			timeout: 10_000,
 		});
@@ -458,6 +459,8 @@ test("admin nav shows the Jobs entry from the active jobs module", async ({
 }) => {
 	await page.goto("/admin/root");
 	await expect(
-		page.locator("nav").getByRole("link", { name: "Jobs", exact: true }),
+		page
+			.getByTestId("admin-menu-more")
+			.getByRole("link", { name: "Jobs", exact: true }),
 	).toHaveAttribute("href", "/admin/root/jobs");
 });

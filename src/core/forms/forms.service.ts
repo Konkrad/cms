@@ -1,15 +1,10 @@
-import { and, count, desc, eq, inArray } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "~/core/db/connection";
 import { formQuestions, validateAnswers } from "~/core/forms/answers";
 import { formValidationService } from "~/core/forms/form-validation.service";
 import { buildFormPath } from "~/core/forms/forms";
 import { formResults } from "~/core/forms/schema/form-results";
-import {
-	type Form,
-	type FormSchema,
-	formAssignments,
-	forms,
-} from "~/core/forms/schema/forms";
+import { type Form, type FormSchema, forms } from "~/core/forms/schema/forms";
 import { t } from "~/core/i18n";
 import { scopesService } from "~/core/scopes/scopes.service";
 import { slugify, uniqueSlug } from "~/core/shared/slug";
@@ -52,7 +47,6 @@ export type FormUpdate = Partial<
 		| "slug"
 		| "description"
 		| "schema"
-		| "purpose"
 		| "visibility"
 		| "allowResubmission"
 	>
@@ -91,20 +85,15 @@ export const formsService = {
 	},
 
 	/**
-	 * Forms a scope may use: its own and its ancestors' (optionally of one purpose), nearest
-	 * scope first. These are the candidates for the scope's active form of a purpose.
+	 * Surveys a scope may use: its own and its ancestors', nearest scope first (what an event
+	 * can pick as its own application form).
 	 */
-	async listAvailable(scopeId: string, purpose?: string): Promise<Form[]> {
+	async listAvailableSurveys(scopeId: string): Promise<Form[]> {
 		const chain = await scopeChain(scopeId);
 		const rows = await db
 			.select()
 			.from(forms)
-			.where(
-				and(
-					inArray(forms.scopeId, chain),
-					purpose ? eq(forms.purpose, purpose) : undefined,
-				),
-			)
+			.where(and(inArray(forms.scopeId, chain), isNull(forms.purpose)))
 			.orderBy(desc(forms.createdAt));
 		return rows.sort(
 			(a, b) => chain.indexOf(a.scopeId) - chain.indexOf(b.scopeId),
@@ -130,7 +119,9 @@ export const formsService = {
 	},
 
 	async create(input: FormInput): Promise<Form> {
-		const schema = formValidationService.validateSurveyJson(input.schema);
+		const schema = formValidationService.validateSurveyJson(input.schema, {
+			allowEmpty: Boolean(input.purpose),
+		});
 		const now = new Date().toISOString();
 		const [created] = await db
 			.insert(forms)
@@ -161,7 +152,9 @@ export const formsService = {
 		if (!current) return undefined;
 		const set: Partial<Form> = { updatedAt: new Date().toISOString() };
 		if (changes.schema !== undefined) {
-			const schema = formValidationService.validateSurveyJson(changes.schema);
+			const schema = formValidationService.validateSurveyJson(changes.schema, {
+				allowEmpty: Boolean(current.purpose),
+			});
 			if (!sameJson(schema, current.schema)) {
 				if (await this.isLocked(id)) throw new FormLockedError();
 				set.schema = schema;
@@ -171,7 +164,6 @@ export const formsService = {
 		if (changes.slug !== undefined) set.slug = changes.slug;
 		if (changes.description !== undefined)
 			set.description = changes.description;
-		if (changes.purpose !== undefined) set.purpose = changes.purpose || null;
 		if (changes.visibility !== undefined) set.visibility = changes.visibility;
 		if (changes.allowResubmission !== undefined)
 			set.allowResubmission = changes.allowResubmission;
@@ -184,8 +176,9 @@ export const formsService = {
 	},
 
 	/**
-	 * An editable copy of a form (same questions, purpose and settings) in `scopeId` (default:
-	 * the original's scope): how admins change the questions of a locked form.
+	 * An editable copy of a survey (same questions and settings) in `scopeId` (default: the
+	 * original's scope): how admins change the questions of a locked survey. Workflow forms are
+	 * never copied: each workflow keeps its one form.
 	 */
 	async duplicate(
 		id: string,
@@ -194,6 +187,8 @@ export const formsService = {
 	): Promise<Form> {
 		const original = await this.getById(id);
 		if (!original) throw new FormInputError(t("core.forms.notFound"));
+		if (original.purpose)
+			throw new FormInputError(t("core.forms.noWorkflowCopies"));
 		const targetScope = scopeId ?? original.scopeId;
 		const slug = await uniqueSlug(
 			slugify(`${original.slug}-copy`) || "form-copy",
@@ -211,7 +206,7 @@ export const formsService = {
 			slug,
 			description: original.description,
 			schema: original.schema,
-			purpose: original.purpose,
+			purpose: null,
 			visibility: original.visibility,
 			allowResubmission: original.allowResubmission,
 			createdBy,
@@ -228,70 +223,45 @@ export const formsService = {
 	},
 };
 
-export const formAssignmentsService = {
-	/**
-	 * The active form of a purpose for a scope: the assignment of the scope itself, else of the
-	 * nearest ancestor that has one. Undefined when no scope up the tree assigned one.
-	 */
-	async activeFor(purpose: string, scopeId: string): Promise<Form | undefined> {
-		const chain = await scopeChain(scopeId);
-		const rows = await db
-			.select({ scopeId: formAssignments.scopeId, form: forms })
-			.from(formAssignments)
-			.innerJoin(forms, eq(forms.id, formAssignments.formId))
-			.where(
-				and(
-					eq(formAssignments.purpose, purpose),
-					inArray(formAssignments.scopeId, chain),
-				),
-			);
-		rows.sort((a, b) => chain.indexOf(a.scopeId) - chain.indexOf(b.scopeId));
-		return rows[0]?.form;
+/**
+ * Workflow forms (spec 4.10): one form per purpose for the whole organisation, owned by the root.
+ * It exists from the start, empty; while it has no questions its workflow skips the step.
+ */
+export const workflowFormsService = {
+	/** The organisation's form of a purpose, empty or not. */
+	async get(purpose: string): Promise<Form | undefined> {
+		const root = await scopesService.getRoot();
+		if (!root) return undefined;
+		return db.query.forms.findFirst({
+			where: { scopeId: root.id, purpose },
+			orderBy: { createdAt: "asc" },
+		});
 	},
 
-	/** The assignments made on one scope (not inherited ones), by purpose. */
-	async listOwn(scopeId: string): Promise<Record<string, string>> {
-		const rows = await db
-			.select()
-			.from(formAssignments)
-			.where(eq(formAssignments.scopeId, scopeId));
-		return Object.fromEntries(rows.map((r) => [r.purpose, r.formId]));
+	/** The form a workflow asks, or undefined while it has no questions (the step is skipped). */
+	async active(purpose: string): Promise<Form | undefined> {
+		const form = await this.get(purpose);
+		return form && formQuestions(form.schema).length > 0 ? form : undefined;
 	},
 
-	/**
-	 * Makes `formId` the active form of `purpose` on the scope (and below, until a scope further
-	 * down picks another), or clears the scope's own choice with null (it inherits again). The
-	 * form must have that purpose and belong to the scope or an ancestor.
-	 */
-	async setActive(
-		purpose: string,
-		scopeId: string,
-		formId: string | null,
+	/** Creates the empty form of every purpose that has none yet (titled after the purpose). */
+	async ensureAll(
+		purposes: ReadonlyArray<{ purpose: string; label: string }>,
+		createdBy: string | null,
 	): Promise<void> {
-		if (!formId) {
-			await db
-				.delete(formAssignments)
-				.where(
-					and(
-						eq(formAssignments.purpose, purpose),
-						eq(formAssignments.scopeId, scopeId),
-					),
-				);
-			return;
-		}
-		const form = await formsService.getById(formId);
-		if (!form) throw new FormInputError(t("core.forms.notFound"));
-		if (form.purpose !== purpose)
-			throw new FormInputError(t("core.forms.wrongPurpose"));
-		if (!(await formsService.isAvailableIn(form, scopeId)))
-			throw new FormInputError(t("core.forms.wrongScope"));
-		const now = new Date().toISOString();
-		await db
-			.insert(formAssignments)
-			.values({ purpose, scopeId, formId, updatedAt: now })
-			.onConflictDoUpdate({
-				target: [formAssignments.purpose, formAssignments.scopeId],
-				set: { formId, updatedAt: now },
+		const root = await scopesService.getRoot();
+		if (!root) return;
+		for (const { purpose, label } of purposes) {
+			if (await this.get(purpose)) continue;
+			await formsService.create({
+				scopeId: root.id,
+				title: label,
+				slug: slugify(label) || purpose.replace(/\./g, "-"),
+				description: null,
+				schema: { title: label, pages: [{ name: "page1", elements: [] }] },
+				purpose,
+				createdBy,
 			});
+		}
 	},
 };

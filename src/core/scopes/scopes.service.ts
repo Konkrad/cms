@@ -87,7 +87,6 @@ const SCOPE_BOOKKEEPING_TABLES = new Set([
 	"scopes",
 	"scope_roles",
 	"scope_memberships",
-	"form_assignments",
 	"reviews",
 	"content_tombstones",
 ]);

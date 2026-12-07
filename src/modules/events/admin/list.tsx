@@ -1,53 +1,70 @@
-import { component$ } from "@qwik.dev/core";
-import { Form, Link, routeAction$, z, zod$ } from "@qwik.dev/router";
+import { component$, Slot } from "@qwik.dev/core";
+import { Link } from "@qwik.dev/router";
 import {
+	AdminTabs,
 	Button,
+	FilterRow,
 	formatDate,
+	PageHeader,
 	Pagination,
 	SearchBar,
 	t,
 	VISIBILITY_LABELS,
 } from "~/core/ui";
-import { eventsService } from "../services/events";
-import { requireAdminEventById } from "./event-guards";
 import type { AdminEventsData } from "./list-data";
 
-export const useDeleteEvent = routeAction$(
-	async (data, event) => {
-		const { user } = await requireAdminEventById(event, data.eventId);
-		await eventsService.softDelete(data.eventId, user.id);
-		return { success: true };
-	},
-	zod$({ eventId: z.string().min(1) }),
-);
+/**
+ * Header and tabs of the events list and its statistics (`.claude/skills/admin-ui/SKILL.md`):
+ * a list page with a Statistics tab.
+ */
+export const EventsListFrame = component$<{
+	adminBase: string;
+	tab: "list" | "statistics";
+}>(({ adminBase, tab }) => (
+	<div>
+		<PageHeader
+			title={t("events.admin.list.title")}
+			intro={t("events.admin.list.intro")}
+		>
+			<div q:slot="actions">
+				<Button href={`${adminBase}/events/new`}>
+					{t("events.admin.list.createNewEvent")}
+				</Button>
+			</div>
+		</PageHeader>
+		<AdminTabs
+			tabs={[
+				{
+					href: `${adminBase}/events`,
+					label: t("events.admin.list.listTab"),
+					active: tab === "list",
+				},
+				{
+					href: `${adminBase}/events/statistics`,
+					label: t("events.admin.list.statisticsTab"),
+					active: tab === "statistics",
+				},
+			]}
+		/>
+		<Slot />
+	</div>
+));
 
 type Props = { data: AdminEventsData };
 
 export const AdminEventsList = component$<Props>(({ data }) => {
-	const deleteEventAction = useDeleteEvent();
 	const totalPages = Math.ceil(data.total / data.pageSize);
 
 	return (
-		<div>
-			<div class="flex items-center justify-between mb-6">
-				<h2 class="text-2xl font-bold text-gray-800">
-					{data.isRoot
-						? t("events.admin.list.allEvents")
-						: t("events.admin.list.groupEvents")}
-				</h2>
-				<Button href={`${data.adminBase}/events/new`}>
-					{t("events.admin.list.createNewEvent")}
-				</Button>
-			</div>
-
+		<EventsListFrame adminBase={data.adminBase} tab="list">
 			{data.overdueDebriefs.length > 0 && (
 				<section
 					class="mb-6 bg-amber-50 border border-amber-200 rounded-lg p-4"
 					data-testid="overdue-debriefs"
 				>
-					<h3 class="font-semibold text-amber-900 mb-2">
+					<h2 class="font-semibold text-amber-900 mb-2">
 						{t("events.admin.list.overdueDebriefs")}
-					</h3>
+					</h2>
 					<ul class="text-sm space-y-1">
 						{data.overdueDebriefs.map((e) => (
 							<li key={e.id}>
@@ -68,10 +85,12 @@ export const AdminEventsList = component$<Props>(({ data }) => {
 				</section>
 			)}
 
-			<SearchBar
-				value={data.search}
-				placeholder={t("events.admin.list.searchByTitleOrCity")}
-			/>
+			<FilterRow>
+				<SearchBar
+					value={data.search}
+					placeholder={t("events.admin.list.searchByTitleOrCity")}
+				/>
+			</FilterRow>
 
 			<div class="bg-white shadow-sm rounded-lg overflow-x-auto">
 				<table class="min-w-full divide-y divide-gray-200">
@@ -89,18 +108,19 @@ export const AdminEventsList = component$<Props>(({ data }) => {
 							<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
 								{t("events.admin.list.participants")}
 							</th>
-							<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-								{t("events.admin.list.actions")}
-							</th>
 						</tr>
 					</thead>
 					<tbody class="bg-white divide-y divide-gray-200">
 						{data.events.map((event) => (
 							<tr key={event.id}>
 								<td class="px-6 py-4">
-									<div class="text-sm font-medium text-gray-900">
+									{/* The row opens the event; viewing, editing and deleting live there. */}
+									<Link
+										href={`${data.adminBase}/events/${event.id}/review`}
+										class="text-sm font-semibold text-blue-700 hover:underline"
+									>
 										{event.title}
-									</div>
+									</Link>
 									<div class="text-sm text-gray-500">{event.organizerName}</div>
 								</td>
 								<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
@@ -131,37 +151,6 @@ export const AdminEventsList = component$<Props>(({ data }) => {
 									{event.participationCounts.yes || 0}{" "}
 									{t("events.admin.list.going")}
 								</td>
-								<td class="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-3">
-									<Link
-										href={`${data.adminBase}/events/${event.id}/details`}
-										class="text-blue-600 hover:text-blue-900"
-									>
-										{t("events.admin.list.view")}
-									</Link>
-									<Link
-										href={`${data.adminBase}/events/${event.id}/edit`}
-										class="text-indigo-600 hover:text-indigo-900"
-									>
-										{t("events.admin.list.edit")}
-									</Link>
-									<Form action={deleteEventAction} class="inline">
-										<input type="hidden" name="eventId" value={event.id} />
-										<button
-											type="submit"
-											preventdefault:click
-											class="text-red-600 hover:text-red-900"
-											onClick$={(e) => {
-												if (!confirm(t("events.admin.list.areYouSureYouWant")))
-													return;
-												(e.target as HTMLElement)
-													.closest("form")
-													?.requestSubmit();
-											}}
-										>
-											{t("events.admin.list.delete")}
-										</button>
-									</Form>
-								</td>
 							</tr>
 						))}
 					</tbody>
@@ -180,6 +169,6 @@ export const AdminEventsList = component$<Props>(({ data }) => {
 					pageSize={data.pageSize}
 				/>
 			</div>
-		</div>
+		</EventsListFrame>
 	);
 });

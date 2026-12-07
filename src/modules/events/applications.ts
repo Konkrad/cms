@@ -105,7 +105,7 @@ export async function applicationForm(
 	const picked = event.applicationFormId
 		? await forms.chosen(ctx, APPLICATION_PURPOSE, event.applicationFormId)
 		: null;
-	return picked ?? forms.active(ctx, APPLICATION_PURPOSE);
+	return picked ?? forms.active(APPLICATION_PURPOSE);
 }
 
 /** The application forms an event of this scope can pick, and the scope's default. */

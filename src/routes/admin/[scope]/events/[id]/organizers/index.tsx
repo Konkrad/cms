@@ -7,6 +7,7 @@ import { loadAdminOrganizers } from "../../../../../../modules/events/admin/orga
 
 export {
 	useAddOrganizer,
+	useDeleteEvent,
 	useRemoveOrganizer,
 } from "../../../../../../modules/events/admin/organizers";
 

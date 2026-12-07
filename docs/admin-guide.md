@@ -1,23 +1,27 @@
 # Admin guide
 
 A tour of everything manageable in the admin area. See [Roles &
-Permissions](./roles-and-permissions.md) for who can see what. Every group
-has its own admin area (`/admin/<group>`, e.g. `/admin/germany.berlin`;
-`/admin/root` for the whole site); `/admin` opens the highest group you
-manage, and the "Switch group" menu jumps between the groups you manage.
+Permissions](./roles-and-permissions.md) for who can see what. The
+organisation and every chapter have their own admin area (`/admin/root` for
+the organisation, `/admin/<chapter>`, e.g. `/admin/germany.berlin`); `/admin`
+opens the highest one you manage. On a site with chapters, the chapter's name
+at the left of the top bar is a menu to the others you manage.
 
 The admin area deliberately looks the same on every deployment of this
 platform, regardless of the public site's branding, so this guide applies
 no matter which community or organization you're managing.
 
 ![Admin dashboard nav](./images/admin-event-create.png)
-*The admin menu of the whole site: Dashboard, Users, Reviews, Notes, Articles,
-Events, Forms, Pages, Groups, Deals, Jobs, Elections, Qualifications, Payments
-(every payment with its status, filtered by module and status, linked to its item,
-with Refund) and Notifications (failed messages, scheduled jobs and handlers). A chapter's admin
-shows Dashboard, Members, Reviews, Notes, Articles, Events, Forms, Pages, Deals,
-Jobs, Elections and Group settings, limited to that chapter and the groups below
-it.*
+*The admin menu is one bar across the top: Overview (what is waiting for you,
+the headline figures and shortcuts) and Reviews, then the daily work (Events,
+Notes, Articles, Members), then three menus: More (Pages, Elections, Deals,
+Jobs, Forms), Setup (Badges, Qualifications, Organisation or Chapter settings)
+and, for the organisation only, System (Payments: every payment with its
+status, filtered by module and status, linked to its item, with Refund; System
+health: failed messages, scheduled jobs and handlers). A line above every page
+shows where you are (Overview › Setup › Badges). A chapter's admin has no
+Badges and no System menu, and is limited to that chapter and the chapters
+below it.*
 
 ## Content
 
@@ -32,7 +36,7 @@ it.*
   show notes only (a "short stream") or articles only; the archive has
   `/archive/notes` and `/archive/articles`. Both can be *about* an item (pick it
   under "About" when editing), such as an event: they then also show under it.
-- **Event updates** — on an event's admin page, the **Updates** tab has *Write note*
+- **Event updates** — on an event's admin page, *Updates* (People tab) has *Write note*
   (e.g. "Doors open at 18:00") and *Write article* (the announcement, the recap).
   They show under the event on its page, newest first.
 - **Pages** — full pages (like the homepage, "About Us," or a community's
@@ -88,10 +92,11 @@ reviewer's comment. Coordinators see only this section. See
 
 The full event lifecycle — see [Event & Ticketing
 Flow](./event-ticketing-flow.md) for a detailed, illustrated walkthrough.
-Once an event exists, its management page has tabs for:
+The events list has a **Statistics** tab; a row opens the event. An event's page
+has five tabs (a tab with several lists switches with the **Show** drop-down),
+and **Scan tickets** (the QR check-in scanner for the door) is a button in its header:
 
-- **Details / Edit** — title, description, date & time, location, visibility
-- **Review** — the event's state (draft, in review, published) and the
+- **Summary** — *Status*: the event's state (draft, in review, published) and the
   reviewer's comment. A representative's new public event starts as a draft:
   fill in the proposal (the active *Event proposal* form) and submit it for
   review; "Post an announcement note" (on by default) adds a note about the event
@@ -99,14 +104,17 @@ Once an event exists, its management page has tabs for:
   and reminded a week later) to fill in the *Event debrief* here; the reviewer is
   told when it is in. The proposal and debrief answers are shown here only.
   The events list shows overdue debriefs (asked a week ago or more).
-- **Products** — ticket types and how many are available (see the
-  ticketing doc for how this works)
-- **Participation** — who's RSVP'd (separate from paid ticket sales), with each person's food preference and photo consent
-- **Tickets / Scan** — issued tickets, and the QR check-in scanner for the door
-- **Comp Tickets** — issue free tickets directly, without going through checkout
-- **Transactions** — the event's orders (paid, pending, canceled, refunded);
-  the payments themselves are under **Payments** in the site admin
-- **Photos** — the event's photo gallery
+  *Statistics*: sign-ups, sales and who came.
+- **Setup** — *Details* (title, description, date & time, location, visibility),
+  *Ticket types* (how many are available; see the ticketing doc) and *Photos*
+  (the event's photo gallery)
+- **People** — *Participants* (who's RSVP'd, separate from paid ticket sales, with
+  each person's food preference and photo consent), *Applications*, the
+  *Check-in list*, *Who came* and *Updates*
+- **Sales** — *Tickets* (issued tickets), *Orders* (paid, pending, canceled,
+  refunded; the payments themselves are under **System › Payments**) and *Free
+  tickets* (issued directly, without checkout; organisation admins only)
+- **Settings** — the event's organisers, and deleting the event
 
 ## Governance
 

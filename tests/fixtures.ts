@@ -153,7 +153,7 @@ function deleteUserCascade(
 	db.prepare("DELETE FROM election_applications WHERE user_id = ?").run(userId);
 	db.prepare("DELETE FROM user_qualifications WHERE user_id = ?").run(userId);
 	db.prepare("DELETE FROM user_memberships WHERE user_id = ?").run(userId);
-	db.prepare("DELETE FROM user_tags WHERE user_id = ?").run(userId);
+	db.prepare("DELETE FROM user_badges WHERE user_id = ?").run(userId);
 	db.prepare("DELETE FROM notification_outbox WHERE recipient_user_id = ?").run(
 		userId,
 	);
@@ -338,26 +338,29 @@ export function setRequirementVersion(
 }
 
 /**
- * Sets (or clears, with null) the root's active onboarding form (`core.onboarding`); returns
- * the previously active form id so the test can restore it.
+ * Empties the organisation's onboarding form (`core.onboarding`), so its step is skipped;
+ * returns a function that puts its questions back.
  */
-export function setActiveOnboardingForm(formId: string | null): string | null {
+export function emptyOnboardingForm(): () => void {
 	const db = openDb();
-	const rootId = rootScopeId(db);
-	const previous = db
+	const form = db
 		.prepare(
-			"SELECT form_id AS formId FROM form_assignments WHERE purpose = 'core.onboarding' AND scope_id = ?",
+			"SELECT id, schema FROM forms WHERE purpose = 'core.onboarding' AND scope_id = ? ORDER BY created_at LIMIT 1",
 		)
-		.get(rootId) as { formId: string } | undefined;
-	db.prepare(
-		"DELETE FROM form_assignments WHERE purpose = 'core.onboarding' AND scope_id = ?",
-	).run(rootId);
-	if (formId)
-		db.prepare(
-			"INSERT INTO form_assignments (purpose, scope_id, form_id, updated_at) VALUES ('core.onboarding', ?, ?, ?)",
-		).run(rootId, formId, new Date().toISOString());
+		.get(rootScopeId(db)) as { id: string; schema: string } | undefined;
+	if (!form) throw new Error("no onboarding form: run npm run db:seed:test");
+	db.prepare("UPDATE forms SET schema = ? WHERE id = ?").run(
+		JSON.stringify({ pages: [{ name: "page1", elements: [] }] }),
+		form.id,
+	);
 	db.close();
-	return previous?.formId ?? null;
+	return () => {
+		const db2 = openDb();
+		db2
+			.prepare("UPDATE forms SET schema = ? WHERE id = ?")
+			.run(form.schema, form.id);
+		db2.close();
+	};
 }
 
 export { REQUIREMENT_VERSIONS };
@@ -816,7 +819,11 @@ export async function decideInReviewQueue(
 	await page.goto(`${adminBase}/reviews`);
 	const item = page.getByTestId("review-queue").locator(`[data-ref="${ref}"]`);
 	await item.first().waitFor({ timeout: 15_000 });
-	if (comment) await item.locator('textarea[name="comment"]').fill(comment);
+	if (decision === "reject") {
+		// Rejecting asks why first.
+		await item.getByTestId("reject-open").click();
+		await item.locator('textarea[name="comment"]').fill(comment ?? "Not now");
+	}
 	await item.locator(`button[name="decision"][value="${decision}"]`).click();
 	await item.first().waitFor({ state: "detached", timeout: 15_000 });
 }
@@ -2013,7 +2020,6 @@ export function createFormInDb(opts: {
 		formId,
 		cleanup() {
 			const db2 = openDb();
-			db2.prepare("DELETE FROM form_assignments WHERE form_id = ?").run(formId);
 			db2.prepare("DELETE FROM form_results WHERE form_id = ?").run(formId);
 			db2.prepare("DELETE FROM forms WHERE id = ?").run(formId);
 			db2.close();
@@ -2058,7 +2064,6 @@ export function deleteFormsByTitle(title: string): void {
 	for (const { id } of db
 		.prepare("SELECT id FROM forms WHERE title = ?")
 		.all(title) as Array<{ id: string }>) {
-		db.prepare("DELETE FROM form_assignments WHERE form_id = ?").run(id);
 		db.prepare("DELETE FROM form_results WHERE form_id = ?").run(id);
 		db.prepare("DELETE FROM forms WHERE id = ?").run(id);
 	}

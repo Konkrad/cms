@@ -8,11 +8,11 @@ import type { Page } from "@playwright/test";
 import {
 	createTestUser,
 	deleteUserByEmail,
+	emptyOnboardingForm,
 	expect,
 	GLOBAL_REQUIREMENTS,
 	getUserById,
 	getUserRequirement,
-	setActiveOnboardingForm,
 	setRequirementVersion,
 	test,
 } from "../fixtures";
@@ -164,25 +164,24 @@ test.describe("setup flow", () => {
 		}
 	});
 
-	test("the onboarding survey step appears only while an onboarding form is active", async ({
+	test("the onboarding survey step appears only while the onboarding form has questions", async ({
 		page,
 	}) => {
 		const session = createTestUser({
 			completed: ["core.profile", "core.location"],
 		});
-		const previous = setActiveOnboardingForm(null);
+		const restore = emptyOnboardingForm();
 		try {
-			expect(previous).not.toBeNull();
 			await loginAs(page, session.sessionToken);
 			await page.goto("/");
 			await expect(page).toHaveURL("/");
 
-			setActiveOnboardingForm(previous);
+			restore();
 			await page.goto("/");
 			await expect(page).toHaveURL(/\/profile\/setup/);
 			await expect(step(page, "core.onboarding")).toBeVisible();
 		} finally {
-			setActiveOnboardingForm(previous);
+			restore();
 			session.cleanup();
 		}
 	});

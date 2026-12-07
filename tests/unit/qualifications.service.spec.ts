@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { badgesService } from "~/core/badges/badges.service";
 import { membershipsService } from "~/core/memberships/memberships.service";
-import { userTagsService } from "~/core/tags/user-tags.service";
 import { qualificationsService } from "~/modules/qualifications/service";
 import { createTestQualificationType, createTestUser, openDb } from "./helpers";
 
@@ -158,13 +158,13 @@ describe("qualificationsService.approve", () => {
 		cleanupQualIds.push(q.id);
 
 		await qualificationsService.approve(q.id, adminId);
-		const tags = await userTagsService.getByUser(userId);
+		const tags = await badgesService.getByUser(userId);
 
 		expect(tags.some((t) => t.slug === slug)).toBe(true);
 
 		// cleanup tag and membership
 		const db = openDb();
-		db.prepare("DELETE FROM user_tags WHERE user_id = ?").run(userId);
+		db.prepare("DELETE FROM user_badges WHERE user_id = ?").run(userId);
 		db.prepare("DELETE FROM user_memberships WHERE user_id = ?").run(userId);
 		db.close();
 	});
@@ -186,11 +186,11 @@ describe("qualificationsService.approve", () => {
 		await qualificationsService.approve(q.id, adminId);
 		await qualificationsService.approve(q.id, adminId);
 
-		const tags = await userTagsService.getByUser(userId);
+		const tags = await badgesService.getByUser(userId);
 		expect(tags.filter((t) => t.slug === slug)).toHaveLength(1);
 
 		const db = openDb();
-		db.prepare("DELETE FROM user_tags WHERE user_id = ?").run(userId);
+		db.prepare("DELETE FROM user_badges WHERE user_id = ?").run(userId);
 		db.prepare("DELETE FROM user_memberships WHERE user_id = ?").run(userId);
 		db.close();
 	});
@@ -221,7 +221,7 @@ describe("qualificationsService.reject", () => {
 		const membership = await membershipsService.getByUser(userId);
 		expect(membership).toBeUndefined();
 
-		const tags = await userTagsService.getByUser(userId);
+		const tags = await badgesService.getByUser(userId);
 		expect(tags).toHaveLength(0);
 	});
 });
@@ -245,7 +245,7 @@ describe("qualificationsService.getPendingApplications", () => {
 		expect(pendingAfter.map((p) => p.id)).not.toContain(q.id);
 
 		const db = openDb();
-		db.prepare("DELETE FROM user_tags WHERE user_id = ?").run(userId);
+		db.prepare("DELETE FROM user_badges WHERE user_id = ?").run(userId);
 		db.prepare("DELETE FROM user_memberships WHERE user_id = ?").run(userId);
 		db.close();
 	});

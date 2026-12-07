@@ -1,6 +1,7 @@
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { db } from "~/core/db/connection";
 import { type Review, type ReviewStatus, reviews } from "~/core/reviews/schema";
+import { buildProfileUrl } from "~/core/users/format";
 import { users } from "~/core/users/schema";
 
 export type { Review, ReviewStatus };
@@ -130,6 +131,11 @@ export const reviewsService = {
 		return rows.map((r) => ({
 			...r.review,
 			submitterName: `${r.submitterName} ${r.submitterFamilyName}`.trim(),
+			submitterUrl: buildProfileUrl({
+				id: r.review.submittedBy,
+				name: r.submitterName,
+				familyName: r.submitterFamilyName,
+			}),
 		}));
 	},
 };

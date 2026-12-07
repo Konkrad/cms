@@ -44,10 +44,9 @@ export const AdminEventScan = component$<Props>(({ event }) => {
 	const attendanceUrl = `/admin/${scopeSegment}/events/${event.id}/attendance`;
 
 	return (
-		<div class="container mx-auto px-4 py-8 max-w-4xl">
+		<div>
 			<div class="mb-6">
-				<h1 class="text-3xl font-bold text-gray-900">{event.title}</h1>
-				<p class="mt-2 text-gray-600">
+				<p class="text-gray-600">
 					{t("events.admin.scan.scanTicketsForAttendanceVerification")}
 				</p>
 			</div>

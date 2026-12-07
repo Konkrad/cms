@@ -61,11 +61,11 @@ export const AdminEventApplications = component$<{
 }>(({ data }) => {
 	const decide = useDecideApplication();
 	return (
-		<div class="container mx-auto px-4 py-8 max-w-4xl space-y-6">
+		<div class="space-y-6">
 			<div>
-				<h1 class="text-3xl font-bold text-gray-900">
-					{t("events.admin.applications.title", { title: data.event.title })}
-				</h1>
+				<h2 class="text-lg font-semibold text-gray-900">
+					{t("events.admin.applications.title")}
+				</h2>
 				<p class="mt-2 text-gray-600">
 					{data.event.takesApplications
 						? t("events.admin.applications.intro", {

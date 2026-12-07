@@ -1,7 +1,6 @@
 /**
  * Forms (spec 4.10): a form with answers is locked (its questions can no longer be edited) and
- * Duplicate makes an editable copy; the active form per purpose is picked per scope; an
- * organiser fills in an event's debrief (the active events.debrief form) on its Review tab.
+ * Duplicate makes an editable copy of a survey; an organiser fills in an event's debrief (the active events.debrief form) on its Review tab.
  */
 import type { Browser } from "@playwright/test";
 import {
@@ -94,7 +93,7 @@ test("a form with answers is locked; Duplicate makes an editable copy", async ({
 
 	await page.goto("/admin/root/forms");
 	const row = page.locator(`tr[data-form-id="${formId}"]`);
-	await expect(row).toContainText("(locked)", { timeout: 15_000 });
+	await expect(row).toContainText("Locked", { timeout: 15_000 });
 	await row.getByRole("button", { name: "Duplicate" }).click();
 	await expect(page).toHaveURL(/\/admin\/root\/forms\/[^/]+\/edit\/?$/, {
 		timeout: 15_000,
@@ -104,30 +103,6 @@ test("a form with answers is locked; Duplicate makes an editable copy", async ({
 	expect(page.url()).toContain(copy.id);
 	await expect(page.getByTestId("form-locked")).toHaveCount(0);
 	await expect(page.locator('select[name="builderMode"]')).toBeVisible();
-});
-
-test("a scope picks its own active form for a purpose", async ({
-	adminPage: page,
-}) => {
-	// Uses the events module.
-	requireModules("events");
-	const { formId } = createFormInDb({
-		title: PROPOSAL,
-		scopeId: region.id,
-		purpose: "events.proposal",
-	});
-	await page.goto(`/admin/${region.segment}/forms`);
-	const row = page.locator('[data-purpose="events.proposal"]');
-	await expect(row).toBeVisible({ timeout: 15_000 });
-	// Until it picks one, the region inherits the root's.
-	await expect(row.locator("select option:checked")).toContainText("Inherited");
-	await row.locator("select").selectOption(formId);
-	await row.getByRole("button", { name: "Save" }).click();
-	await expect(page.getByText("Saved.")).toBeVisible({ timeout: 15_000 });
-	await page.reload();
-	await expect(
-		page.locator('[data-purpose="events.proposal"] select option:checked'),
-	).toHaveText(PROPOSAL, { timeout: 15_000 });
 });
 
 test("the organiser fills in the debrief of an event that ended; the reviewer is told", async ({

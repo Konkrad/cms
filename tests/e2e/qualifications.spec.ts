@@ -125,7 +125,7 @@ test("admin approves a claim in the Reviews queue → tag and tier are granted",
 				() => {
 					const db = openDb();
 					const tag = db
-						.prepare("SELECT 1 FROM user_tags WHERE user_id = ? AND slug = ?")
+						.prepare("SELECT 1 FROM user_badges WHERE user_id = ? AND slug = ?")
 						.get(applicant.userId, slug);
 					db.close();
 					return !!tag;
@@ -135,7 +135,9 @@ test("admin approves a claim in the Reviews queue → tag and tier are granted",
 			.toBe(true);
 	} finally {
 		const db = openDb();
-		db.prepare("DELETE FROM user_tags WHERE user_id = ?").run(applicant.userId);
+		db.prepare("DELETE FROM user_badges WHERE user_id = ?").run(
+			applicant.userId,
+		);
 		db.prepare("DELETE FROM user_memberships WHERE user_id = ?").run(
 			applicant.userId,
 		);
@@ -256,7 +258,7 @@ test("verify page works at the root and under a scope prefix", async ({
 		await expect(page.locator("h1")).toHaveText("Already Verified");
 	} finally {
 		const db = openDb();
-		db.prepare("DELETE FROM user_tags WHERE user_id = ?").run(member.userId);
+		db.prepare("DELETE FROM user_badges WHERE user_id = ?").run(member.userId);
 		db.prepare("DELETE FROM user_memberships WHERE user_id = ?").run(
 			member.userId,
 		);

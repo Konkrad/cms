@@ -24,8 +24,8 @@ import { ScopeEvents } from "~theme/routes/scopes/ScopeEvents";
 import { RequirementStep } from "~theme/shared/RequirementStep/RequirementStep";
 import type { ChapterRow } from "./services/statistics";
 import {
-	useDashboardEvents,
 	useEventSettings,
+	useOverviewEvents,
 	useProfileEvents,
 	useScopeEventStatistics,
 	useScopeEvents,
@@ -90,15 +90,15 @@ const ScopeEventsSection = component$<SlotProps["scopePage.sections"]>(
 	},
 );
 
-/** `admin.dashboard.widgets`: the scope's (subtree's) event count and a "new event" link. */
-const DashboardEvents = component$<SlotProps["admin.dashboard.widgets"]>(
+/** `admin.overview.widgets`: the scope's (subtree's) event count and a "new event" link. */
+const OverviewEvents = component$<SlotProps["admin.overview.widgets"]>(
 	({ adminBase }) => {
-		const data = useDashboardEvents();
+		const data = useOverviewEvents();
 		if (!data.value) return null;
 		return (
 			<div
-				class="bg-white rounded-lg shadow-sm p-6"
-				data-testid="dashboard-events"
+				class="bg-white rounded-lg shadow-sm p-5"
+				data-testid="overview-events"
 			>
 				<div class="text-sm text-gray-600 mb-1">
 					{data.value.isRoot
@@ -200,162 +200,165 @@ const ChapterRanking = component$<{
  * `admin.statistics.sections`: how engaged the scope's members are (core,
  * regular, occasional, lost, new, never; chapter or global events, in person or online), then the events of the scope and below and who came.
  */
-const StatisticsEvents = component$<SlotProps["admin.statistics.sections"]>(
-	({ includeBelow, compare }) => {
-		const data = useScopeEventStatistics(includeBelow, compare);
-		const s = data.value;
-		if (!s) return null;
-		// Nothing happened in these events in the last 12 months: one line instead of empty charts.
-		const noEvents =
-			s.eventsPerMonth.every((b) => !b.count) && s.ticketsIssued === 0;
-		return (
-			<section class="space-y-4" data-testid="statistics-events">
-				{s.ranking && compare && (
-					<ChapterRanking rows={s.ranking} mode={compare} />
-				)}
+export const StatisticsEvents = component$<
+	SlotProps["admin.statistics.sections"] & {
+		/** Off on the events list's Statistics tab, whose header already says "Events". */
+		showTitle?: boolean;
+	}
+>(({ includeBelow, compare, showTitle = true }) => {
+	const data = useScopeEventStatistics(includeBelow, compare);
+	const s = data.value;
+	if (!s) return null;
+	// Nothing happened in these events in the last 12 months: one line instead of empty charts.
+	const noEvents =
+		s.eventsPerMonth.every((b) => !b.count) && s.ticketsIssued === 0;
+	return (
+		<section class="space-y-4" data-testid="statistics-events">
+			{s.ranking && compare && (
+				<ChapterRanking rows={s.ranking} mode={compare} />
+			)}
+			{showTitle && (
 				<h3 class="text-lg font-semibold text-gray-900">
 					{t("events.statistics.title")}
 				</h3>
-				<p class="text-sm text-gray-600">
-					{t("events.statistics.membersIntro")}
-				</p>
-				<div class="grid gap-4 md:grid-cols-2">
-					<div class="space-y-2">
-						<StatStack
-							title={t("events.engagement.title")}
-							parts={[
-								{
-									label: t("events.engagement.core"),
-									count: s.engagement.core,
-								},
-								{
-									label: t("events.engagement.regular"),
-									count: s.engagement.regular,
-								},
-								{
-									label: t("events.engagement.occasional"),
-									count: s.engagement.occasional,
-								},
-								{ label: t("events.engagement.new"), count: s.engagement.new },
-								{
-									label: t("events.engagement.lost"),
-									count: s.engagement.lost,
-								},
-								{
-									label: t("events.engagement.never"),
-									count: s.engagement.never,
-								},
-							]}
-							testId="statistics-members-activity"
-						/>
-						<p class="text-xs text-gray-500">
-							{t("events.engagement.rule", {
-								count: s.engagementRule.window,
-								core: s.engagementRule.corePercent,
-								regular: s.engagementRule.regularPercent,
-								min: s.engagementRule.minEvents,
-							})}
-						</p>
-					</div>
-					<div class="space-y-4">
-						<StatStack
-							title={t("events.statistics.eventKinds")}
-							parts={[
-								{
-									label: t("events.statistics.chapterOnly"),
-									count: s.eventKinds.chapterOnly,
-								},
-								{
-									label: t("events.statistics.both"),
-									count: s.eventKinds.both,
-								},
-								{
-									label: t("events.statistics.globalOnly"),
-									count: s.eventKinds.globalOnly,
-								},
-								{
-									label: t("events.statistics.never"),
-									count: s.eventKinds.never,
-								},
-							]}
-						/>
-						<StatStack
-							title={t("events.statistics.formats")}
-							parts={[
-								{
-									label: t("events.statistics.inPersonOnly"),
-									count: s.formats.inPersonOnly,
-								},
-								{
-									label: t("events.statistics.both"),
-									count: s.formats.both,
-								},
-								{
-									label: t("events.statistics.onlineOnly"),
-									count: s.formats.onlineOnly,
-								},
-								{
-									label: t("events.statistics.never"),
-									count: s.formats.never,
-								},
-							]}
-						/>
-					</div>
-				</div>
-				{noEvents ? (
-					<p class="text-sm text-gray-600" data-testid="statistics-no-events">
-						{includeBelow
-							? t("events.statistics.noEvents")
-							: t("events.statistics.noEventsOnThisLevel")}
+			)}
+			<p class="text-sm text-gray-600">{t("events.statistics.membersIntro")}</p>
+			<div class="grid gap-4 md:grid-cols-2">
+				<div class="space-y-2">
+					<StatStack
+						title={t("events.engagement.title")}
+						parts={[
+							{
+								label: t("events.engagement.core"),
+								count: s.engagement.core,
+							},
+							{
+								label: t("events.engagement.regular"),
+								count: s.engagement.regular,
+							},
+							{
+								label: t("events.engagement.occasional"),
+								count: s.engagement.occasional,
+							},
+							{ label: t("events.engagement.new"), count: s.engagement.new },
+							{
+								label: t("events.engagement.lost"),
+								count: s.engagement.lost,
+							},
+							{
+								label: t("events.engagement.never"),
+								count: s.engagement.never,
+							},
+						]}
+						testId="statistics-members-activity"
+					/>
+					<p class="text-xs text-gray-500">
+						{t("events.engagement.rule", {
+							count: s.engagementRule.window,
+							core: s.engagementRule.corePercent,
+							regular: s.engagementRule.regularPercent,
+							min: s.engagementRule.minEvents,
+						})}
 					</p>
-				) : (
-					<>
-						<div class="grid gap-4 md:grid-cols-2">
-							<StatColumns
-								title={t("events.statistics.eventsPerMonth")}
-								buckets={s.eventsPerMonth}
-							/>
-							<StatColumns
-								title={t("events.statistics.attendeesPerMonth")}
-								buckets={s.attendeesPerMonth}
-							/>
-						</div>
-						<div class="grid gap-4 md:grid-cols-2">
-							<StatBars
-								title={t("events.statistics.visits")}
-								rows={[
-									{ label: t("events.statistics.once"), count: s.visits.once },
-									{
-										label: t("events.statistics.twoToFour"),
-										count: s.visits.twoToFour,
-									},
-									{
-										label: t("events.statistics.fivePlus"),
-										count: s.visits.fivePlus,
-									},
-								]}
-							/>
-							<StatTile
-								label={t("events.statistics.noShows")}
-								value={s.ticketsIssued - s.ticketsScanned}
-								hint={t("events.statistics.ofIssued", {
-									count: s.ticketsIssued,
-								})}
-							/>
-						</div>
-						<h4 class="text-base font-semibold text-gray-900">
-							{t("events.statistics.whoCame")}
-						</h4>
-						<DemographicsBars demographics={s.whoCame} />
-						<PlacesBars demographics={s.whoCame} />
-						<BreakdownBars breakdowns={s.breakdowns} />
-						<HomesBars homes={s.homes} />
-					</>
-				)}
-			</section>
-		);
-	},
-);
+				</div>
+				<div class="space-y-4">
+					<StatStack
+						title={t("events.statistics.eventKinds")}
+						parts={[
+							{
+								label: t("events.statistics.chapterOnly"),
+								count: s.eventKinds.chapterOnly,
+							},
+							{
+								label: t("events.statistics.both"),
+								count: s.eventKinds.both,
+							},
+							{
+								label: t("events.statistics.globalOnly"),
+								count: s.eventKinds.globalOnly,
+							},
+							{
+								label: t("events.statistics.never"),
+								count: s.eventKinds.never,
+							},
+						]}
+					/>
+					<StatStack
+						title={t("events.statistics.formats")}
+						parts={[
+							{
+								label: t("events.statistics.inPersonOnly"),
+								count: s.formats.inPersonOnly,
+							},
+							{
+								label: t("events.statistics.both"),
+								count: s.formats.both,
+							},
+							{
+								label: t("events.statistics.onlineOnly"),
+								count: s.formats.onlineOnly,
+							},
+							{
+								label: t("events.statistics.never"),
+								count: s.formats.never,
+							},
+						]}
+					/>
+				</div>
+			</div>
+			{noEvents ? (
+				<p class="text-sm text-gray-600" data-testid="statistics-no-events">
+					{includeBelow
+						? t("events.statistics.noEvents")
+						: t("events.statistics.noEventsOnThisLevel")}
+				</p>
+			) : (
+				<>
+					<div class="grid gap-4 md:grid-cols-2">
+						<StatColumns
+							title={t("events.statistics.eventsPerMonth")}
+							buckets={s.eventsPerMonth}
+						/>
+						<StatColumns
+							title={t("events.statistics.attendeesPerMonth")}
+							buckets={s.attendeesPerMonth}
+						/>
+					</div>
+					<div class="grid gap-4 md:grid-cols-2">
+						<StatBars
+							title={t("events.statistics.visits")}
+							rows={[
+								{ label: t("events.statistics.once"), count: s.visits.once },
+								{
+									label: t("events.statistics.twoToFour"),
+									count: s.visits.twoToFour,
+								},
+								{
+									label: t("events.statistics.fivePlus"),
+									count: s.visits.fivePlus,
+								},
+							]}
+						/>
+						<StatTile
+							label={t("events.statistics.noShows")}
+							value={s.ticketsIssued - s.ticketsScanned}
+							hint={t("events.statistics.ofIssued", {
+								count: s.ticketsIssued,
+							})}
+						/>
+					</div>
+					<h4 class="text-base font-semibold text-gray-900">
+						{t("events.statistics.whoCame")}
+					</h4>
+					<DemographicsBars demographics={s.whoCame} />
+					<PlacesBars demographics={s.whoCame} />
+					<BreakdownBars breakdowns={s.breakdowns} />
+					<HomesBars homes={s.homes} />
+				</>
+			)}
+		</section>
+	);
+});
 
 /** The events module's slot components (manifest `slots`; listed in the client-safe registry). */
 export const eventsSlots: SlotComponents = {
@@ -363,6 +366,6 @@ export const eventsSlots: SlotComponents = {
 	"profile.settings": EventSettings,
 	"userPage.sections": UserPageEvents,
 	"scopePage.sections": ScopeEventsSection,
-	"admin.dashboard.widgets": DashboardEvents,
+	"admin.overview.widgets": OverviewEvents,
 	"admin.statistics.sections": StatisticsEvents,
 };

@@ -622,7 +622,7 @@ export const eventsService = {
 		return Number(row?.count ?? 0);
 	},
 
-	/** Events that are not deleted, owned by any of the given scopes (admin dashboard widget). */
+	/** Events that are not deleted, owned by any of the given scopes (admin overview figure). */
 	async countActiveInScopes(scopeIds: readonly string[]): Promise<number> {
 		if (scopeIds.length === 0) return 0;
 		const [row] = await db

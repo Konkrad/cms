@@ -15,8 +15,8 @@ import { eventsPages } from "./pages";
 import { eventsRequirements } from "./requirements";
 import eventsSchema from "./schema";
 import { organizersService } from "./services/attendance";
+import { badgeRulesService } from "./services/badge-rules";
 import { eventsService } from "./services/events";
-import { tagRulesService } from "./services/tag-rules";
 import { eventsSettings } from "./settings";
 
 export const eventsModule = defineModule({
@@ -31,7 +31,8 @@ export const eventsModule = defineModule({
 			{
 				path: "events",
 				label: t("events.module.events"),
-				order: 30,
+				group: "daily",
+				order: 10,
 				scopes: "all",
 				// An event's organisers (its creator and the people added to it) run that event
 				// without a role on its scope.
@@ -67,14 +68,14 @@ export const eventsModule = defineModule({
 	// Statistics: how engaged people are (engagement window and thresholds).
 	settings: eventsSettings,
 	// Profile events and settings (food preference, photo consent), the scope home page's
-	// events, the admin dashboard's event count and the statistics page's events section;
+	// events, the admin overview's event count and the statistics page's events section;
 	// components in slots.tsx.
 	slots: [
 		"profile.sections",
 		"profile.settings",
 		"userPage.sections",
 		"scopePage.sections",
-		"admin.dashboard.widgets",
+		"admin.overview.widgets",
 		"admin.statistics.sections",
 	],
 	notifications: [
@@ -91,10 +92,10 @@ export const eventsModule = defineModule({
 	// the message to the waitlist when ticket sales open (#144).
 	schedules: [
 		{
-			id: "tag-rules",
+			id: "badge-rules",
 			every: "1d",
 			run: async () => {
-				await tagRulesService.evaluateRulesForAll();
+				await badgeRulesService.evaluateRulesForAll();
 			},
 		},
 		{
@@ -141,6 +142,7 @@ export const eventsModule = defineModule({
 	// A chapter's public event is published when its proposal is approved (lazy: see payments).
 	reviews: {
 		event: {
+			label: t("events.module.eventProposal"),
 			onApproved: async (ctx, decision) =>
 				(await import("./review")).onEventApproved(ctx, decision),
 			onRejected: async (ctx, decision) =>
@@ -149,6 +151,7 @@ export const eventsModule = defineModule({
 		// Applications to `application` events: the event's organisers (and the scope's
 		// managers) accept or reject them; the module sends the emails (lazy, like the above).
 		application: {
+			label: t("events.module.eventApplication"),
 			required: "always",
 			deciders: "scope-managers",
 			ownEmails: ["requested", "approved", "rejected"],

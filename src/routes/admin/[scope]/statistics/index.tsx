@@ -1,5 +1,5 @@
 import { component$ } from "@qwik.dev/core";
-import { type DocumentHead, routeLoader$ } from "@qwik.dev/router";
+import { type DocumentHead, Link, routeLoader$ } from "@qwik.dev/router";
 import type { StatisticsCompare } from "~/contracts/slots";
 import {
 	BreakdownBars,
@@ -46,7 +46,10 @@ export const useStatistics = routeLoader$(async (event) => {
 	});
 });
 
-/** Link to the statistics page with these view settings (kept in the address, so shareable). */
+/**
+ * Link to the statistics page with these view settings (kept in the address, so shareable). The
+ * controls navigate in place (`scroll={false}`): the page stays where the reader is.
+ */
 function statisticsHref(
 	base: string,
 	includeBelow: boolean,
@@ -77,50 +80,56 @@ const ActivityControls = component$<{
 			{t("admin.statistics.view.label")}
 		</span>
 		<div class="flex gap-1 bg-white rounded-lg shadow-sm p-1">
-			<a
+			<Link
+				scroll={false}
 				href={statisticsHref(base, false, compare)}
 				class={choice(!includeBelow)}
 			>
 				{t("admin.statistics.view.own")}
-			</a>
-			<a
+			</Link>
+			<Link
+				scroll={false}
 				href={statisticsHref(base, true, compare)}
 				class={choice(includeBelow)}
 			>
 				{t("admin.statistics.view.all")}
-			</a>
+			</Link>
 		</div>
 		{hasChildren && (
 			<div class="flex gap-1 bg-white rounded-lg shadow-sm p-1 ml-auto">
 				{compare ? (
 					<>
-						<a
+						<Link
+							scroll={false}
 							href={statisticsHref(base, includeBelow, "leaves")}
 							class={choice(compare === "leaves")}
 						>
 							{t("admin.statistics.compare.leaves")}
-						</a>
-						<a
+						</Link>
+						<Link
+							scroll={false}
 							href={statisticsHref(base, includeBelow, "children")}
 							class={choice(compare === "children")}
 						>
 							{t("admin.statistics.compare.children")}
-						</a>
-						<a
+						</Link>
+						<Link
+							scroll={false}
 							href={statisticsHref(base, includeBelow, null)}
 							class={choice(false)}
 						>
 							{t("admin.statistics.compare.hide")}
-						</a>
+						</Link>
 					</>
 				) : (
-					<a
+					<Link
+						scroll={false}
 						href={statisticsHref(base, includeBelow, "leaves")}
 						class={choice(false)}
 						data-testid="statistics-compare"
 					>
 						{t("admin.statistics.compare.show")}
-					</a>
+					</Link>
 				)}
 			</div>
 		)}

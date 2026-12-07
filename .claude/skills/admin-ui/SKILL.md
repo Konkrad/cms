@@ -17,7 +17,7 @@ The admin is core, not themeable. It grew per feature (15 flat tabs, three unrel
 
 | Level | Rule |
 |---|---|
-| 1. Top bar | `Overview · Reviews │ daily sections │ More ▾ Setup ▾ System ▾`, the same order for every role. A role sees fewer entries, never renamed ones. A drop-down whose page is open names it: "Setup › Badges". The chapter switcher sits at the left end, only on a site with chapters. "View site ↗" at the right. |
+| 1. Top bar | `Overview · Reviews │ daily sections │ More ▾ Setup ▾ System ▾`, the same order for every role. A role sees fewer entries, never renamed ones. A drop-down whose page is open names it: "Setup › Badges". The chapter switcher sits at the left end, only on a site with chapters. |
 | 2. Breadcrumbs | One line above every page, from the nav model: without chapters `Overview › [menu] › Section`, with chapters `Organisation › Berlin › [menu] › Section`. A menu name is plain text. On an item page the section crumb is the way back: no "← Back" links on pages. |
 | 3. Page header | Title, one line of intro, actions on the right with the main button last. |
 | 4. Tabs | One style, directly under the header, left-aligned. Only on item pages (header + at most 5 tabs, only when there are 2 or more jobs; Summary first, Settings last with the danger zone) and on lists that have a Statistics tab. |

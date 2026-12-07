@@ -1,6 +1,5 @@
 import { component$ } from "@qwik.dev/core";
 import { type DocumentHead, Link, routeLoader$ } from "@qwik.dev/router";
-import { Button } from "~/components/ui/Button/Button";
 import { StatColumns, StatTile } from "~/core/admin/StatBars/StatBars";
 import { t } from "~/core/i18n";
 import { notificationOutboxService } from "~/core/notifications/outbox.service";
@@ -166,23 +165,6 @@ export default component$(() => {
 					title={t("admin.statistics.joinedPerMonth")}
 					buckets={d.joinedPerMonth}
 				/>
-			</section>
-
-			<section class="space-y-3">
-				<h3 class="text-sm font-semibold text-gray-700">
-					{t("admin.overview.create")}
-				</h3>
-				<div class="flex flex-wrap gap-2">
-					<Button href={`${d.base}/notes`} variant="secondary" size="sm">
-						{t("admin.overview.newNote")}
-					</Button>
-					<Button href={`${d.base}/articles/new`} variant="secondary" size="sm">
-						{t("admin.overview.newArticle")}
-					</Button>
-					<Button href={`${d.base}/pages/new`} variant="secondary" size="sm">
-						{t("admin.overview.newPage")}
-					</Button>
-				</div>
 			</section>
 		</div>
 	);

@@ -8,7 +8,6 @@ import { useSubmitRequirement } from "~/core/setup-actions";
 import {
 	Alert,
 	BreakdownBars,
-	Button,
 	DemographicsBars,
 	formatNumber,
 	HomesBars,
@@ -90,31 +89,24 @@ const ScopeEventsSection = component$<SlotProps["scopePage.sections"]>(
 	},
 );
 
-/** `admin.overview.widgets`: the scope's (subtree's) event count and a "new event" link. */
-const OverviewEvents = component$<SlotProps["admin.overview.widgets"]>(
-	({ adminBase }) => {
-		const data = useOverviewEvents();
-		if (!data.value) return null;
-		return (
-			<div
-				class="bg-white rounded-lg shadow-sm p-5"
-				data-testid="overview-events"
-			>
-				<div class="text-sm text-gray-600 mb-1">
-					{data.value.isRoot
-						? t("events.slots.totalEvents")
-						: t("events.slots.groupEvents")}
-				</div>
-				<div class="text-3xl font-bold text-green-600">{data.value.count}</div>
-				<div class="mt-3">
-					<Button href={`${adminBase}/events/new`} variant="secondary">
-						{t("events.slots.newEvent")}
-					</Button>
-				</div>
+/** `admin.overview.widgets`: the scope's (subtree's) event count. */
+const OverviewEvents = component$<SlotProps["admin.overview.widgets"]>(() => {
+	const data = useOverviewEvents();
+	if (!data.value) return null;
+	return (
+		<div
+			class="bg-white rounded-lg shadow-sm p-5"
+			data-testid="overview-events"
+		>
+			<div class="text-sm text-gray-600 mb-1">
+				{data.value.isRoot
+					? t("events.slots.totalEvents")
+					: t("events.slots.groupEvents")}
 			</div>
-		);
-	},
-);
+			<div class="text-3xl font-bold text-green-600">{data.value.count}</div>
+		</div>
+	);
+});
 
 /** The scopes directly below, most people who came first (`ScopeEventStatistics.chapters`). */
 const ChapterRanking = component$<{

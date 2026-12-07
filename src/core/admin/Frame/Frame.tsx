@@ -91,7 +91,8 @@ export const ViewSelect = component$<{
 				class="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm"
 				data-testid={testId ?? "view-select"}
 				onChange$={(_, el) => {
-					if (el.value !== current) navigate(el.value);
+					// A filter changes the list in place: the page keeps its scroll position.
+					if (el.value !== current) navigate(el.value, { scroll: false });
 				}}
 			>
 				{options.map((o) => (

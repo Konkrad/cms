@@ -1,6 +1,5 @@
 import { component$, Slot } from "@qwik.dev/core";
 import { routeLoader$ } from "@qwik.dev/router";
-import { Button } from "~/components/ui/Button/Button";
 import { AdminNav } from "~/core/admin/AdminNav";
 import { Breadcrumbs } from "~/core/admin/Breadcrumbs";
 import { buildAdminNav } from "~/core/admin/nav";
@@ -11,7 +10,7 @@ import { activeAdminSections } from "~/core/registry/manifests";
 import { itemManagerAccess } from "~/core/registry/module-admin";
 import { pendingReviewCount } from "~/core/reviews/reviews";
 import { sectionAllowedOn } from "~/core/router/modules";
-import { adminUrl, scopeUrl } from "~/core/router/scope-path";
+import { adminUrl } from "~/core/router/scope-path";
 import {
 	ADMIN_ACCESS,
 	canManageScope,
@@ -115,11 +114,6 @@ export default component$(() => {
 						/>
 					)}
 					<AdminNav nav={a.nav} />
-					<div class="ml-auto">
-						<Button href={scopeUrl(a.scope.path)} variant="secondary" size="sm">
-							{t("admin.layout.viewSite")}
-						</Button>
-					</div>
 				</div>
 			</header>
 			<main class="mx-auto max-w-7xl px-4 py-5 md:py-6">

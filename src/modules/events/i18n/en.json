@@ -489,7 +489,6 @@
 	"events.service.youMustBeAMember": "You must be a member of this group to join this event",
 	"events.slots.eventSettings": "Event settings",
 	"events.slots.groupEvents": "Group Events",
-	"events.slots.newEvent": "+ New Event",
 	"events.slots.save": "Save",
 	"events.slots.saved": "Saved.",
 	"events.slots.totalEvents": "Total Events",

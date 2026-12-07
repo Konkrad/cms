@@ -489,7 +489,6 @@
 	"events.service.youMustBeAMember": "Du musst Mitglied dieser Gruppe sein, um an dieser Veranstaltung teilzunehmen",
 	"events.slots.eventSettings": "Veranstaltungseinstellungen",
 	"events.slots.groupEvents": "Veranstaltungen der Gruppe",
-	"events.slots.newEvent": "+ Neue Veranstaltung",
 	"events.slots.save": "Speichern",
 	"events.slots.saved": "Gespeichert.",
 	"events.slots.totalEvents": "Veranstaltungen gesamt",

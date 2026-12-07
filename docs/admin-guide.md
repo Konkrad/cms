@@ -12,8 +12,8 @@ platform, regardless of the public site's branding, so this guide applies
 no matter which community or organization you're managing.
 
 ![Admin dashboard nav](./images/admin-event-create.png)
-*The admin menu is one bar across the top: Overview (what is waiting for you,
-the headline figures and shortcuts) and Reviews, then the daily work (Events,
+*The admin menu is one bar across the top: Overview (what is waiting for you
+and the headline figures) and Reviews, then the daily work (Events,
 Notes, Articles, Members), then three menus: More (Pages, Elections, Deals,
 Jobs, Forms), Setup (Badges, Qualifications, Organisation or Chapter settings)
 and, for the organisation only, System (Payments: every payment with its

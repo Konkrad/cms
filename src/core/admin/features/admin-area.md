@@ -38,7 +38,7 @@ One row across the top, the same order for everyone; a person sees fewer entries
 | Setup ▾ | Badges and the organisation's settings (organisation), qualifications, the chapter's settings (chapter) |
 | System ▾ | Payments, system health (organisation only) |
 
-While a page from a menu is open, the menu names it ("Setup › Badges"). On a site with chapters, the bar starts with the chapter's name, a menu to the other chapters the person manages. "View site" opens the chapter's public page.
+While a page from a menu is open, the menu names it ("Setup › Badges"). On a site with chapters, the bar starts with the chapter's name, a menu to the other chapters the person manages.
 
 Above every page one line shows where it is: Overview › Setup › Badges, or with chapters Organisation › Berlin › Events. On an event's own pages, Events is the way back.
 
@@ -46,7 +46,7 @@ Above every page one line shows where it is: Overview › Setup › Badges, or w
 Every page starts the same way: a title, one line saying what the page is for (on an item: its date and status), and its buttons on the right. Under it, where needed, one row of tabs and then one row of filters (search and drop-downs). An item has at most five tabs, Summary first and Settings (with deleting) last; a tab holding several lists switches between them with a Show drop-down. Only full-screen editors such as the page builder look different. Events are the first area on this frame ([[events]]); the other pages follow area by area, and a check fails when a new page leaves it out.
 
 ## Overview
-The first page of every admin: what is waiting for the person (submissions to review; on the organisation also notifications that could not be delivered and failing background jobs, linking to system health), the headline figures (members, new members in the last 30 days, notes and articles of the last 12 months, events, new members per month) and shortcuts to create a note, article or page. The full counts are on the statistics page ([[statistics]]), opened from the overview.
+The first page of every admin: what is waiting for the person (submissions to review; on the organisation also notifications that could not be delivered and failing background jobs, linking to system health), the headline figures (members, new members in the last 30 days, notes and articles of the last 12 months, events, new members per month). Nothing is created from the overview: each item is created on its own page. The full counts are on the statistics page ([[statistics]]), opened from the overview.
 
 ## Rules
 - Everything shown is limited to the chapter and the chapters below it. An item from another branch answers "not found", even by direct address.
@@ -56,6 +56,7 @@ The first page of every admin: what is waiting for the person (submissions to re
 - The admin area always uses the built-in design; the theme does not apply.
 
 ## Decisions
+- 2026-12: no "View site" link in the top bar and no create shortcuts on the overview (note, article, page, event); each list has its own New button.
 - One admin area per chapter instead of one back office, so chapters manage themselves without seeing other chapters' data.
 - 2026-12: the menu, a row of 15 tabs that grew with every module, became a top bar ordered by how often things are used: daily work as links, the rest in More, Setup and System menus. A grouped sidebar was tried first and rejected. The dashboard became the Overview, which leads with what is waiting.
 - 2026-12: one word for every level below the organisation: **chapter**. A site needs no chapters; the chapter parts appear once the first one exists.

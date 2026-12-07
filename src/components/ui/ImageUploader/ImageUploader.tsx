@@ -106,11 +106,17 @@ export const ImageUploader = component$((props: ImageUploaderProps) => {
 				hideProgressDetails: false,
 				hideUploadButton: !props.autoUpload,
 				proudlyDisplayPoweredByUppy: false,
-				autoOpen: props.crop ? "imageEditor" : undefined,
-				plugins: props.crop ? ["ImageEditor"] : undefined,
-				locale: props.crop
-					? { strings: { save: t("core.ui.imageUploader.confirmCrop") } }
-					: undefined,
+				// Only set when cropping: an explicit undefined replaces Uppy's defaults (`plugins`
+				// must stay a list, or the Dashboard throws on install).
+				...(props.crop
+					? {
+							autoOpen: "imageEditor" as const,
+							plugins: ["ImageEditor"],
+							locale: {
+								strings: { save: t("core.ui.imageUploader.confirmCrop") },
+							},
+						}
+					: {}),
 			})
 			.use(ImageEditor, {
 				target: Dashboard as any,

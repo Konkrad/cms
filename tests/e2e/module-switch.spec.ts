@@ -36,13 +36,10 @@ test.describe("Module switch", () => {
 		const admin = await page.goto("/admin/root/events");
 		expect(admin?.status()).toBe(active ? 200 : 404);
 
-		await page.goto("/profile");
+		await page.goto("/profile/settings");
 		await expect(page.locator("h1, h2").first()).toBeVisible({
 			timeout: 15000,
 		});
-		await expect(page.getByTestId("profile-upcoming-events")).toHaveCount(
-			active ? 1 : 0,
-		);
 		await expect(page.getByTestId("event-settings")).toHaveCount(
 			active ? 1 : 0,
 		);

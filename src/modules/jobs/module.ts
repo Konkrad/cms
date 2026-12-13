@@ -23,6 +23,8 @@ export const jobsModule = defineModule({
 	},
 	menuLinks: [{ key: "jobs", label: t("jobs.module.jobs"), url: "/jobs" }],
 	notifications: [jobApprovedNotification],
+	// "My things": the listings the user posted.
+	userThings: async (user) => (await import("./things")).jobThings(user),
 	// Listings are approved in core's Reviews queue (review.ts).
 	reviews: { job: jobReview },
 	// `jobs:job:<id>` → `<scope path>/jobs/<id>`.

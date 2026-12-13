@@ -72,6 +72,8 @@ export interface NotificationDefinition<D = Record<string, unknown>> {
 export interface SiteUpdate {
 	text: string;
 	href: string;
+	/** The thing it is about (`<module>:<type>:<id>`): the update shows on that thing's card. */
+	ref?: string;
 }
 
 const ID_PATTERN = /^[a-z0-9-]+\.[a-z0-9.-]+$/;

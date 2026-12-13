@@ -1,6 +1,6 @@
 import type { Component } from "@qwik.dev/core";
 import type { ZodObject } from "zod";
-import type { PersonalTodo } from "~/contracts/notifications";
+import type { MyThing, PersonalTodo } from "~/contracts/notifications";
 import type { SlotComponents, SlotName, SlotProps } from "~/contracts/slots";
 import type { AdminNavGroup } from "~/core/admin/nav";
 import type { ModuleSeed } from "~/core/db/seed";
@@ -272,6 +272,15 @@ export interface ModuleDefinition {
 	 * Used only while active. Server-only.
 	 */
 	userTodos?: (user: { id: string }) => Promise<PersonalTodo[]>;
+	/**
+	 * The person's own things as cards for "My things" on their profile (events they organise or
+	 * go to, their job listings, …), every one with its `ref`. Core adds the matching to-dos
+	 * (`userTodos` with the same `ref`) and the latest update about it. Only on the profile, not
+	 * on every page. Used only while active. Server-only.
+	 */
+	userThings?: (user: {
+		id: string;
+	}) => Promise<Omit<MyThing, "action" | "update">[]>;
 }
 
 /** What `adminTodos` is called with. */

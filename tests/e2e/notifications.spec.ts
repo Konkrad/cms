@@ -146,7 +146,7 @@ test.describe("Notifications — optional notifications and preferences", () => 
 		const session = createUserSession("user", "notify-toggle");
 		const { context, page } = await loggedInPage(browser, session.sessionToken);
 		try {
-			await page.goto("/profile");
+			await page.goto("/profile/settings");
 			const item = page.locator(
 				'#notification-settings li[data-notification="jobs.approved"][data-channel="email"]',
 			);

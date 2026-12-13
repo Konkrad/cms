@@ -32,6 +32,7 @@ export const jobApprovedNotification = defineNotification<{
 						jobTitle: data.jobTitle,
 					}),
 					href,
+					ref: `jobs:job:${data.jobId}`,
 				}
 			: null;
 	},

@@ -28,24 +28,17 @@ import {
 
 const MODULE = "events";
 
-const fetchOwnProfileEvents = server$(async function () {
-	const user = await requireModuleAuth(this as RequestEventCommon, MODULE);
-	return assertNoPrivateFields(await profileEventsOf(user.id));
-});
-
 const fetchUserPageEvents = server$(async function (userId: string) {
 	// The public profile page is login-only; the events a user attends are public to members.
 	await requireModuleAuth(this as RequestEventCommon, MODULE);
 	return assertNoPrivateFields(await profileEventsOf(userId));
 });
 
-/** Upcoming and past events of a profile (`profile.sections`: own; `userPage.sections`: `userId`). */
-export function useProfileEvents(userId?: string) {
+/** Upcoming and past events a user said "yes" to (`userPage.sections`). */
+export function useProfileEvents(userId: string) {
 	const data = useSignal<ProfileEventsData | null>(null);
 	useTask$(async () => {
-		data.value = userId
-			? await fetchUserPageEvents(userId)
-			: await fetchOwnProfileEvents();
+		data.value = await fetchUserPageEvents(userId);
 	});
 	return data;
 }

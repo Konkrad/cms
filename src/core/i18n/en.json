@@ -767,5 +767,10 @@
 	"core.ui.imageUploader.uploading": "Uploading…",
 	"core.ui.imageUploader.change": "Change",
 	"core.todos.reviewsWaiting_one": "{count} submission to review in {scope}",
-	"core.todos.reviewsWaiting_other": "{count} submissions to review in {scope}"
+	"core.todos.reviewsWaiting_other": "{count} submissions to review in {scope}",
+	"core.things.toDo": "To do",
+	"core.things.open": "Open",
+	"core.things.update": "Update",
+	"core.profile.homeTitle": "My home",
+	"core.profile.settingsTitle": "Settings"
 }

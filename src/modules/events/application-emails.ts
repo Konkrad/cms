@@ -49,6 +49,7 @@ export const applicationReceivedNotification = defineNotification<{
 						title: c.event.title,
 					}),
 					href: c.tabUrl,
+					ref: `events:event:${c.event.id}`,
 				}
 			: null;
 	},
@@ -101,6 +102,7 @@ export const applicationDecidedNotification = defineNotification<{
 					})
 				: t("events.notifications.applicationDecided.rejectedSite", { title }),
 			href: c.eventUrl,
+			ref: `events:event:${c.event.id}`,
 		};
 	},
 	render: {

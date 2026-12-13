@@ -38,6 +38,7 @@ export async function listUpdates(
 						href: `/profile/updates/${row.id}`,
 						createdAt: row.createdAt,
 						unread: row.readAt === null,
+						ref: entry.ref,
 					},
 				]
 			: [];

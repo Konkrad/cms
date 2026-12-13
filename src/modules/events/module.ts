@@ -67,11 +67,10 @@ export const eventsModule = defineModule({
 	},
 	// Statistics: how engaged people are (engagement window and thresholds).
 	settings: eventsSettings,
-	// Profile events and settings (food preference, photo consent), the scope home page's
+	// Settings (food preference, photo consent), the events on a profile page, the scope home page's
 	// events, the admin overview's event count and the statistics page's events section;
 	// components in slots.tsx.
 	slots: [
-		"profile.sections",
 		"profile.settings",
 		"userPage.sections",
 		"scopePage.sections",
@@ -92,6 +91,8 @@ export const eventsModule = defineModule({
 		(await import("./debrief")).overdueDebriefTodos(ctx),
 	// The organiser's own "To do": drafts to submit, applications to decide, debriefs.
 	userTodos: async (user) => (await import("./todos")).organiserTodos(user),
+	// "My things": one card per event the user organises, goes to, holds tickets for or applied to.
+	userThings: async (user) => (await import("./things")).eventThings(user),
 	// Participation badges (tag rules) for events that have ended since (also run on each RSVP),
 	// the debrief requests to organisers of ended events (spec 5.2; lazy like the handlers), and
 	// the message to the waitlist when ticket sales open (#144).

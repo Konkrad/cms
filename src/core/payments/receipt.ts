@@ -33,6 +33,7 @@ export const paymentReceiptNotification = defineNotification<{
 				total: formatMoney(payment.amount, payment.currency),
 			}),
 			href: href ?? "/profile",
+			ref: payment.subjectRef ?? undefined,
 		};
 	},
 	render: {

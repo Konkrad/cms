@@ -46,6 +46,7 @@ export const ticketConfirmationNotification =
 							title: event.title,
 						}),
 						href: "/profile/tickets",
+						ref: `events:event:${event.id}`,
 					}
 				: null;
 		},
@@ -165,6 +166,7 @@ export const debriefRequestedNotification = defineNotification<{
 						title: event.title,
 					}),
 			href: `${await eventReviewTab(event)}#event-debrief`,
+			ref: `events:event:${event.id}`,
 		};
 	},
 	render: {
@@ -225,6 +227,7 @@ export const debriefSubmittedNotification = defineNotification<{
 						title: event.title,
 					}),
 					href: `${await eventReviewTab(event)}#event-debrief`,
+					ref: `events:event:${event.id}`,
 				}
 			: null;
 	},
@@ -274,6 +277,7 @@ export const salesOpenNotification = defineNotification<{ eventId: string }>({
 						title: event.title,
 					}),
 					href: await itemUrl("events:event", event),
+					ref: `events:event:${event.id}`,
 				}
 			: null;
 	},

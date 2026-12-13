@@ -61,5 +61,11 @@
 	"jobs.views.saveChanges": "Änderungen speichern",
 	"jobs.views.saving": "Wird gespeichert…",
 	"jobs.views.submitForReview": "Zur Prüfung einreichen",
-	"jobs.views.submitting": "Wird eingereicht…"
+	"jobs.views.submitting": "Wird eingereicht…",
+	"jobs.things.jobListing": "Stellenanzeige",
+	"jobs.things.runsUntil": "Läuft bis {date}",
+	"jobs.things.expired": "Abgelaufen",
+	"jobs.things.live": "Online",
+	"jobs.things.changesRequested": "Änderungen erbeten",
+	"jobs.things.waitingForApproval": "Wartet auf Freigabe"
 }

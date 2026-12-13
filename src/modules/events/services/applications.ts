@@ -98,6 +98,17 @@ export const applicationsService = {
 		return (await this.getFor(eventId, userId))?.status === "accepted";
 	},
 
+	/** The user's own applications (event and status), for "My things". */
+	async listByUser(userId: string) {
+		return db
+			.select({
+				eventId: eventApplications.eventId,
+				status: eventApplications.status,
+			})
+			.from(eventApplications)
+			.where(eq(eventApplications.userId, userId));
+	},
+
 	/** An event's applications with the applicant's public profile, oldest first. */
 	async listForEvent(eventId: string) {
 		return db

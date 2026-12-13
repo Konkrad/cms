@@ -767,5 +767,10 @@
 	"core.ui.imageUploader.uploading": "Wird hochgeladen…",
 	"core.ui.imageUploader.change": "Ändern",
 	"core.todos.reviewsWaiting_one": "{count} Einreichung zu prüfen in {scope}",
-	"core.todos.reviewsWaiting_other": "{count} Einreichungen zu prüfen in {scope}"
+	"core.todos.reviewsWaiting_other": "{count} Einreichungen zu prüfen in {scope}",
+	"core.things.toDo": "Zu erledigen",
+	"core.things.open": "Öffnen",
+	"core.things.update": "Neuigkeit",
+	"core.profile.homeTitle": "Mein Bereich",
+	"core.profile.settingsTitle": "Einstellungen"
 }

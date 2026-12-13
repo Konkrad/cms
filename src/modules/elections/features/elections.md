@@ -32,7 +32,7 @@ stateDiagram-v2
 - Admins of the organisation and of any chapter run elections for it. Their elections list also shows the chapters below, with a Chapter column saying who runs each one.
 - **Who an election is for:** the organisation's elections are for every logged-in member. A chapter's (or a country's) election is for the members of that chapter and of the chapters below it, and for people with a role there; nobody else sees it, opens it or applies. Seeing an election does not mean being able to apply: a required membership level is checked when applying, and once voting starts nobody applies.
 - **Finding an election:** there is one Elections page. It lists every election open for applications or voting that is for the person, each marked with the chapter that runs it. A chapter's elections address leads to the same page. Each election has its own page under its chapter; its admin page has "View on site" and "Copy link", so organisers can share it in a note or an email.
-- People follow their own applications (status, date and the reviewer's feedback on a rejection) in the Election History section of their profile.
+- People follow their own applications (status, date and the reviewer's feedback on a rejection) in the Election History section of their personal home ([[personal-home]]).
 
 ## Decisions
 - Voting itself is left to a dedicated tool; the CMS handles candidates and information.
@@ -40,5 +40,5 @@ stateDiagram-v2
 - 2026-11: elected candidates get no board badge automatically; this is not wanted, admins add it by hand ([[badges]]).
 - 2026-12: one Elections page instead of one per chapter, because there are few elections at a time and people look for theirs, not a chapter's. A chapter's election is for its members only, so the page shows people the organisation's elections and their own chapters'. Organisers share an election's own link from its admin page. Nobody is emailed when an election opens; organisers announce it themselves.
 - 2026-12: the separate "My Election Applications" page was dropped; the profile is the one place for a person's own things, and its election section now shows what that page showed.
-- **Open:** the profile's Election History appears only once a person has applied, so "My applications" leads to a profile without it before then.
+- **Open:** the Election History on the personal home appears only once a person has applied, so "My applications" leads to a home without it before then.
 - **Open:** a note's "About" link to an election shows only on the note's own page, not on its card in the news.

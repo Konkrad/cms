@@ -30,14 +30,6 @@ import {
 	useScopeEvents,
 } from "./useEventsSlots";
 
-/** `profile.sections`: the events the viewer said "yes" to. */
-const OwnProfileEvents = component$<SlotProps["profile.sections"]>(() => {
-	const data = useProfileEvents();
-	return data.value ? (
-		<ProfileEvents upcoming={data.value.upcoming} past={data.value.past} />
-	) : null;
-});
-
 /** `userPage.sections`: the events another user said "yes" to. */
 const UserPageEvents = component$<SlotProps["userPage.sections"]>(
 	({ userId }) => {
@@ -354,7 +346,6 @@ export const StatisticsEvents = component$<
 
 /** The events module's slot components (manifest `slots`; listed in the client-safe registry). */
 export const eventsSlots: SlotComponents = {
-	"profile.sections": OwnProfileEvents,
 	"profile.settings": EventSettings,
 	"userPage.sections": UserPageEvents,
 	"scopePage.sections": ScopeEventsSection,

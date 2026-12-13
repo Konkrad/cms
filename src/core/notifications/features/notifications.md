@@ -14,7 +14,7 @@ Every email and Telegram message goes through one system. A feature only says *"
 ```mermaid
 flowchart LR
     F["A feature<br/>(e.g. ticket sold)"] --> O[("Outbox")]
-    F --> UP["Update on the<br/>person's profile"]
+    F --> UP["Update on the<br/>person's home"]
     O --> W["Timer<br/>(every 5 seconds)"]
     W --> E["Email to a user"]
     W --> T["Team Telegram channel"]
@@ -25,8 +25,8 @@ flowchart LR
 ## Rules
 - Every notification is declared once, with its channels and whether people may turn it off.
 - Recipients are users (email) or the **team channel** on Telegram (e.g. the sale alert in [[ticket-checkout]]).
-- Notifications people may turn off carry a one-click unsubscribe link; users manage them in their profile.
-- Every notification to a person is also kept on the site as an update on their profile, also when they turned the email off ([[personal-home]]).
+- Notifications people may turn off carry a one-click unsubscribe link; users manage them in their settings.
+- Every notification to a person is also kept on the site as an update on their personal home, also when they turned the email off ([[personal-home]]).
 - The **login email is the only exception**: it is sent immediately, because the user is waiting for it.
 - Platform admins see failed messages and can retry them.
 

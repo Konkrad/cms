@@ -622,6 +622,46 @@ export const eventsService = {
 			.orderBy(events.startDate);
 	},
 
+	/** Ids of every event the user organises (created, or added with the organiser role). */
+	async listOrganisedIds(userId: string): Promise<string[]> {
+		const organised = db
+			.select({ id: eventOrganizers.eventId })
+			.from(eventOrganizers)
+			.where(
+				and(
+					eq(eventOrganizers.userId, userId),
+					eq(eventOrganizers.role, "organiser"),
+				),
+			);
+		const rows = await db
+			.select({ id: events.id })
+			.from(events)
+			.where(
+				and(
+					isNull(events.deletedAt),
+					or(eq(events.userId, userId), inArray(events.id, organised)),
+				),
+			);
+		return rows.map((r) => r.id);
+	},
+
+	/** What a card in "My things" needs of these events (deleted ones are left out). */
+	async listCardsByIds(ids: readonly string[]) {
+		if (ids.length === 0) return [];
+		return db
+			.select({
+				id: events.id,
+				scopeId: events.scopeId,
+				slug: events.slug,
+				title: events.title,
+				status: events.status,
+				startDate: events.startDate,
+				endDate: events.endDate,
+			})
+			.from(events)
+			.where(and(inArray(events.id, [...ids]), isNull(events.deletedAt)));
+	},
+
 	async listDebriefsRequestedBefore(scopeIds: string[] | null, before: Date) {
 		return db
 			.select({

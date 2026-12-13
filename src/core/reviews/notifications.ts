@@ -63,6 +63,7 @@ export const reviewRequestedNotification = defineNotification<{
 			? {
 					text: t("core.reviews.requested.subject", { title: c.title }),
 					href: c.queueUrl,
+					ref: c.review.ref,
 				}
 			: null;
 	},
@@ -108,6 +109,7 @@ export const reviewDecidedNotification = defineNotification<{
 				? t("core.reviews.decided.approvedSubject", { title: c.title })
 				: t("core.reviews.decided.rejectedSubject", { title: c.title }),
 			href: (approved && c.itemUrl) || c.queueUrl,
+			ref: c.review.ref,
 		};
 	},
 	render: {

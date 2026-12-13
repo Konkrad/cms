@@ -9,7 +9,7 @@ import type {
 	useUpdateLocation,
 	useUpdateName,
 	useUpdatePicture,
-} from "~/routes/profile";
+} from "~/routes/profile/settings";
 import type {
 	useUpdateParticipants,
 	useUserDashboard,

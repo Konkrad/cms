@@ -30,11 +30,13 @@ export async function organiserTodos(user: {
 		if (!scope) continue;
 		const base = adminUrl(scope.path, `events/${event.id}`);
 		const title = event.title;
+		const ref = `events:event:${event.id}`;
 		if (event.status === "draft") {
 			todos.push({
 				id: `events.submit:${event.id}`,
 				label: t("events.todo.submitDraft", { title }),
 				href: `${base}/overview#event-proposal`,
+				ref,
 			});
 		}
 		const waiting = applications.get(event.id) ?? 0;
@@ -43,6 +45,7 @@ export async function organiserTodos(user: {
 				id: `events.applications:${event.id}`,
 				label: t("events.todo.applicationsToDecide", { count: waiting, title }),
 				href: `${base}/people`,
+				ref,
 			});
 		}
 		// Asked for (the daily schedule asks only chapter events with a debrief form) and missing.
@@ -56,6 +59,7 @@ export async function organiserTodos(user: {
 				id: `events.debrief:${event.id}`,
 				label: t("events.todo.fillInDebrief", { title }),
 				href: `${base}/overview#event-debrief`,
+				ref,
 				overdue:
 					new Date(event.debriefRequestedAt).getTime() <
 					now.getTime() - DEBRIEF_REMINDER_MS,

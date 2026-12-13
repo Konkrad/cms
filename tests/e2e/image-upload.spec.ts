@@ -88,7 +88,7 @@ test.describe("ImageUpload — deferred upload (uploadRegistry)", () => {
 		]);
 		const page = await context.newPage();
 		try {
-			await page.goto("/profile");
+			await page.goto("/profile/settings");
 			await expect(
 				page.locator('button[aria-label="Change profile picture"]'),
 			).toBeVisible({ timeout: 10_000 });
@@ -115,8 +115,8 @@ test.describe("ImageUpload — deferred upload (uploadRegistry)", () => {
 				page.locator('button[aria-label="Close photo editor"]'),
 			).toBeHidden({ timeout: 15_000 });
 
-			// Stayed on /profile throughout — in-place editing, no page navigation
-			await expect(page).toHaveURL(/\/profile\/?$/);
+			// Stayed on the settings page throughout — in-place editing, no page navigation
+			await expect(page).toHaveURL(/\/profile\/settings\/?$/);
 
 			// Verify profile picture was persisted (stored as S3 key or full URL)
 			const userRow = getUserById(session.userId);

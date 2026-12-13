@@ -326,21 +326,23 @@ test.describe("Events — public page data and visibility", () => {
 // =============================================================================
 
 test.describe("Events — profile participation", () => {
-	test("/profile lists upcoming and past events the user said yes to", async ({
+	test("the personal home shows the events the user said yes to, as cards", async ({
 		browser,
 	}) => {
 		const user = createUserSession("user");
+		// Organised by someone else: the user is only going.
+		const host = createUserSession("user");
 		const upcoming = createScopeEventInDb({
-			organizerId: user.userId,
+			organizerId: host.userId,
 			title: "Profile Upcoming Event",
 		});
 		const past = createScopeEventInDb({
-			organizerId: user.userId,
+			organizerId: host.userId,
 			title: "Profile Past Event",
 			past: true,
 		});
 		const declined = createScopeEventInDb({
-			organizerId: user.userId,
+			organizerId: host.userId,
 			title: "Profile Declined Event",
 		});
 		setParticipationInDb(user.userId, upcoming.eventId, "yes");
@@ -361,9 +363,17 @@ test.describe("Events — profile participation", () => {
 		const page = await ctx.newPage();
 		try {
 			await page.goto("/profile");
-			await expect(page.locator("text=Profile Upcoming Event")).toBeVisible();
-			await expect(page.locator("text=Profile Past Event")).toBeVisible();
-			await expect(page.locator("text=Profile Declined Event")).toHaveCount(0);
+			const card = (eventId: string) =>
+				page.locator(
+					`[data-testid="my-thing"][data-ref="events:event:${eventId}"]`,
+				);
+			await expect(card(upcoming.eventId)).toContainText("You're going");
+			await expect(card(past.eventId)).toContainText("Ended");
+			await expect(card(declined.eventId)).toHaveCount(0);
+			// The past filter shows only the past one.
+			await page.goto("/profile?show=past");
+			await expect(card(past.eventId)).toBeVisible();
+			await expect(card(upcoming.eventId)).toHaveCount(0);
 
 			// Another member sees the same on the public profile.
 			const viewer = createUserSession("user");
@@ -388,6 +398,7 @@ test.describe("Events — profile participation", () => {
 			await ctx.close();
 			for (const e of [upcoming, past, declined]) e.cleanup();
 			user.cleanup();
+			host.cleanup();
 		}
 	});
 });

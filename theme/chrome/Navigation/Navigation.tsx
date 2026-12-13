@@ -196,6 +196,12 @@ export const Navigation = component$<{
 													</span>
 												)}
 											</Link>
+											<Link
+												href="/profile/settings"
+												class="block px-4 py-2 text-text-secondary hover:bg-bg-muted"
+											>
+												{t("theme.navigation.settings")}
+											</Link>
 											{user.links.map((link) => (
 												<Link
 													key={link.url}
@@ -326,6 +332,12 @@ export const Navigation = component$<{
 										class="block px-4 py-3 text-text-secondary hover:bg-bg-muted"
 									>
 										{t("theme.navigation.myProfile")}
+									</a>
+									<a
+										href="/profile/settings"
+										class="block px-4 py-3 text-text-secondary hover:bg-bg-muted"
+									>
+										{t("theme.navigation.settings")}
 									</a>
 									{user.links.map((link) => (
 										<a

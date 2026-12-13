@@ -359,6 +359,7 @@ test("a representative's public article is hidden until a coordinator approves i
 test("the event's steps show where a chapter event stands: prepare, then approval", async ({
 	browser,
 }) => {
+	requireModules("events");
 	const event = draftEvent(`Steps event ${suffix}`, `steps-${suffix}`);
 	const { ctx, page } = await pageAs(browser, rep);
 	const step = (id: string) =>

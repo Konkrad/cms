@@ -57,10 +57,11 @@ test.describe("Privacy — page payloads", () => {
 			for (const sub of [
 				"overview",
 				"details",
-				"tickets",
+				"signup",
 				"people",
 				"orders",
 				"updates",
+				"photos",
 				"scan",
 			]) {
 				const res = await page.goto(`/admin/root/events/${ev.eventId}/${sub}`);

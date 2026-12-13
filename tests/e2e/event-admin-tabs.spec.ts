@@ -40,6 +40,7 @@ test("the sign-up setting is saved on the Sign-up tab and hides tickets for the 
 		const title = page.locator('input[name="title"]');
 		const address = page.locator('input[name="address"]');
 		const meeting = page.locator('input[name="onlineUrl"]');
+		// The reset can also land just before the click (slow CI), so retry fill and save together.
 		await expect(async () => {
 			await title.fill("Renamed event");
 			// The fixture is online: no address, a meeting link.
@@ -47,11 +48,11 @@ test("the sign-up setting is saved on the Sign-up tab and hides tickets for the 
 			if (await meeting.count()) await meeting.fill("https://example.org/meet");
 			await page.waitForTimeout(300);
 			await expect(title).toHaveValue("Renamed event", { timeout: 500 });
-		}).toPass({ timeout: 10_000 });
-		await page.getByRole("button", { name: "Update Event" }).click();
-		await expect(page).toHaveURL(/\/admin\/root\/events$/, {
-			timeout: 15_000,
-		});
+			await page.getByRole("button", { name: "Update Event" }).click();
+			await expect(page).toHaveURL(/\/admin\/root\/events$/, {
+				timeout: 5_000,
+			});
+		}).toPass({ timeout: 30_000 });
 		expect(
 			(
 				openDb()

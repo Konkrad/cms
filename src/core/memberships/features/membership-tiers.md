@@ -19,7 +19,7 @@ flowchart LR
 ```
 
 ## Rules
-- Platform admins set or remove a person's tier in the users list.
+- Platform admins set or remove a person's tier in the users list, from the person's ⋯ menu; removing asks first.
 - An approved qualification can raise the tier automatically, never lower it ([[qualifications]]).
 - "Full" includes everything "associated" allows.
 - What a tier unlocks today: standing in elections that require a tier ([[elections]]).

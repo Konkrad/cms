@@ -129,7 +129,7 @@ export const saleAlertNotification = defineNotification<SaleAlertData>({
 /** Where an organiser fills in, and reviewers read, an event's debrief: its admin Review tab. */
 async function eventReviewTab(event: { id: string; scopeId: string }) {
 	const scope = await getScope(event.scopeId);
-	return scope ? adminUrl(scope.path, `events/${event.id}/review`) : "/admin";
+	return scope ? adminUrl(scope.path, `events/${event.id}/overview`) : "/admin";
 }
 
 /** Asks the organiser of an event that ended for its debrief (once, plus one reminder). */

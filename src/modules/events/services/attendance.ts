@@ -373,7 +373,7 @@ export const joinLinksService = {
 };
 
 export const organizersService = {
-	/** Is this account an organiser of the event: its creator or an added organiser? */
+	/** Is this account an organiser of the event: its creator or a team member with that role? */
 	async isOrganizer(eventId: string, userId: string): Promise<boolean> {
 		const [creator] = await db
 			.select({ id: events.id })
@@ -388,13 +388,14 @@ export const organizersService = {
 				and(
 					eq(eventOrganizers.eventId, eventId),
 					eq(eventOrganizers.userId, userId),
+					eq(eventOrganizers.role, "organiser"),
 				),
 			)
 			.limit(1);
 		return !!added;
 	},
 
-	/** Ids of everyone who organises the event: its creator and the people added to it. */
+	/** Ids of everyone who organises the event: its creator and the team's organisers. */
 	async idsOf(eventId: string): Promise<string[]> {
 		const [creator] = await db
 			.select({ id: events.userId })
@@ -404,37 +405,14 @@ export const organizersService = {
 		const added = await db
 			.select({ id: eventOrganizers.userId })
 			.from(eventOrganizers)
-			.where(eq(eventOrganizers.eventId, eventId));
-		return [
-			...new Set([...(creator ? [creator.id] : []), ...added.map((a) => a.id)]),
-		];
-	},
-
-	/** The added organisers of an event (public shapes), oldest first. */
-	async list(eventId: string) {
-		return db
-			.select(publicUserSelect)
-			.from(eventOrganizers)
-			.innerJoin(users, eq(users.id, eventOrganizers.userId))
-			.where(eq(eventOrganizers.eventId, eventId))
-			.orderBy(eventOrganizers.createdAt);
-	},
-
-	async add(eventId: string, userId: string, addedBy: string): Promise<void> {
-		await db
-			.insert(eventOrganizers)
-			.values({ eventId, userId, addedBy, createdAt: new Date().toISOString() })
-			.onConflictDoNothing();
-	},
-
-	async remove(eventId: string, userId: string): Promise<void> {
-		await db
-			.delete(eventOrganizers)
 			.where(
 				and(
 					eq(eventOrganizers.eventId, eventId),
-					eq(eventOrganizers.userId, userId),
+					eq(eventOrganizers.role, "organiser"),
 				),
 			);
+		return [
+			...new Set([...(creator ? [creator.id] : []), ...added.map((a) => a.id)]),
+		];
 	},
 };

@@ -1,5 +1,6 @@
 import { component$ } from "@qwik.dev/core";
 import { type DocumentHead, Link, routeLoader$ } from "@qwik.dev/router";
+import { PageHeader } from "~/core/admin/Frame/Frame";
 import { StatColumns, StatTile } from "~/core/admin/StatBars/StatBars";
 import { t } from "~/core/i18n";
 import { notificationOutboxService } from "~/core/notifications/outbox.service";
@@ -76,16 +77,14 @@ export default component$(() => {
 
 	return (
 		<div class="space-y-8">
-			<div>
-				<h2 class="text-2xl font-bold text-gray-900">
-					{t("admin.overview.title")}
-				</h2>
-				<p class="text-sm text-gray-600 mt-1">
-					{d.isRoot
+			<PageHeader
+				title={t("admin.overview.title")}
+				intro={
+					d.isRoot
 						? t("admin.overview.introRoot")
-						: t("admin.overview.intro", { scope: d.scopeName })}
-				</p>
-			</div>
+						: t("admin.overview.intro", { scope: d.scopeName })
+				}
+			/>
 
 			<section class="space-y-2" data-testid="overview-todos">
 				<h3 class="text-sm font-semibold text-gray-700">

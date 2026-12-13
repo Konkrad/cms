@@ -1,7 +1,6 @@
 import crypto from "crypto";
-import { and, eq, inArray, like, ne, or } from "drizzle-orm";
+import { and, eq, inArray, like, ne } from "drizzle-orm";
 import {
-	type ContentFilter,
 	db,
 	membershipsService,
 	type PublicUser,
@@ -130,22 +129,12 @@ export const electionsService = {
 		});
 	},
 
-	/** Non-draft cycles of a listing (`scopeContentFilter`), oldest year first. */
-	async getPublicCycles(filter: ContentFilter): Promise<ElectionCycle[]> {
-		return db
-			.select()
-			.from(electionCycles)
-			.where(
-				and(
-					or(
-						eq(electionCycles.status, "open"),
-						eq(electionCycles.status, "voting"),
-						eq(electionCycles.status, "closed"),
-					),
-					filter.where(electionCycles),
-				),
-			)
-			.orderBy(electionCycles.year) as Promise<ElectionCycle[]>;
+	/** Cycles open for applications or voting, of every scope, newest year first. */
+	async getCurrentCycles(): Promise<ElectionCycle[]> {
+		return db.query.electionCycles.findMany({
+			where: { status: { in: ["open", "voting"] } },
+			orderBy: { year: "desc" },
+		});
 	},
 
 	async getCycleById(

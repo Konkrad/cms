@@ -12,35 +12,10 @@ const adminDir = join(root, "src/routes/admin/[scope]");
 
 /** Pages not moved onto the frame yet (by route folder). Shrinks area by area; never add one. */
 const NOT_YET = new Set<string>([
-	".",
-	"articles",
-	"articles/[id]/edit",
-	"articles/new",
-	"badges",
-	"deals",
-	"deals/[id]/edit",
-	"deals/new",
-	"elections",
-	"elections/[id]",
-	"elections/[id]/positions/new",
-	"elections/new",
 	"forms/[id]/edit",
-	"forms/[id]/responses",
 	"forms/new",
-	"jobs",
-	"jobs/[id]/edit",
-	"members",
-	"notes",
-	"notes/[id]/edit",
-	"notifications",
-	"pages",
 	"pages/[id]/edit",
 	"pages/new",
-	"payments",
-	"qualifications",
-	"scope",
-	"statistics",
-	"users",
 ]);
 
 /** Pages that keep their own full-screen layout, with the reason. */

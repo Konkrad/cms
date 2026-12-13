@@ -5,6 +5,7 @@ import {
 	joinLinksService,
 	organizersService,
 } from "~/modules/events/services/attendance";
+import { teamService } from "~/modules/events/services/team";
 import {
 	createTestEvent,
 	createTestParticipation,
@@ -173,20 +174,29 @@ describe("marking by hand and organisers", () => {
 		expect(await attendanceService.hasAttended(eventId, member)).toBe(false);
 	});
 
-	it("treats the creator and added people as organisers, nobody else", async () => {
+	it("treats the creator and the team's organisers as organisers, nobody else", async () => {
 		const creator = user();
 		const helper = user();
+		const volunteer = user();
 		const stranger = user();
 		const eventId = onlineEvent(creator, new Date("2030-07-01T18:00:00.000Z"));
 		expect(await organizersService.isOrganizer(eventId, creator)).toBe(true);
 		expect(await organizersService.isOrganizer(eventId, helper)).toBe(false);
-		await organizersService.add(eventId, helper, creator);
+		await teamService.add(eventId, helper, creator, "organiser");
+		await teamService.add(eventId, volunteer, creator, "volunteer");
 		expect(await organizersService.isOrganizer(eventId, helper)).toBe(true);
+		// Helpers are on the team but do not run the event.
+		expect(await organizersService.isOrganizer(eventId, volunteer)).toBe(false);
+		expect((await organizersService.idsOf(eventId)).sort()).toEqual(
+			[creator, helper].sort(),
+		);
 		expect(await organizersService.isOrganizer(eventId, stranger)).toBe(false);
-		expect((await organizersService.list(eventId)).map((o) => o.id)).toEqual([
-			helper,
-		]);
-		await organizersService.remove(eventId, helper);
+		expect(
+			Object.fromEntries(
+				(await teamService.list(eventId)).map((m) => [m.id, m.role]),
+			),
+		).toEqual({ [helper]: "organiser", [volunteer]: "volunteer" });
+		await teamService.remove(eventId, helper);
 		expect(await organizersService.isOrganizer(eventId, helper)).toBe(false);
 	});
 });

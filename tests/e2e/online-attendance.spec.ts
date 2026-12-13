@@ -135,7 +135,7 @@ test("an added organiser without a scope role runs the event and marks who came"
 	db.close();
 	const { ctx, page } = await pageAs(browser, helper);
 	try {
-		const res = await page.goto(`/admin/root/events/${ev.eventId}/who-came`);
+		const res = await page.goto(`/admin/root/events/${ev.eventId}/people`);
 		expect(res?.status()).toBe(200);
 		const row = page
 			.getByTestId("who-came")
@@ -147,7 +147,7 @@ test("an added organiser without a scope role runs the event and marks who came"
 		const list = await page.goto("/admin/root/events");
 		expect(list?.status()).toBe(403);
 		const organisers = await page.goto(
-			`/admin/root/events/${ev.eventId}/organizers`,
+			`/admin/root/events/${ev.eventId}/people`,
 		);
 		expect(organisers?.status()).toBe(200);
 		// Added organisers see the list but do not change it (creator and managers do).

@@ -12,8 +12,9 @@ export async function loadAdminJob(event: RequestEventLoader) {
 		module: "jobs",
 	});
 	const job = await jobsService.getById(event.params.id);
-	await requireWithinScope(event, scope, job);
-	return { job: toPublicJob(job!), adminBase };
+	// 404 when the job is missing or outside this admin's scope.
+	const found = await requireWithinScope(event, scope, job);
+	return { job: toPublicJob(found), adminBase };
 }
 
 export type AdminJobData = Awaited<ReturnType<typeof loadAdminJob>>;

@@ -54,7 +54,6 @@ export const NoteForm = component$<{
 						}}
 						inline
 						placeholder={t("admin.noteForm.placeholder")}
-						linkPicker
 					/>
 				</div>
 				<input type="hidden" name="body" value={body.value} />

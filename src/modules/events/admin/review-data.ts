@@ -1,6 +1,6 @@
 import type { RequestEventLoader } from "@qwik.dev/router";
 import { forms, itemUrl, reviews } from "~/core";
-import { DEBRIEF_PURPOSE } from "../debrief";
+import { DEBRIEF_PURPOSE, isChapterEvent } from "../debrief";
 import { requireAdminEvent } from "./event-guards";
 
 /**
@@ -19,9 +19,13 @@ export async function loadAdminEventReview(event: RequestEventLoader) {
 	});
 	const ref = `events:event:${target.id}`;
 	const ended = new Date(target.endDate).getTime() < Date.now();
+	// Proposal and debrief forms are for chapter events only.
+	const chapter = await isChapterEvent(target);
 	const [review, proposal, results, debriefDone] = await Promise.all([
 		reviews.statusOf(ref),
-		target.status === "draft" ? forms.active("events.proposal") : null,
+		chapter && target.status === "draft"
+			? forms.active("events.proposal")
+			: null,
 		// The stored answers are for the scope's managers; organisers without a role on the
 		// scope submit the proposal and debrief here but do not read them back.
 		itemManagerOnly ? [] : forms.resultsFor({ userId: user.id }, ref),
@@ -30,7 +34,7 @@ export async function loadAdminEventReview(event: RequestEventLoader) {
 	// The debrief can be filled in once the published event has ended (asked by the daily
 	// schedule, but nothing stops an organiser from doing it earlier).
 	const debrief =
-		target.status === "published" && ended && !debriefDone
+		chapter && target.status === "published" && ended && !debriefDone
 			? await forms.active(DEBRIEF_PURPOSE)
 			: null;
 	return {

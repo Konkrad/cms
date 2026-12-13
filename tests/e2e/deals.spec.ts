@@ -45,7 +45,7 @@ const inDays = (days: number) =>
 	new Date(Date.now() + days * 86400000).toISOString();
 
 test.describe("Deals — admin", () => {
-	test("admin creates a deal; it shows at /deals/<id> and under a scope prefix", async ({
+	test("admin creates a deal with the logo uploader; it shows at /deals/<id>", async ({
 		adminPage: page,
 	}) => {
 		const name = `E2E Created Deal ${suffix}`;
@@ -53,14 +53,9 @@ test.describe("Deals — admin", () => {
 		try {
 			await page.goto("/admin/root/deals/new");
 			// The logo uploader (Uppy) must initialise, or the form can never settle.
-			if (
-				!(await page
-					.locator(".uppy-Dashboard")
-					.isVisible({ timeout: 10_000 })
-					.catch(() => false))
-			) {
-				test.skip(true, "Uppy did not initialise in this environment");
-			}
+			await expect(
+				page.locator('[data-testid="image-uploader"][data-ready]'),
+			).toBeVisible({ timeout: 10_000 });
 			await page.locator("input[name='name']").fill(name);
 			await page.locator("textarea[name='description']").fill("Created in e2e");
 			await page.getByRole("button", { name: "Create Deal" }).click();
@@ -77,9 +72,9 @@ test.describe("Deals — admin", () => {
 			await page.goto(`/deals/${dealId}`);
 			await expect(page.locator("h1")).toHaveText(name);
 
-			const res = await page.goto(`${PREFIX}/deals/${dealId}`);
-			expect(res?.status()).toBe(200);
-			await expect(page).toHaveURL(`${PREFIX}/deals/${dealId}`);
+			// Made in the organisation's admin: its one address is /deals/<id>; others forward there.
+			await page.goto(`${PREFIX}/deals/${dealId}`);
+			await expect(page).toHaveURL(new RegExp(`/deals/${dealId}$`));
 			await expect(page.locator("h1")).toHaveText(name);
 		} finally {
 			if (dealId) deleteDealById(dealId);
@@ -114,28 +109,21 @@ test.describe("Deals — admin", () => {
 		}
 	});
 
-	test("admin nav lists Deals between Groups and Jobs", async ({
+	test("admin nav lists Deals under More, before Jobs", async ({
 		adminPage: page,
 	}) => {
 		await page.goto("/admin/root");
-		const labels = await page
-			.locator("nav.overflow-x-auto a")
-			.allTextContents();
-		const names = labels.map((l) => l.trim());
-		expect(names.slice(names.indexOf("Groups"))).toEqual([
-			"Groups",
-			"Deals",
-			"Jobs",
-			"Elections",
-			"Qualifications",
-			"Payments",
-			"Notifications",
-		]);
+		const more = page.getByTestId("admin-menu-more");
+		await more.getByRole("button").click();
+		await expect(more.getByRole("link").first()).toBeVisible();
+		const names = (await more.getByRole("link").allTextContents()).map((l) =>
+			l.trim(),
+		);
+		expect(names).toContain("Deals");
+		expect(names.indexOf("Deals")).toBeLessThan(names.indexOf("Jobs"));
 	});
 
-	test("a group's admin does not reach a deal of another scope by id", async ({
-		browser,
-	}) => {
+	test("a chapter's admin has no deals", async ({ browser }) => {
 		const admin = createUserSession("user");
 		const slug = `deals-scope-${Date.now()}`;
 		const groupId = createScopeInDb({
@@ -159,14 +147,11 @@ test.describe("Deals — admin", () => {
 		]);
 		const page = await ctx.newPage();
 		try {
-			// Deals exist in every scope's admin, limited to the scope's subtree: the root's
-			// deal is not reachable from the group.
+			// Deals are managed in the organisation's admin only.
 			const res = await page.goto(`/admin/${slug}/deals/${dealId}/edit`);
 			expect(res?.status()).toBe(404);
 			await expect(page.locator("input[name='name']")).toHaveCount(0);
-			// The group's own list does not show it either.
-			await page.goto(`/admin/${slug}/deals`);
-			await expect(page.getByText("Scoped Edit Target")).toHaveCount(0);
+			expect((await page.goto(`/admin/${slug}/deals`))?.status()).toBe(404);
 		} finally {
 			await ctx.close();
 			cleanup();

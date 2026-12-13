@@ -1,4 +1,5 @@
 import { eq, inArray, sql } from "drizzle-orm";
+import { sessions } from "~/core/auth/schema/sessions";
 import { db } from "~/core/db/connection";
 import type { InsertUser, UpdateUser, User } from "~/core/db/schema";
 import {
@@ -15,6 +16,51 @@ import {
 } from "~/core/users/public-user";
 
 export const usersService = {
+	/**
+	 * PRIVATE: where each user lives (city and country, never coordinates) and when they last
+	 * logged in, for the admin member lists of the organisation and its chapters only.
+	 */
+	async getLocationAndLastLoginByIds(
+		ids: string[],
+	): Promise<
+		Map<string, { location: string | null; lastLogin: string | null }>
+	> {
+		const result = new Map<
+			string,
+			{ location: string | null; lastLogin: string | null }
+		>();
+		if (ids.length === 0) return result;
+		const [rows, logins] = await Promise.all([
+			db
+				.select({
+					id: users.id,
+					city: users.city,
+					countryCode: users.countryCode,
+				})
+				.from(users)
+				.where(inArray(users.id, ids)),
+			db
+				.select({
+					userId: sessions.userId,
+					lastLogin: sql<string>`MAX(${sessions.createdAt})`,
+				})
+				.from(sessions)
+				.where(inArray(sessions.userId, ids))
+				.groupBy(sessions.userId),
+		]);
+		const lastLogin = new Map(logins.map((l) => [l.userId, l.lastLogin]));
+		for (const row of rows) {
+			const location = [row.city, formatCountry(row.countryCode)]
+				.filter(Boolean)
+				.join(", ");
+			result.set(row.id, {
+				location: location || null,
+				lastLogin: lastLogin.get(row.id) ?? null,
+			});
+		}
+		return result;
+	},
+
 	/**
 	 * The full users row, private fields included (location, birth year, role,
 	 * private S3 keys). Server-side logic and the user's own data only; never hand it

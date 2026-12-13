@@ -1,62 +1,53 @@
 import type { ElectionDetailViewData } from "~/contracts/elections";
 import {
 	definePage,
+	getRootScope,
 	itemUrl,
 	membershipsService,
-	requestContentFilter,
 	requireAuth,
 	requireCanonicalUrl,
+	scopeSourceLabels,
 	scopeUrl,
 	withItemUrls,
 } from "~/core";
+import { isElectionFor } from "./access";
 import { toPublicCandidate } from "./public-election";
 import { electionsService } from "./service";
 
 export const electionsListPage = definePage({
 	id: "elections.list",
 	path: "/elections",
-	async load(event) {
-		await requireAuth(event);
-		const all = await electionsService.getPublicCycles(
-			await requestContentFilter(event),
-		);
-		const open = all.filter(
-			(c) => c.status === "open" || c.status === "voting",
-		);
-		if (open.length > 0)
-			throw event.redirect(302, await itemUrl("elections:cycle", open[0]));
-		return { cycles: await withItemUrls("elections:cycle", open) };
-	},
-});
-
-export const myApplicationsPage = definePage({
-	id: "elections.mine",
-	path: "/elections/mine",
-	// The viewer's OWN applications: the admin's note on a rejection is addressed to them.
-	allowPrivateFields: ["adminNote"],
-	async load(event) {
+	/**
+	 * The one elections page: every election open for applications or voting that is for the
+	 * viewer (the organisation's, and those of the chapters they belong to), each labelled with
+	 * the chapter running it. A chapter's address (`/germany/berlin/elections`) leads here.
+	 */
+	async load(event, { scopePath }) {
 		const user = await requireAuth(event);
-		const applications = await electionsService.getApplicationsByUser(user.id);
-
-		const byCycle = new Map<
-			string,
-			{ cycle: (typeof applications)[0]["cycle"]; apps: typeof applications }
-		>();
-		for (const app of applications) {
-			const key = app.cycleId;
-			if (!byCycle.has(key)) byCycle.set(key, { cycle: app.cycle, apps: [] });
-			byCycle.get(key)?.apps.push(app);
-		}
-
-		const groups = [...byCycle.values()].sort(
-			(a, b) => b.cycle.year - a.cycle.year,
-		);
-		const urls = await withItemUrls(
-			"elections:cycle",
-			groups.map((g) => g.cycle),
-		);
+		if (scopeUrl(scopePath, "/elections") !== "/elections")
+			throw event.redirect(301, "/elections");
+		const open = [];
+		for (const cycle of await electionsService.getCurrentCycles())
+			if (await isElectionFor(user, cycle)) open.push(cycle);
+		const root = await getRootScope();
+		const sources = root
+			? await scopeSourceLabels(
+					root.id,
+					open.map((c) => c.scopeId),
+				)
+			: {};
+		const cycles = await withItemUrls("elections:cycle", open);
 		return {
-			groups: groups.map((g, i) => ({ ...g, cycleUrl: urls[i].url })),
+			cycles: cycles.map((c) => ({
+				id: c.id,
+				url: c.url,
+				title: c.title,
+				description: c.description,
+				status: c.status as "open" | "voting",
+				requiredMembershipTier: c.requiredMembershipTier,
+				/** The chapter running it; null for the organisation's own. */
+				source: sources[c.scopeId] ?? null,
+			})),
 		};
 	},
 });
@@ -73,6 +64,9 @@ export const electionDetailPage = definePage({
 		if (!cycle || cycle.status === "draft") {
 			throw event.redirect(302, scopeUrl(scopePath, "/elections"));
 		}
+		// A chapter's election is for its members only (`isElectionFor`).
+		if (!(await isElectionFor(user, cycle)))
+			throw event.error(404, "Not found");
 		const url = await itemUrl("elections:cycle", cycle);
 		requireCanonicalUrl(event, url);
 
@@ -112,6 +106,8 @@ export const electionApplyPage = definePage({
 
 		const cycle = await electionsService.getCycleById(params.id);
 		if (!cycle) throw event.redirect(302, scopeUrl(scopePath, "/elections"));
+		if (!(await isElectionFor(user, cycle)))
+			throw event.error(404, "Not found");
 		const cycleUrl = await itemUrl("elections:cycle", cycle);
 		if (cycle.status !== "open") throw event.redirect(302, cycleUrl);
 		requireCanonicalUrl(event, `${cycleUrl}/apply`);
@@ -137,7 +133,6 @@ export const electionApplyPage = definePage({
 // Declared order matters: static paths before "/elections/:id".
 export const electionsPages = [
 	electionsListPage,
-	myApplicationsPage,
 	electionDetailPage,
 	electionApplyPage,
 ];

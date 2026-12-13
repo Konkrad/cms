@@ -27,6 +27,7 @@ flowchart TD
 ## Rules
 - **Every workflow has exactly one form for the whole organisation.** It exists from the start, empty, titled after what it is for. While it has no questions the workflow skips that step; as soon as it has questions they are asked.
 - A new form is always a survey; nobody picks a purpose when creating one. Workflow forms are only ever the ones made for their workflow.
+- A survey belongs to the organisation or a chapter, which makes it in its own admin; it can be used there and in every chapter below (never in a sibling or above).
 - An event that takes applications asks the organisation's application form by default, or a survey of its scope or above that the organiser picks for that event.
 - A form that has answers is **locked**: its questions can no longer change. For a survey, admins make an editable copy instead; workflow forms are never copied, so each workflow keeps its one form.
 - Answers are checked on the server against the form's questions; free text is stored and shown as plain text.
@@ -39,5 +40,6 @@ flowchart TD
 - 2026-12: workflow forms and surveys are listed apart, the separate list of pickers for the form each workflow uses gave way to In use / Use on the forms themselves, and a form's use can no longer be changed after creating it, because workflow forms always exist and their titles already say what they are for.
 - 2026-12: workflow forms can no longer be duplicated; the copies made before were deleted.
 - 2026-12: one workflow form per workflow for the whole organisation instead of a form per chapter, created empty and skipped while empty, so nobody has to pick or assign one; the purpose is no longer asked when creating a form. A single event may still pick its own application form, since a few events want their own questions.
+- 2026-12: forms stay in every chapter's admin (unlike pages, deals and jobs): a chapter makes its own surveys, e.g. its own application questions for an event, without asking the organisation, and they reach only that chapter and the chapters below it.
 - **Open:** how a locked workflow form (the onboarding survey, answered by every member) gets new questions now that it cannot be copied.
 - Locking answered forms keeps every answer next to the exact question it answered.

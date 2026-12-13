@@ -25,7 +25,13 @@ export async function loadAdminPhotos(event: RequestEventLoader) {
 	);
 
 	return {
-		event: { id: target.id, title: target.title },
+		event: {
+			id: target.id,
+			title: target.title,
+			startDate: target.startDate,
+			// Photos are taken at the event: uploads open once it has started.
+			started: new Date(target.startDate).getTime() <= Date.now(),
+		},
 		photos: photosWithUrls,
 	};
 }

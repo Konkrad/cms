@@ -368,12 +368,8 @@
 	"theme.login.weSentA6Letter": "We sent a 6-letter code to",
 	"theme.login.xxxxxx": "XXXXXX",
 	"theme.login.yourEmailCom": "your@email.com",
-	"theme.myApplications.applied": "Applied {value}",
 	"theme.myApplications.feedback": "Feedback:",
-	"theme.myApplications.myElectionApplications": "My Election Applications",
 	"theme.myApplications.viewElection": "View election →",
-	"theme.myApplications.viewElections": "View elections →",
-	"theme.myApplications.youHavenTAppliedFor": "You haven't applied for any board positions yet.",
 	"theme.myJobs.actions": "Actions",
 	"theme.myJobs.approved": "Approved",
 	"theme.myJobs.backToJobBoard": "← Back to Job Board",
@@ -603,5 +599,7 @@
 	"theme.userProfile.submittedForms": "Submitted Forms",
 	"theme.userProfile.upcomingEvents": "Upcoming Events",
 	"theme.videoBlock.unsupportedVideoUrl": "Unsupported video URL",
-	"theme.videoBlock.video": "Video"
+	"theme.videoBlock.video": "Video",
+	"theme.elections.votingNow": "Voting now",
+	"theme.elections.view": "View →"
 }

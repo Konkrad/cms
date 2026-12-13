@@ -1,4 +1,5 @@
 import { component$ } from "@qwik.dev/core";
+import { Alert } from "~/components/ui/Alert/Alert";
 import { t } from "~/core/i18n";
 
 /** The result every note or article form action returns (besides zod's field errors). */
@@ -27,21 +28,11 @@ export const FormMessages = component$<{
 }>(({ value, successMessage }) => (
 	<>
 		{value?.failed && (
-			<div
-				class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-sm"
-				role="alert"
-			>
+			<Alert variant="error">
 				{Object.values(value.fieldErrors).join(" ")}
-			</div>
+			</Alert>
 		)}
-		{value?.error && (
-			<div
-				class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-sm"
-				role="alert"
-			>
-				{value.error}
-			</div>
-		)}
+		{value?.error && <Alert variant="error">{value.error}</Alert>}
 		{value?.success && value.inReview && (
 			<output
 				class="block bg-amber-50 border border-amber-200 text-amber-800 px-4 py-3 rounded-sm"

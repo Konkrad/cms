@@ -124,7 +124,7 @@ test("the organiser fills in the debrief of an event that ended; the reviewer is
 	const { ctx, page } = await pageAs(browser, rep);
 	try {
 		await page.goto(
-			`/admin/${region.segment}.town/events/${event.eventId}/review`,
+			`/admin/${region.segment}.town/events/${event.eventId}/overview`,
 		);
 		const form = page.getByTestId("event-debrief");
 		await expect(form).toBeVisible({ timeout: 15_000 });

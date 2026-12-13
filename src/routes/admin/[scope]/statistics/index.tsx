@@ -1,6 +1,7 @@
 import { component$ } from "@qwik.dev/core";
 import { type DocumentHead, Link, routeLoader$ } from "@qwik.dev/router";
 import type { StatisticsCompare } from "~/contracts/slots";
+import { PageHeader } from "~/core/admin/Frame/Frame";
 import {
 	BreakdownBars,
 	DemographicsBars,
@@ -141,12 +142,10 @@ export default component$(() => {
 	const o = data.value.overview;
 	return (
 		<div class="space-y-6">
-			<div>
-				<h2 class="text-2xl font-bold text-gray-900">
-					{t("admin.statistics.title", { scope: data.value.scopeName })}
-				</h2>
-				<p class="text-sm text-gray-600 mt-1">{t("admin.statistics.intro")}</p>
-			</div>
+			<PageHeader
+				title={t("admin.statistics.title", { scope: data.value.scopeName })}
+				intro={t("admin.statistics.intro")}
+			/>
 
 			<div class="grid grid-cols-2 gap-4">
 				<StatTile

@@ -1,6 +1,8 @@
 import { component$ } from "@qwik.dev/core";
 import { Form, routeAction$, routeLoader$, z, zod$ } from "@qwik.dev/router";
 import { AdminTable } from "~/components/ui/AdminTable";
+import { Button } from "~/components/ui/Button/Button";
+import { TextArea } from "~/components/ui/TextArea/TextArea";
 import { FilterRow, PageHeader, ViewSelect } from "~/core/admin/Frame/Frame";
 import { formatDate, t } from "~/core/i18n";
 import {
@@ -80,9 +82,7 @@ export const useDecideReview = routeAction$(
 	}),
 );
 
-const th =
-	"px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500";
-const td = "px-4 py-3 align-top text-sm";
+const td = "align-top";
 
 type Queue = ReturnType<typeof useReviewQueue>["value"];
 
@@ -204,23 +204,17 @@ export default component$(() => {
 					{t("admin.reviews.nothingToReview")}
 				</div>
 			) : (
-				<AdminTable>
-					<thead class="bg-gray-50">
-						<tr>
-							<th class={th}>{t("admin.reviews.kind")}</th>
-							<th class={th}>{t("admin.reviews.title")}</th>
-							<th class={th}>{t("admin.reviews.from")}</th>
-							{showChapter && <th class={th}>{t("admin.reviews.chapter")}</th>}
-							<th class={th}>{t("admin.reviews.sent")}</th>
-							<th class={th}>
-								<span class="sr-only">{t("admin.reviews.decision")}</span>
-							</th>
-						</tr>
-					</thead>
-					<tbody
-						class="divide-y divide-gray-200 bg-white"
-						data-testid="review-queue"
-					>
+				<AdminTable
+					columns={[
+						{ label: t("admin.reviews.kind") },
+						{ label: t("admin.reviews.title") },
+						{ label: t("admin.reviews.from") },
+						...(showChapter ? [{ label: t("admin.reviews.chapter") }] : []),
+						{ label: t("admin.reviews.sent") },
+						{ label: t("admin.reviews.decision"), srOnly: true },
+					]}
+				>
+					<tbody data-testid="review-queue">
 						{q.items.map((item) => (
 							<tr
 								key={item.reviewId}
@@ -263,23 +257,21 @@ export default component$(() => {
 													name="reviewId"
 													value={item.reviewId}
 												/>
-												<label class="text-sm text-gray-700">
-													{t("admin.reviews.whyReject")}
-													<textarea
-														name="comment"
-														rows={3}
-														required
-														class="mt-1 w-full rounded-sm border border-gray-300 px-2 py-1"
-													/>
-												</label>
-												<button
+												<TextArea
+													name="comment"
+													rows={3}
+													required
+													label={t("admin.reviews.whyReject")}
+												/>
+												<Button
 													type="submit"
 													name="decision"
 													value="reject"
-													class="self-end rounded-lg bg-red-700 px-3 py-1.5 font-medium text-white"
+													variant="danger"
+													class="self-end"
 												>
 													{t("admin.reviews.sendRejection")}
-												</button>
+												</Button>
 											</Form>
 										</details>
 										<Form action={decide}>
@@ -288,14 +280,9 @@ export default component$(() => {
 												name="reviewId"
 												value={item.reviewId}
 											/>
-											<button
-												type="submit"
-												name="decision"
-												value="approve"
-												class="rounded-lg bg-blue-600 px-3 py-1.5 font-medium text-white hover:bg-blue-700"
-											>
+											<Button type="submit" name="decision" value="approve">
 												{t("admin.reviews.approve")}
-											</button>
+											</Button>
 										</Form>
 									</div>
 								</td>

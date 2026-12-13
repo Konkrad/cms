@@ -14,7 +14,7 @@ The one approval flow of the site. Everything that waits for someone's approval 
 | What | Needs review when | Who decides |
 |---|---|---|
 | Notes, articles, [[event-proposals]] | it is public and the author is below coordinator of its scope | coordinators, admins and moderators of a scope **above** it |
-| [[jobs]] | the poster does not manage the job's scope | admins, moderators and representatives of the job's scope **or above** |
+| [[jobs]] | the poster does not manage the organisation | admins, moderators and representatives of the organisation (every listing belongs to it) |
 | [[elections]] applications | always | admins, moderators and representatives of the election's scope **or above** |
 | [[qualifications]] claims | always (QR codes are approved at once instead) | admins, moderators and representatives of the root |
 | [[event-signup]] applications | always | the event's organisers, and admins, moderators and representatives of the event's scope **or above** |
@@ -45,6 +45,7 @@ flowchart TD
 ## Decisions
 - 2026-11: one review flow for content, jobs, election applications and qualification claims (before, each module had its own approve/reject buttons). Each kind keeps its earlier rule of who decides; the queue, comments, emails and history are now the same everywhere.
 - Content needs approval from **above** (it travels up to the parents' pages); jobs, applications and claims are decided by the scope's own managers, as before.
+- 2026-12: job listings are reviewed only by the organisation's managers, where they are managed; chapters no longer see them ([[jobs]]).
 - Features never decide for themselves whether review is needed; they declare their rule and core applies it.
 - 2026-12: the admin queue no longer lists the viewer's own submissions: people follow those where they manage the item, not in the admin.
 - 2026-11: event applications use this flow too, rather than an approval of their own: the event's organisers decide them (they know who fits), on the event's Applications tab, which is the same decision as in the queue (#90).

@@ -10,6 +10,10 @@ import {
 import { Button } from "~/components/ui/Button";
 import { ImageUploader } from "~/components/ui/ImageUploader/ImageUploader";
 import { Input } from "~/components/ui/Input";
+import { Select } from "~/components/ui/Select/Select";
+import { TextArea } from "~/components/ui/TextArea/TextArea";
+import { FormDialog } from "~/core/admin/FormDialog/FormDialog";
+import { PageHeader } from "~/core/admin/Frame/Frame";
 import { t } from "~/core/i18n";
 import { publicImageUrlFromKey } from "~/core/media/images";
 import { reservedSlugs } from "~/core/registry/manifests";
@@ -225,18 +229,23 @@ export default component$(() => {
 
 	return (
 		<div class="space-y-8">
-			<div class="flex items-center justify-between">
-				<h2 class="text-2xl font-bold text-gray-800">
-					{data.value.isRoot
+			<PageHeader
+				title={
+					data.value.isRoot
 						? t("admin.scope.groups")
-						: t("admin.scope.groupSettings")}
-				</h2>
+						: t("admin.nav.chapterSettings")
+				}
+			>
 				{!data.value.isRoot && (
-					<Button href={data.value.publicUrl} variant="secondary">
+					<Button
+						q:slot="actions"
+						href={data.value.publicUrl}
+						variant="secondary"
+					>
 						{t("admin.scope.viewPage")}
 					</Button>
 				)}
-			</div>
+			</PageHeader>
 
 			<section class="bg-white rounded-lg shadow-sm p-6 space-y-4">
 				<h3 class="text-lg font-semibold text-gray-900">
@@ -253,18 +262,12 @@ export default component$(() => {
 						required
 					/>
 					<div>
-						<label
-							for="scope-description"
-							class="block text-sm font-medium text-gray-700 mb-1"
-						>
-							{t("admin.scope.description")}
-						</label>
-						<textarea
+						<TextArea
 							id="scope-description"
 							name="description"
 							rows={3}
-							class="w-full rounded border border-gray-300 px-3 py-2 text-sm"
 							value={scope.description ?? ""}
+							label={t("admin.scope.description")}
 						/>
 					</div>
 					{update.value?.success && (
@@ -290,18 +293,10 @@ export default component$(() => {
 									<p class="text-sm font-medium text-gray-700">
 										{t("admin.scope.image", { slot })}
 									</p>
-									{current && (
-										<img
-											src={current}
-											alt=""
-											width="400"
-											height="300"
-											class="w-full rounded-sm object-cover"
-											style={{ aspectRatio: slot === 2 ? "4/3" : "1/1" }}
-										/>
-									)}
+									{/* The current image is the tile: click or drop on it to replace it. */}
 									<ImageUploader
 										path="public/scopes"
+										currentUrl={current ?? undefined}
 										autoUpload
 										crop
 										aspectRatio={slot === 2 ? "4/3" : "1/1"}
@@ -333,9 +328,39 @@ export default component$(() => {
 			)}
 
 			<section class="bg-white rounded-lg shadow-sm p-6 space-y-4">
-				<h3 class="text-lg font-semibold text-gray-900">
-					{t("admin.scope.groupsBelow")}
-				</h3>
+				<div class="flex items-center justify-between gap-4">
+					<h3 class="text-lg font-semibold text-gray-900">
+						{t("admin.scope.groupsBelow")}
+					</h3>
+					<FormDialog
+						label={t("admin.scope.createGroup")}
+						submitLabel={t("admin.scope.createGroup")}
+						action={create}
+						variant="secondary"
+						testId="new-chapter"
+					>
+						<Select id="child-kind" name="kind" label={t("admin.scope.kind")}>
+							{data.value.kinds.map((k) => (
+								<option key={k} value={k}>
+									{k}
+								</option>
+							))}
+						</Select>
+						<Input
+							id="child-name"
+							name="name"
+							label={t("admin.scope.name")}
+							required
+						/>
+						<Input
+							id="child-slug"
+							name="slug"
+							label={t("admin.scope.urlSlug")}
+							placeholder={t("admin.scope.eGBerlin")}
+							required
+						/>
+					</FormDialog>
+				</div>
 				{data.value.children.length === 0 ? (
 					<p class="text-sm text-gray-500">{t("admin.scope.noGroupsYet")}</p>
 				) : (
@@ -373,47 +398,6 @@ export default component$(() => {
 						</tbody>
 					</table>
 				)}
-
-				<Form
-					action={create}
-					class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end"
-				>
-					<div>
-						<label
-							for="child-kind"
-							class="block text-sm font-medium text-gray-700 mb-1"
-						>
-							{t("admin.scope.kind")}
-						</label>
-						<select
-							id="child-kind"
-							name="kind"
-							class="w-full rounded border border-gray-300 px-3 py-2 text-sm"
-						>
-							{data.value.kinds.map((k) => (
-								<option key={k} value={k}>
-									{k}
-								</option>
-							))}
-						</select>
-					</div>
-					<Input name="name" label={t("admin.scope.name")} required />
-					<Input
-						name="slug"
-						label={t("admin.scope.urlSlug")}
-						placeholder={t("admin.scope.eGBerlin")}
-						required
-					/>
-					<Button type="submit">{t("admin.scope.createGroup")}</Button>
-				</Form>
-				{create.value?.failed && (
-					<p class="text-sm text-red-600" role="alert">
-						{create.value.message ??
-							Object.values(create.value.fieldErrors ?? {})
-								.flat()
-								.join(" ")}
-					</p>
-				)}
 			</section>
 
 			{data.value.canMove && (
@@ -423,23 +407,17 @@ export default component$(() => {
 					</h3>
 					<Form action={move} class="flex gap-3 items-end">
 						<div>
-							<label
-								for="move-parent"
-								class="block text-sm font-medium text-gray-700 mb-1"
-							>
-								{t("admin.scope.newParent")}
-							</label>
-							<select
+							<Select
 								id="move-parent"
 								name="parentId"
-								class="rounded border border-gray-300 px-3 py-2 text-sm"
+								label={t("admin.scope.newParent")}
 							>
 								{data.value.moveTargets.map((target) => (
 									<option key={target.id} value={target.id}>
 										{target.label}
 									</option>
 								))}
-							</select>
+							</Select>
 						</div>
 						<Button type="submit" variant="secondary">
 							{t("admin.scope.moveGroup")}
@@ -450,17 +428,11 @@ export default component$(() => {
 					)}
 					<Form action={rename} class="flex gap-3 items-end">
 						<div>
-							<label
-								for="rename-slug"
-								class="block text-sm font-medium text-gray-700 mb-1"
-							>
-								{t("admin.scope.urlSegment")}
-							</label>
-							<input
+							<Input
 								id="rename-slug"
 								name="newSlug"
 								value={scope.slug}
-								class="rounded border border-gray-300 px-3 py-2 text-sm"
+								label={t("admin.scope.urlSegment")}
 							/>
 						</div>
 						<Button type="submit" variant="secondary">

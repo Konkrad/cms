@@ -10,7 +10,13 @@
  * and removes all three rows automatically after the test.
  */
 
-import { type BrowserContext, test as base, type Page } from "@playwright/test";
+import {
+	type BrowserContext,
+	test as base,
+	expect,
+	type Locator,
+	type Page,
+} from "@playwright/test";
 import Database from "better-sqlite3";
 import { execSync } from "child_process";
 import crypto from "crypto";
@@ -372,6 +378,37 @@ export type ScopeRole =
 	| "moderator"
 	| "coordinator"
 	| "representative";
+
+/** Opens a table row's ⋯ menu (`RowMenu`), where its removals live. */
+export async function openRowMenu(row: Locator): Promise<void> {
+	await row.locator("summary").click();
+}
+
+/** Answers an admin confirm dialog with its action button (the last one; Cancel is first). */
+export async function confirmInDialog(page: Page): Promise<void> {
+	await page.getByRole("dialog").getByRole("button").last().click();
+}
+
+/**
+ * Opens an "Add …" people dialog (`PersonPicker`, its button's test id), searches `name` and
+ * picks the first person whose name contains it; returns the dialog, where the page's forms are.
+ */
+export async function pickPerson(
+	page: Page,
+	buttonTestId: string,
+	name: string,
+): Promise<Locator> {
+	await page.getByTestId(buttonTestId).click();
+	const dialog = page.getByTestId("person-picker");
+	await dialog.getByRole("searchbox").fill(name);
+	await dialog
+		.getByTestId("person-results")
+		.getByRole("button", { name })
+		.first()
+		.click();
+	await expect(dialog.getByTestId("picked-person")).toContainText(name);
+	return dialog;
+}
 
 /** The `[scope]` segment of an admin URL: "/" -> "root", "/a/b/" -> "a.b". */
 export function adminSegmentOf(path: string): string {

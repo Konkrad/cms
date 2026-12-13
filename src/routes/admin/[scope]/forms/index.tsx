@@ -78,9 +78,6 @@ export const useDuplicateForm = routeAction$(
 	zod$({ formId: z.string().min(1) }),
 );
 
-const th =
-	"px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider";
-
 type FormRow = ReturnType<typeof useFormsData>["value"]["forms"][number];
 
 /** One table of forms; surveys also show who may answer them. */
@@ -92,19 +89,19 @@ const FormsTable = component$<{
 }>(({ forms, basePath, showVisibility, testId }) => {
 	const duplicate = useDuplicateForm();
 	return (
-		<AdminTable>
-			<thead class="bg-gray-50" data-testid={testId}>
-				<tr>
-					<th class={th}>{t("admin.forms.edit.title")}</th>
-					{showVisibility && (
-						<th class={th}>{t("admin.forms.edit.visibility")}</th>
-					)}
-					<th class={th}>{t("admin.forms.updated")}</th>
-					<th class={th}>{t("admin.forms.responses.responses")}</th>
-					<th class={th}>{t("admin.forms.actions")}</th>
-				</tr>
-			</thead>
-			<tbody class="bg-white divide-y divide-gray-200">
+		<AdminTable
+			testId={testId}
+			columns={[
+				{ label: t("admin.forms.edit.title") },
+				...(showVisibility
+					? [{ label: t("admin.forms.edit.visibility") }]
+					: []),
+				{ label: t("admin.forms.updated") },
+				{ label: t("admin.forms.responses.responses") },
+				{ label: t("admin.forms.actions") },
+			]}
+		>
+			<tbody>
 				{forms.map((form) => (
 					<tr key={form.id} data-form-id={form.id}>
 						<td class="px-6 py-4 font-medium">

@@ -1,4 +1,4 @@
-import type { JobDetailData, JobsListData } from "~/contracts/jobs";
+import type { JobDetailData, JobsListData, NewJobData } from "~/contracts/jobs";
 import {
 	definePage,
 	itemUrl,
@@ -9,6 +9,7 @@ import {
 	reviews,
 	withItemUrls,
 } from "~/core";
+import { jobFormData } from "./job-form";
 import { toPublicJob } from "./public-job";
 import { jobRef } from "./review";
 import { jobsService } from "./service";
@@ -34,9 +35,11 @@ export const jobsListPage = definePage({
 export const jobsNewPage = definePage({
 	id: "jobs.new",
 	path: "/jobs/new",
-	async load(event) {
+	async load(event): Promise<NewJobData> {
 		await requireAuth(event);
-		return null;
+		// Listings belong to the organisation: a chapter's /jobs/new answers 301 to the one form.
+		requireCanonicalUrl(event, "/jobs/new");
+		return { form: jobFormData() };
 	},
 });
 
@@ -70,7 +73,7 @@ export const editMyJobPage = definePage({
 			throw event.redirect(302, "/jobs/mine");
 		}
 		const { user: _author, ...ownJob } = job;
-		return { job: ownJob };
+		return { job: ownJob, form: jobFormData(ownJob) };
 	},
 });
 

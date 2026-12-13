@@ -17,6 +17,7 @@ const variantClasses: Record<AlertVariant, string> = {
 export const Alert = component$<AlertProps>(({ variant, class: className }) => {
 	return (
 		<div
+			role={variant === "error" ? "alert" : undefined}
 			class={`p-4 rounded-lg border ${variantClasses[variant]} ${className || ""}`}
 		>
 			<Slot />

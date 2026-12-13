@@ -271,3 +271,46 @@ test("verify page works at the root and under a scope prefix", async ({
 		deleteScopeById(regionId);
 	}
 });
+
+test("qualification types are a table; a QR code is created from the row menu in a dialog", async ({
+	guestPage: page,
+}) => {
+	const admin = createUserSession("admin");
+	const label = `QR Type ${Date.now()}`;
+	const { typeId, cleanup: tc } = createQualificationTypeInDb({ label });
+	try {
+		await loginAs(page, admin.sessionToken);
+		await page.goto("/admin/root/qualifications");
+		await page.getByRole("button", { name: "Types" }).click();
+		const row = page
+			.getByTestId("qualification-types")
+			.locator("tr", { hasText: label });
+		await expect(row).toBeVisible({ timeout: 10_000 });
+
+		await row.getByLabel(`More for ${label}`).click();
+		await row.getByRole("button", { name: "Create QR code" }).click();
+		const dialog = page.getByTestId("qr-dialog");
+		await expect(dialog).toContainText("No active QR codes");
+		await dialog.getByRole("button", { name: "Create QR code" }).click();
+		await expect(dialog.getByTestId("qr-code")).toHaveCount(1, {
+			timeout: 10_000,
+		});
+		await expect(row).toContainText("1 active");
+		const db = openDb();
+		const n = db
+			.prepare(
+				"SELECT COUNT(*) AS n FROM qualification_tokens WHERE type_id = ?",
+			)
+			.get(typeId) as { n: number };
+		db.close();
+		expect(n.n).toBe(1);
+	} finally {
+		const db = openDb();
+		db.prepare("DELETE FROM qualification_tokens WHERE type_id = ?").run(
+			typeId,
+		);
+		db.close();
+		tc();
+		admin.cleanup();
+	}
+});

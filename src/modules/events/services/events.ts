@@ -18,9 +18,11 @@ import {
 	decodeCursor,
 	formatDate,
 	getNextCursorFromRows,
+	internalLinksToRefs,
 	isMember,
 	type PublicUser,
 	publicUserColumns,
+	sanitizeRichHtml,
 	slugify,
 	t,
 	uniqueSlug,
@@ -202,6 +204,9 @@ export const eventsService = {
 
 	async create(data: InsertEvent): Promise<Event> {
 		const parsed = insertEventSchema.parse(data);
+		// The description is the editor's HTML from a hidden input: clean it before storing,
+		// since the event page renders it as HTML.
+		parsed.body = sanitizeRichHtml(await internalLinksToRefs(parsed.body));
 		const slug = await this.freeSlug(
 			parsed.scopeId,
 			slugify(parsed.slug || parsed.title) || "event",
@@ -303,6 +308,8 @@ export const eventsService = {
 
 	async update(id: string, data: UpdateEvent): Promise<Event | undefined> {
 		const parsed = updateEventSchema.parse(data);
+		if (typeof parsed.body === "string")
+			parsed.body = sanitizeRichHtml(await internalLinksToRefs(parsed.body));
 		const [result] = await db
 			.update(events)
 			.set(parsed as any)
@@ -427,6 +434,7 @@ export const eventsService = {
 					id: events.id,
 					title: events.title,
 					startDate: events.startDate,
+					endDate: events.endDate,
 					visibility: events.visibility,
 					status: events.status,
 					userName: usersTable.name,
@@ -445,6 +453,7 @@ export const eventsService = {
 				id: e.id,
 				title: e.title,
 				startDate: e.startDate,
+				endDate: e.endDate,
 				visibility: e.visibility,
 				status: e.status,
 				organizerName: `${e.userName ?? ""} ${e.userFamilyName ?? ""}`.trim(),

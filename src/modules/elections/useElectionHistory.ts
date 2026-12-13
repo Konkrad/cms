@@ -1,7 +1,13 @@
 import { useSignal, useTask$ } from "@qwik.dev/core";
 import { type RequestEventCommon, server$ } from "@qwik.dev/router";
 import type { ProfileElectionGroup } from "~/contracts/profile";
-import { assertNoPrivateFields, requireModuleAuth } from "~/core";
+import {
+	assertNoPrivateFields,
+	formatDate,
+	requireModuleAuth,
+	withItemUrls,
+} from "~/core";
+import { APPLICATION_STATUS } from "./admin/status";
 import { electionsService } from "./service";
 
 /**
@@ -15,20 +21,34 @@ const fetchOwnElectionHistory = server$(async function (
 	if (userId !== undefined && userId !== user.id) return [];
 	const applications = await electionsService.getApplicationsByUser(user.id);
 	const byCycle = new Map<string, ProfileElectionGroup>();
+	const cycles = await withItemUrls("elections:cycle", [
+		...new Map(applications.map((a) => [a.cycleId, a.cycle])).values(),
+	]);
+	const urls = new Map(cycles.map((c) => [c.id, c.url]));
 	for (const app of applications) {
 		let group = byCycle.get(app.cycleId);
 		if (!group) {
-			group = { title: app.cycle.title, year: app.cycle.year, apps: [] };
+			group = {
+				title: app.cycle.title,
+				url: urls.get(app.cycleId) ?? "",
+				year: app.cycle.year,
+				apps: [],
+			};
 			byCycle.set(app.cycleId, group);
 		}
 		group.apps.push({
 			id: app.id,
 			status: app.status,
+			statusLabel: APPLICATION_STATUS[app.status]?.label() ?? app.status,
+			appliedOn: formatDate(app.createdAt),
 			position: { title: app.position.title },
+			adminNote: app.status === "rejected" ? app.adminNote : null,
 		});
 	}
+	// The viewer's own applications: the reviewer's comment on a rejection is addressed to them.
 	return assertNoPrivateFields(
 		[...byCycle.values()].sort((a, b) => b.year - a.year),
+		{ allow: ["adminNote"] },
 	);
 });
 

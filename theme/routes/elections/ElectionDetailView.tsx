@@ -152,7 +152,10 @@ export const ElectionDetailView = component$<{ data: ElectionDetailViewData }>(
 				</div>
 
 				<div class="mt-6 text-sm text-text-muted">
-					<Link href="/elections/mine" class="text-primary hover:text-primary">
+					<Link
+						href="/profile#elections"
+						class="text-primary hover:text-primary"
+					>
 						{t("theme.electionDetail.viewMyApplications")}
 					</Link>
 				</div>

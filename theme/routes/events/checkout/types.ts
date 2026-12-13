@@ -27,12 +27,6 @@ export type ParticipantAssignmentUnit = {
 	slots: ParticipantSlot[];
 };
 
-export type SearchUserResult = {
-	id: string;
-	displayName: string;
-	avatarUrl: string | null;
-};
-
 export type GroupedAssignments = {
 	productId: string;
 	productName: string;

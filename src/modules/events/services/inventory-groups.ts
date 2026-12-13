@@ -9,6 +9,8 @@ import {
 	updateInventoryGroupSchema,
 } from "../schema/inventory-groups";
 import { products } from "../schema/products";
+import { tickets } from "../schema/tickets";
+import { transactions } from "../schema/transactions";
 
 export const inventoryGroupsService = {
 	/** An event's inventory groups with their products. */
@@ -33,6 +35,41 @@ export const inventoryGroupsService = {
 			.values(parsed as any)
 			.returning();
 		return result;
+	},
+
+	/**
+	 * Back to RSVP: removes the event's ticket groups and their products, but only while nothing
+	 * was sold or handed out (no order, no ticket, team tickets included). False otherwise.
+	 */
+	async removeAllUnsold(eventId: string): Promise<boolean> {
+		return db.transaction((tx) => {
+			const ordered = tx
+				.select({ id: transactions.id })
+				.from(transactions)
+				.where(eq(transactions.eventId, eventId))
+				.limit(1)
+				.all();
+			const issued = tx
+				.select({ id: tickets.id })
+				.from(tickets)
+				.where(eq(tickets.eventId, eventId))
+				.limit(1)
+				.all();
+			const sold = tx
+				.select({ id: products.id })
+				.from(products)
+				.where(
+					sql`${products.eventId} = ${eventId} AND ${products.soldQuantity} > 0`,
+				)
+				.limit(1)
+				.all();
+			if (ordered.length || issued.length || sold.length) return false;
+			// Products go with their group (cascade).
+			tx.delete(inventoryGroups)
+				.where(eq(inventoryGroups.eventId, eventId))
+				.run();
+			return true;
+		});
 	},
 
 	async update(

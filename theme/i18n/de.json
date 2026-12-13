@@ -368,12 +368,8 @@
 	"theme.login.weSentA6Letter": "Wir haben einen 6-stelligen Code an",
 	"theme.login.xxxxxx": "XXXXXX",
 	"theme.login.yourEmailCom": "deine@email.de",
-	"theme.myApplications.applied": "Beworben am {value}",
 	"theme.myApplications.feedback": "Rückmeldung:",
-	"theme.myApplications.myElectionApplications": "Meine Bewerbungen für Wahlen",
 	"theme.myApplications.viewElection": "Wahl ansehen →",
-	"theme.myApplications.viewElections": "Wahlen ansehen →",
-	"theme.myApplications.youHavenTAppliedFor": "Du hast dich noch für keine Vorstandsposition beworben.",
 	"theme.myJobs.actions": "Aktionen",
 	"theme.myJobs.approved": "Freigegeben",
 	"theme.myJobs.backToJobBoard": "← Zurück zur Jobbörse",
@@ -603,5 +599,7 @@
 	"theme.userProfile.submittedForms": "Eingereichte Formulare",
 	"theme.userProfile.upcomingEvents": "Kommende Veranstaltungen",
 	"theme.videoBlock.unsupportedVideoUrl": "Nicht unterstützte Video-URL",
-	"theme.videoBlock.video": "Video"
+	"theme.videoBlock.video": "Video",
+	"theme.elections.votingNow": "Abstimmung läuft",
+	"theme.elections.view": "Ansehen →"
 }

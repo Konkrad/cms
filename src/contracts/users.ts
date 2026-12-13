@@ -39,3 +39,11 @@ export interface BirthPeriodChoice {
 	value: number;
 	label: string;
 }
+
+/** A person found by the user search (public fields only: never an email). */
+export type FoundUser = {
+	id: string;
+	displayName: string;
+	/** Public thumbnail URL. */
+	avatarUrl: string | null;
+};

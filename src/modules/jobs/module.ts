@@ -9,7 +9,7 @@ export const jobsModule = defineModule({
 	id: "jobs",
 	schema: jobsSchema,
 	pages: jobsPages,
-	// Jobs are owned by a scope; each scope's admin manages its own and its subtree's.
+	// Jobs are managed in the organisation's admin only (not per chapter, 2026-12).
 	admin: {
 		sections: [
 			{
@@ -17,7 +17,7 @@ export const jobsModule = defineModule({
 				label: t("jobs.module.jobs"),
 				group: "more",
 				order: 40,
-				scopes: "all",
+				scopes: "root",
 			},
 		],
 	},

@@ -124,7 +124,6 @@ export const ArticleForm = component$<{
 							body.value = html;
 						}}
 						uploadUrl="/api/images"
-						linkPicker
 					/>
 				</div>
 				<input type="hidden" name="body" value={body.value} />

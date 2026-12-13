@@ -1,6 +1,8 @@
 import { component$, Slot } from "@qwik.dev/core";
 import { Link, useNavigate } from "@qwik.dev/router";
+import { Button } from "~/components/ui/Button/Button";
 import { t } from "~/core/i18n";
+import { ROW_MENU_PANEL, ROW_MENU_SUMMARY } from "./row-menu";
 
 /**
  * The parts every admin page is built from (`.claude/skills/admin-ui/SKILL.md`): one header,
@@ -104,3 +106,74 @@ export const ViewSelect = component$<{
 		</label>
 	);
 });
+
+export { ROW_MENU_DANGER, ROW_MENU_ITEM } from "./row-menu";
+
+/**
+ * A row's ⋯ menu: what can be done to that row, so the table keeps one narrow actions
+ * column. Entries are forms with a `ROW_MENU_ITEM` button (removals: `ConfirmButton`).
+ */
+export const RowMenu = component$<{
+	/** The row's name; the ⋯ button reads "More for {name}" to screen readers. */
+	name: string;
+	testId?: string;
+	/** A wider panel, for menus with a form in them (users: assign a badge). */
+	wide?: boolean;
+}>(({ name, testId, wide }) => (
+	<details class="relative inline-block text-left">
+		<summary
+			class={ROW_MENU_SUMMARY}
+			aria-label={t("admin.frame.moreFor", { name })}
+			data-testid={testId}
+		>
+			⋯
+		</summary>
+		<div class={`${ROW_MENU_PANEL} ${wide ? "w-72" : "w-52"}`}>
+			<Slot />
+		</div>
+	</details>
+));
+
+/**
+ * A form page's body (admin-ui skill, page type Form): one white panel under the `PageHeader`,
+ * fields from `Input` / `Select` / `TextArea` one under the other, errors as an `Alert` at the
+ * top, `FormActions` last. No "Back" button: the breadcrumbs lead back.
+ */
+export const FormCard = component$<{ class?: string }>((props) => (
+	<div
+		class={`space-y-5 rounded-lg bg-white p-6 shadow-sm ${props.class ?? ""}`}
+		data-testid="form-card"
+	>
+		<Slot />
+	</div>
+));
+
+/**
+ * A headed part of a longer form ("Content", "When and where"): a title, an optional line
+ * saying what it is for, then its fields. Sections after the first are set off by a line.
+ */
+export const FormSection = component$<{ title: string; intro?: string }>(
+	({ title, intro }) => (
+		<section class="space-y-4 border-gray-100 [&:not(:first-of-type)]:border-t [&:not(:first-of-type)]:pt-5">
+			<div>
+				<h2 class="text-base font-semibold text-gray-900">{title}</h2>
+				{intro && <p class="mt-0.5 text-sm text-gray-500">{intro}</p>}
+			</div>
+			<Slot />
+		</section>
+	),
+);
+
+/** The end of a form: the main button (the slot), then Cancel back to where the person came from. */
+export const FormActions = component$<{ cancelHref?: string }>(
+	({ cancelHref }) => (
+		<div class="flex items-center gap-3 border-t border-gray-100 pt-4">
+			<Slot />
+			{cancelHref && (
+				<Button href={cancelHref} variant="secondary">
+					{t("admin.frame.cancel")}
+				</Button>
+			)}
+		</div>
+	),
+);

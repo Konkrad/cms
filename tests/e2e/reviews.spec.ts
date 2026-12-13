@@ -106,7 +106,7 @@ const regionAdmin = () => `/admin/${region.segment}`;
 
 /** Fills the seeded events.proposal form and submits it. */
 async function propose(page: Page, eventId: string) {
-	await page.goto(`${chapterAdmin()}/events/${eventId}/review`);
+	await page.goto(`${chapterAdmin()}/events/${eventId}/overview`);
 	const form = page.getByTestId("event-proposal");
 	await expect(form).toBeVisible({ timeout: 15_000 });
 	await form.getByLabel("What is the event for?").fill("Meet new members");
@@ -218,7 +218,7 @@ test("a rejected proposal goes back to draft with the comment and can be resubmi
 			.poll(() => getEventStatus(event.eventId), { timeout: 20_000 })
 			.toBe("draft");
 
-		await page.goto(`${chapterAdmin()}/events/${event.eventId}/review`);
+		await page.goto(`${chapterAdmin()}/events/${event.eventId}/overview`);
 		await expect(page.getByTestId("review-comment")).toHaveText(
 			"Please add the venue",
 			{ timeout: 15_000 },
@@ -249,7 +249,7 @@ test("a public event of a coordinator-level manager (region admin) is published 
 	const { ctx, page } = await pageAs(browser, coordinator);
 	try {
 		const res = await page.goto(
-			`${chapterAdmin()}/events/${event.eventId}/review`,
+			`${chapterAdmin()}/events/${event.eventId}/overview`,
 		);
 		expect(res?.status()).toBe(200);
 		const list = await page.goto(`${chapterAdmin()}/events`);
@@ -263,7 +263,7 @@ test("a public event of a coordinator-level manager (region admin) is published 
 	const adminPage = await pageAs(browser, admin);
 	try {
 		await adminPage.page.goto(
-			`${regionAdmin()}.city/events/${event.eventId}/review`,
+			`${regionAdmin()}.city/events/${event.eventId}/overview`,
 		);
 		const form = adminPage.page.getByTestId("event-proposal");
 		await expect(form).toBeVisible({ timeout: 15_000 });
@@ -337,4 +337,33 @@ test("a representative's public article is hidden until a coordinator approves i
 		})
 		.toBe(200);
 	await expect(guestPage.locator("h1")).toHaveText(title);
+});
+
+test("the event's steps show where a chapter event stands: prepare, then approval", async ({
+	browser,
+}) => {
+	const event = draftEvent(`Steps event ${suffix}`, `steps-${suffix}`);
+	const { ctx, page } = await pageAs(browser, rep);
+	const step = (id: string) =>
+		page.getByTestId("event-steps").locator(`[data-step="${id}"]`);
+	try {
+		await page.goto(`${chapterAdmin()}/events/${event.eventId}/overview`);
+		// A draft: prepare now, approval after submitting, photos and debrief after the event.
+		await expect(step("prepare")).toHaveAttribute("data-state", "now");
+		await expect(step("approval")).toHaveAttribute("data-state", "later");
+		await expect(step("approval")).toContainText("After you submit");
+		await expect(step("photos")).toContainText("After the event");
+		await expect(step("debrief")).toContainText("After the event");
+
+		await propose(page, event.eventId);
+		await page.reload();
+		await expect(step("prepare")).toHaveAttribute("data-state", "done");
+		await expect(step("approval")).toHaveAttribute("data-state", "now");
+		await expect(step("approval")).toContainText(
+			"Waiting for the coordinators above",
+		);
+		await expect(step("signup")).toHaveAttribute("data-state", "later");
+	} finally {
+		await ctx.close();
+	}
 });

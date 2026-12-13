@@ -1,4 +1,5 @@
 import {
+	$,
 	component$,
 	type NoSerialize,
 	noSerialize,
@@ -58,6 +59,11 @@ interface ImageUploaderProps {
 	currentUrl?: string;
 	/** Existing stored key/value to keep when no new upload is selected. */
 	currentValue?: string;
+	/**
+	 * Offer "Remove image": the form then sends an empty value for `name`. Only where the
+	 * action treats an empty value as "no image".
+	 */
+	removable?: boolean;
 }
 
 export const ImageUploader = component$((props: ImageUploaderProps) => {
@@ -73,6 +79,17 @@ export const ImageUploader = component$((props: ImageUploaderProps) => {
 	const uploadedValues = useSignal<string[]>([]);
 	const selectedPreviewUrl = useSignal<string | null>(null);
 	const isImageReady = useSignal(false);
+	// One picture (all but the gallery): the picture itself is the drop and click target; Uppy's
+	// own box only shows while the crop editor is open.
+	const single = props.pipeline !== "gallery";
+	const wrapperRef = useSignal<Element>();
+	const fileInputRef = useSignal<HTMLInputElement>();
+	const editing = useSignal(false);
+	const uploading = useSignal(false);
+	const dragOver = useSignal(false);
+	const removed = useSignal(false);
+	const pickError = useSignal("");
+	const ready = useSignal(false);
 
 	const cropAspectRatio = props.cropAspectRatio
 		? (() => {
@@ -83,236 +100,399 @@ export const ImageUploader = component$((props: ImageUploaderProps) => {
 
 	// Initialise Uppy once the widget container is visible in the DOM.
 	// biome-ignore lint/correctness/noQwikUseVisibleTask: Uppy needs the DOM container in the browser
-	useVisibleTask$(({ cleanup }) => {
-		// Compute pixel height from the container's current width + aspectRatio
-		const [aw, ah] = (props.aspectRatio ?? "16/9").split("/").map(Number);
-		const containerWidth =
-			(containerRef.value as HTMLElement)?.clientWidth ?? 600;
-		const computedHeight = Math.round(containerWidth * (ah / aw));
+	useVisibleTask$(
+		({ cleanup }) => {
+			// Compute pixel height from the container's current width + aspectRatio
+			const [aw, ah] = (props.aspectRatio ?? "16/9").split("/").map(Number);
+			// The wrapper: Uppy's own box may be hidden (one picture, no crop editor open).
+			const containerWidth =
+				(wrapperRef.value as HTMLElement)?.clientWidth || 600;
+			const computedHeight = Math.round(containerWidth * (ah / aw));
 
-		const uppy = new Uppy({
-			debug: false,
-			autoProceed: false,
-			restrictions: {
-				maxNumberOfFiles: props.pipeline === "gallery" ? 20 : 1,
-				allowedFileTypes: ["image/*"],
-			},
-		})
-			.use(Dashboard, {
-				inline: true,
-				target: containerRef.value as HTMLElement,
-				width: "100%",
-				height: computedHeight,
-				hideProgressDetails: false,
-				hideUploadButton: !props.autoUpload,
-				proudlyDisplayPoweredByUppy: false,
-				// Only set when cropping: an explicit undefined replaces Uppy's defaults (`plugins`
-				// must stay a list, or the Dashboard throws on install).
-				...(props.crop
-					? {
-							autoOpen: "imageEditor" as const,
-							plugins: ["ImageEditor"],
-							locale: {
-								strings: { save: t("core.ui.imageUploader.confirmCrop") },
-							},
-						}
-					: {}),
-			})
-			.use(ImageEditor, {
-				target: Dashboard as any,
-				quality: 1,
-				cropperOptions: {
-					aspectRatio: cropAspectRatio,
-					viewMode: 1,
-					background: false,
-					autoCropArea: 1,
-					responsive: true,
-				},
-				actions: {
-					revert: true,
-					rotate: false,
-					granularRotate: false,
-					flip: false,
-					zoomIn: true,
-					zoomOut: true,
-					cropSquare: false,
-					cropWidescreen: false,
-					cropWidescreenVertical: false,
+			const uppy = new Uppy({
+				debug: false,
+				autoProceed: false,
+				restrictions: {
+					maxNumberOfFiles: props.pipeline === "gallery" ? 20 : 1,
+					allowedFileTypes: ["image/*"],
 				},
 			})
-			.use(XHRUpload, {
-				endpoint: "/api/images",
-				formData: false,
-				headers: {
-					"x-upload-path": props.path,
-					"x-pipeline": props.pipeline ?? "standard",
-					...(uploadScope ? { "x-upload-scope": uploadScope } : {}),
-				},
-			});
+				.use(Dashboard, {
+					inline: true,
+					target: containerRef.value as HTMLElement,
+					width: "100%",
+					height: computedHeight,
+					hideProgressDetails: false,
+					hideUploadButton: !props.autoUpload,
+					proudlyDisplayPoweredByUppy: false,
+					// Only set when cropping: an explicit undefined replaces Uppy's defaults (`plugins`
+					// must stay a list, or the Dashboard throws on install).
+					...(props.crop
+						? {
+								autoOpen: "imageEditor" as const,
+								plugins: ["ImageEditor"],
+								locale: {
+									strings: { save: t("core.ui.imageUploader.confirmCrop") },
+								},
+							}
+						: {}),
+				})
+				.use(ImageEditor, {
+					target: Dashboard as any,
+					quality: 1,
+					cropperOptions: {
+						aspectRatio: cropAspectRatio,
+						viewMode: 1,
+						background: false,
+						autoCropArea: 1,
+						responsive: true,
+					},
+					actions: {
+						revert: true,
+						rotate: false,
+						granularRotate: false,
+						flip: false,
+						zoomIn: true,
+						zoomOut: true,
+						cropSquare: false,
+						cropWidescreen: false,
+						cropWidescreenVertical: false,
+					},
+				})
+				.use(XHRUpload, {
+					endpoint: "/api/images",
+					formData: false,
+					headers: {
+						"x-upload-path": props.path,
+						"x-pipeline": props.pipeline ?? "standard",
+						...(uploadScope ? { "x-upload-scope": uploadScope } : {}),
+					},
+				});
 
-		const updatePreview = (blob: Blob) => {
-			if (selectedPreviewUrl.value) {
-				URL.revokeObjectURL(selectedPreviewUrl.value);
-			}
-			selectedPreviewUrl.value = URL.createObjectURL(blob);
-			props.onFileSelected$?.(selectedPreviewUrl.value);
-		};
-
-		let cropMoveCleanup: (() => void) | null = null;
-
-		const attachCropMoveListener = () => {
-			const imageEditorPlugin = uppy.getPlugin("ImageEditor") as any;
-			if (!imageEditorPlugin?.cropper || !imageEditorPlugin?.imgElement) return;
-
-			const { cropper, imgElement } = imageEditorPlugin;
-
-			const onCropChange = () => {
-				try {
-					const canvas = cropper.getCroppedCanvas();
-					canvas.toBlob(
-						(blob: Blob | null) => {
-							if (blob) updatePreview(blob);
-						},
-						"image/webp",
-						0.95,
-					);
-				} catch (_err) {
-					// ignore
+			const updatePreview = (blob: Blob) => {
+				if (selectedPreviewUrl.value) {
+					URL.revokeObjectURL(selectedPreviewUrl.value);
 				}
+				selectedPreviewUrl.value = URL.createObjectURL(blob);
+				props.onFileSelected$?.(selectedPreviewUrl.value);
 			};
 
-			imgElement.addEventListener("cropmove", onCropChange);
-			imgElement.addEventListener("cropend", onCropChange);
-			imgElement.addEventListener("zoom", onCropChange);
+			let cropMoveCleanup: (() => void) | null = null;
 
-			cropMoveCleanup = () => {
-				imgElement.removeEventListener("cropmove", onCropChange);
-				imgElement.removeEventListener("cropend", onCropChange);
-				imgElement.removeEventListener("zoom", onCropChange);
-			};
-		};
+			const attachCropMoveListener = () => {
+				const imageEditorPlugin = uppy.getPlugin("ImageEditor") as any;
+				if (!imageEditorPlugin?.cropper || !imageEditorPlugin?.imgElement)
+					return;
 
-		uppy.on("file-added", (file) => {
-			const data = file.data;
-			if (data instanceof Blob) {
-				updatePreview(data);
-			}
+				const { cropper, imgElement } = imageEditorPlugin;
 
-			// In auto-upload mode without crop editor, upload immediately.
-			if (props.autoUpload && !props.crop) {
-				void uppy.upload();
-			}
-
-			// Wait for ImageEditor to initialise the cropper, then attach live listeners
-			if (props.crop) {
-				// Retry a few times as the cropper may initialise lazily (on first edit action)
-				let attempts = 0;
-				const tryAttach = () => {
-					attachCropMoveListener();
-					const imageEditorPlugin = uppy.getPlugin("ImageEditor") as any;
-					if (!imageEditorPlugin?.cropper && attempts++ < 10) {
-						setTimeout(tryAttach, 200);
+				const onCropChange = () => {
+					try {
+						const canvas = cropper.getCroppedCanvas();
+						canvas.toBlob(
+							(blob: Blob | null) => {
+								if (blob) updatePreview(blob);
+							},
+							"image/webp",
+							0.95,
+						);
+					} catch (_err) {
+						// ignore
 					}
 				};
-				setTimeout(tryAttach, 200);
-			}
-		});
 
-		uppy.on("file-editor:complete", (updatedFile) => {
-			cropMoveCleanup?.();
-			cropMoveCleanup = null;
-			const data = updatedFile.data;
-			if (data instanceof Blob) {
-				updatePreview(data);
-				// Update the file in Uppy's queue so it uploads the cropped version
-				const fileId = updatedFile.id;
-				if (fileId) {
-					uppy.setFileState(fileId, { data });
+				imgElement.addEventListener("cropmove", onCropChange);
+				imgElement.addEventListener("cropend", onCropChange);
+				imgElement.addEventListener("zoom", onCropChange);
+
+				cropMoveCleanup = () => {
+					imgElement.removeEventListener("cropmove", onCropChange);
+					imgElement.removeEventListener("cropend", onCropChange);
+					imgElement.removeEventListener("zoom", onCropChange);
+				};
+			};
+
+			uppy.on("file-added", (file) => {
+				const data = file.data;
+				if (data instanceof Blob) {
+					updatePreview(data);
 				}
-			}
 
-			// In auto-upload mode with crop enabled, upload right after crop confirm.
-			if (props.autoUpload) {
-				void uppy.upload();
-			} else if (props.crop) {
-				isImageReady.value = true;
-			}
-		});
+				// In auto-upload mode without crop editor, upload immediately.
+				if (props.autoUpload && !props.crop) {
+					void uppy.upload();
+				}
 
-		uppy.on("file-removed", () => {
-			if (selectedPreviewUrl.value) {
-				URL.revokeObjectURL(selectedPreviewUrl.value);
-				selectedPreviewUrl.value = null;
-			}
-		});
+				// Wait for ImageEditor to initialise the cropper, then attach live listeners
+				if (props.crop) {
+					// Retry a few times as the cropper may initialise lazily (on first edit action)
+					let attempts = 0;
+					const tryAttach = () => {
+						attachCropMoveListener();
+						const imageEditorPlugin = uppy.getPlugin("ImageEditor") as any;
+						if (!imageEditorPlugin?.cropper && attempts++ < 10) {
+							setTimeout(tryAttach, 200);
+						}
+					};
+					setTimeout(tryAttach, 200);
+				}
+			});
 
-		// Handle completion inline — avoids QRL-as-callback issues
-		uppy.on("complete", async (result) => {
-			const successful = Array.isArray(result.successful)
-				? result.successful
-				: [];
+			uppy.on("file-editor:complete", (updatedFile) => {
+				editing.value = false;
+				cropMoveCleanup?.();
+				cropMoveCleanup = null;
+				const data = updatedFile.data;
+				if (data instanceof Blob) {
+					updatePreview(data);
+					// Update the file in Uppy's queue so it uploads the cropped version
+					const fileId = updatedFile.id;
+					if (fileId) {
+						uppy.setFileState(fileId, { data });
+					}
+				}
 
-			const values = successful
-				// Persist object keys in forms; URLs may be presigned/temporary.
-				.map((f: any) => f.response?.body?.filePath || f.response?.body?.url)
-				.filter(Boolean) as string[];
+				// In auto-upload mode with crop enabled, upload right after crop confirm.
+				if (props.autoUpload) {
+					void uppy.upload();
+				} else if (props.crop) {
+					isImageReady.value = true;
+				}
+			});
 
-			if (values.length > 0) {
-				const existingValues = Array.isArray(uploadedValues.value)
-					? uploadedValues.value
+			uppy.on("file-editor:cancel", (file) => {
+				cropMoveCleanup?.();
+				cropMoveCleanup = null;
+				editing.value = false;
+				// Cancelled: the picture shown before stays.
+				if (single && file) uppy.removeFile(file.id);
+			});
+
+			uppy.on("upload", () => {
+				uploading.value = true;
+			});
+
+			uppy.on("file-removed", () => {
+				if (selectedPreviewUrl.value) {
+					URL.revokeObjectURL(selectedPreviewUrl.value);
+					selectedPreviewUrl.value = null;
+				}
+			});
+
+			// Handle completion inline — avoids QRL-as-callback issues
+			uppy.on("complete", async (result) => {
+				uploading.value = false;
+				const successful = Array.isArray(result.successful)
+					? result.successful
 					: [];
-				uploadedValues.value = [...existingValues, ...values];
-			}
 
-			// Notify per-file callbacks and wait for signal updates to propagate
-			// (must happen before onSettled$ so callers see the updated URLs)
-			for (const f of successful) {
-				const body = (f as any).response?.body ?? {};
-				if (body.url || body.filePath) {
-					await props.onFileUploaded$?.({
-						url: body.url,
-						filePath: body.filePath,
-						thumbnailPath: body.thumbnailPath,
-					});
+				const values = successful
+					// Persist object keys in forms; URLs may be presigned/temporary.
+					.map((f: any) => f.response?.body?.filePath || f.response?.body?.url)
+					.filter(Boolean) as string[];
+
+				if (values.length > 0) {
+					const existingValues = Array.isArray(uploadedValues.value)
+						? uploadedValues.value
+						: [];
+					uploadedValues.value = [...existingValues, ...values];
 				}
-			}
 
-			// Wait for Qwik to reconcile the DOM (hidden inputs) before notifying
-			await new Promise((r) => requestAnimationFrame(r));
-			await props.onSettled$?.();
-		});
+				// Notify per-file callbacks and wait for signal updates to propagate
+				// (must happen before onSettled$ so callers see the updated URLs)
+				for (const f of successful) {
+					const body = (f as any).response?.body ?? {};
+					if (body.url || body.filePath) {
+						await props.onFileUploaded$?.({
+							url: body.url,
+							filePath: body.filePath,
+							thumbnailPath: body.thumbnailPath,
+						});
+					}
+				}
 
-		uppyRef.value = noSerialize(uppy);
+				// Wait for Qwik to reconcile the DOM (hidden inputs) before notifying
+				await new Promise((r) => requestAnimationFrame(r));
+				await props.onSettled$?.();
+			});
 
-		cleanup(() => {
-			cropMoveCleanup?.();
-			if (selectedPreviewUrl.value) {
-				URL.revokeObjectURL(selectedPreviewUrl.value);
-			}
-			uppy.destroy();
-		});
-	});
+			uppyRef.value = noSerialize(uppy);
+			ready.value = true;
+
+			cleanup(() => {
+				cropMoveCleanup?.();
+				if (selectedPreviewUrl.value) {
+					URL.revokeObjectURL(selectedPreviewUrl.value);
+				}
+				uppy.destroy();
+			});
+			// On load, not when scrolled into view: Uppy's own box is hidden until cropping, and a
+			// form's Save waits for every uploader below the fold.
+		},
+		{ strategy: "document-ready" },
+	);
 
 	// Watch the trigger signal and kick off the upload when it flips to true.
 	// biome-ignore lint/correctness/noQwikUseVisibleTask: drives the browser-side Uppy instance
-	useVisibleTask$(({ track }) => {
-		if (!props.triggerSignal) return;
-		const shouldTrigger = track(() => props.triggerSignal!.value);
-		if (shouldTrigger && uppyRef.value) {
-			const uppy = uppyRef.value;
-			const fileCount = uppy.getFiles().length;
-			if (fileCount === 0) {
-				// No files selected — treat as settled so the form can still submit
-				void props.onSettled$?.();
-			} else {
-				uppy.upload();
+	useVisibleTask$(
+		({ track }) => {
+			if (!props.triggerSignal) return;
+			const shouldTrigger = track(() => props.triggerSignal!.value);
+			if (shouldTrigger && uppyRef.value) {
+				const uppy = uppyRef.value;
+				const fileCount = uppy.getFiles().length;
+				if (fileCount === 0) {
+					// No files selected — treat as settled so the form can still submit
+					void props.onSettled$?.();
+				} else {
+					uppy.upload();
+				}
 			}
+		},
+		{ strategy: "document-ready" },
+	);
+
+	/** A picture chosen by clicking or dropping on it: replaces any picture chosen before. */
+	const pick$ = $((file: File | undefined) => {
+		const uppy = uppyRef.value;
+		if (!file || !uppy) return;
+		if (!file.type.startsWith("image/")) {
+			pickError.value = t("core.ui.imageUploader.notAnImage");
+			return;
 		}
+		pickError.value = "";
+		removed.value = false;
+		uppy.cancelAll();
+		if (props.crop) editing.value = true;
+		uppy.addFile({
+			name: file.name,
+			type: file.type,
+			data: file,
+			source: "Local",
+		});
 	});
 
+	const shownUrl = removed.value
+		? null
+		: (selectedPreviewUrl.value ?? props.currentUrl ?? null);
+
 	return (
-		<div class="w-full">
-			{(selectedPreviewUrl.value || props.currentUrl) &&
+		<div class="w-full" ref={wrapperRef}>
+			{single && (
+				<>
+					<input
+						ref={fileInputRef}
+						type="file"
+						accept="image/*"
+						class="sr-only"
+						tabIndex={-1}
+						aria-hidden="true"
+						onChange$={async (_, input) => {
+							await pick$(input.files?.[0]);
+							input.value = "";
+						}}
+					/>
+					{!editing.value && (
+						<button
+							type="button"
+							data-testid="image-uploader"
+							data-ready={ready.value ? "true" : undefined}
+							disabled={!ready.value || uploading.value}
+							aria-label={
+								shownUrl
+									? t("core.ui.imageUploader.replace")
+									: t("core.ui.imageUploader.choose")
+							}
+							class={[
+								"group relative block w-full max-w-md overflow-hidden rounded-lg border-2 border-dashed text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+								dragOver.value
+									? "border-primary bg-primary/5"
+									: shownUrl
+										? "border-transparent"
+										: "border-gray-300 bg-gray-50 hover:border-gray-400",
+							]}
+							style={{ aspectRatio: props.aspectRatio ?? "16/9" }}
+							onClick$={() => fileInputRef.value?.click()}
+							preventdefault:dragover
+							preventdefault:drop
+							onDragOver$={() => {
+								dragOver.value = true;
+							}}
+							onDragLeave$={() => {
+								dragOver.value = false;
+							}}
+							onDrop$={async (e) => {
+								dragOver.value = false;
+								await pick$(e.dataTransfer?.files?.[0]);
+							}}
+						>
+							{shownUrl ? (
+								<>
+									<img
+										src={shownUrl}
+										alt={
+											selectedPreviewUrl.value
+												? t("core.ui.imageUploader.selectedImagePreview")
+												: t("core.ui.imageUploader.currentImage")
+										}
+										width={640}
+										height={640}
+										class="h-full w-full object-cover"
+									/>
+									{/* Always visible (touch screens have no hover). */}
+									<span class="absolute bottom-2 right-2 rounded-md bg-white/90 px-2 py-1 text-xs font-medium text-gray-800 shadow-sm">
+										{t("core.ui.imageUploader.change")}
+									</span>
+									<span
+										class={[
+											"absolute inset-0 flex items-center justify-center bg-black/50 text-sm font-medium text-white transition-opacity",
+											dragOver.value || uploading.value
+												? "opacity-100"
+												: "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100",
+										]}
+									>
+										{uploading.value
+											? t("core.ui.imageUploader.uploading")
+											: t("core.ui.imageUploader.replace")}
+									</span>
+								</>
+							) : (
+								<span class="absolute inset-0 flex flex-col items-center justify-center gap-1 p-4 text-center text-sm text-gray-600">
+									<span class="font-medium text-gray-800">
+										{uploading.value
+											? t("core.ui.imageUploader.uploading")
+											: t("core.ui.imageUploader.choose")}
+									</span>
+									<span class="text-xs text-gray-500">
+										{t("core.ui.imageUploader.chooseHint")}
+									</span>
+								</span>
+							)}
+						</button>
+					)}
+					{pickError.value && (
+						<p class="mt-2 text-sm text-red-600" role="alert">
+							{pickError.value}
+						</p>
+					)}
+					{props.removable && props.name && shownUrl && !editing.value && (
+						<button
+							type="button"
+							class="mt-2 text-sm text-gray-600 underline hover:text-red-700"
+							onClick$={() => {
+								uppyRef.value?.cancelAll();
+								removed.value = true;
+								isImageReady.value = false;
+							}}
+						>
+							{t("core.ui.imageUploader.remove")}
+						</button>
+					)}
+				</>
+			)}
+
+			{!single &&
+				(selectedPreviewUrl.value || props.currentUrl) &&
 				(uploadedValues.value?.length ?? 0) === 0 && (
 					<div class="mb-3 rounded-sm border border-gray-200 overflow-hidden">
 						<img
@@ -330,7 +510,7 @@ export const ImageUploader = component$((props: ImageUploaderProps) => {
 					</div>
 				)}
 
-			{!props.autoUpload && isImageReady.value && (
+			{!props.autoUpload && isImageReady.value && !editing.value && (
 				<p class="text-sm text-green-600 font-medium mt-2">
 					{t("core.ui.imageUploader.imageReadyWillBeUploaded")}
 				</p>
@@ -338,6 +518,7 @@ export const ImageUploader = component$((props: ImageUploaderProps) => {
 
 			<div
 				ref={containerRef}
+				class={single && !editing.value ? "hidden" : undefined}
 				style={{
 					aspectRatio: props.aspectRatio ?? "16/9",
 					width: "100%",
@@ -357,9 +538,13 @@ export const ImageUploader = component$((props: ImageUploaderProps) => {
 
 			{props.name &&
 				(uploadedValues.value?.length ?? 0) === 0 &&
-				props.currentValue && (
+				props.currentValue &&
+				!removed.value && (
 					<input type="hidden" name={props.name} value={props.currentValue} />
 				)}
+			{props.name &&
+				(uploadedValues.value?.length ?? 0) === 0 &&
+				removed.value && <input type="hidden" name={props.name} value="" />}
 		</div>
 	);
 });

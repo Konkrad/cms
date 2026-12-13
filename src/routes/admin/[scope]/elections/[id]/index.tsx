@@ -6,6 +6,7 @@ import { loadAdminCycle } from "../../../../../modules/elections/admin/data";
 
 export {
 	useAdvanceStatus,
+	useCreatePosition,
 	useDeletePosition,
 	useSetVotingUrl,
 } from "../../../../../modules/elections/admin/actions";

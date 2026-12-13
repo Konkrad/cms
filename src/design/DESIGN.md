@@ -116,10 +116,10 @@ Do not create new primitive components (buttons, inputs, modals, etc.) without f
 | Prop | Type | Default | Notes |
 |---|---|---|---|
 | `variant` | `"primary" \| "secondary" \| "danger"` | `"primary"` | |
-| `size` | `"sm" \| "md" \| "lg" \| "xl"` | `"md"` | |
+| `size` | `"sm" \| "md" \| "lg" \| "xl"` | from `BUTTON_SIZE`, else `"md"` | Public pages only. The admin layout provides `"sm"`, so admin code never passes `size` |
 | `href` | `string` | — | Renders as `<a>` instead of `<button>` |
 
-All other native `<button>` attributes are forwarded. Never wrap `<Button>` inside `<a>` or `<Link>` — use `href` instead.
+All other native `<button>` attributes are forwarded. Never wrap `<Button>` inside `<a>` or `<Link>` — use `href` instead. In the admin every button is a `Button` (or a `ConfirmButton` with `variant`, which uses the same classes); `tests/unit/admin-consistency.spec.ts` fails on hand-styled ones.
 
 ---
 
@@ -131,7 +131,7 @@ All other native `<button>` attributes are forwarded. Never wrap `<Button>` insi
 
 | Prop | Type | Notes |
 |---|---|---|
-| `label` | `string` | Renders `<label>` above input |
+| `label` | `string` | Renders `<label>` above input, linked to it (an id is made when none is given) |
 | `error` | `string` | Red error message below input |
 
 All native `<input>` attributes are forwarded.
@@ -160,6 +160,28 @@ Same pattern as `Input` — accepts `label`, `error`, plus all native attributes
 | `size` | `"sm" \| "md" \| "lg" \| "xl"` | `"lg"` | Max-width of dialog panel |
 
 Content goes in the default `<Slot />`.
+
+One dialog everywhere: anything the person fills in or confirms opens in this Modal. Drop-downs are only for lists of links and actions (the ⋯ row menu), never a form. Adding people: `PersonPicker` (`~/core/ui`), the Modal with the live user search.
+
+Creating something in the admin: a page of its own when it has written content and an edit page (events, notes, articles, pages, jobs, deals, elections, forms), otherwise a dialog on the page where it will show: `FormDialog` (`~/core/ui`), never a form inline on the page (admin-ui skill, "Page or dialog").
+
+```tsx
+<FormDialog label="Add Position" submitLabel="Add Position" action={createPosition}>
+  <input type="hidden" name="cycleId" value={cycle.id} />
+  <Input name="title" label="Position Title" required />
+</FormDialog>
+```
+
+Asking before a removal: use `ConfirmButton` (`~/core/ui`), which opens a small Modal with the question, Cancel (focused) and a red button. Never the browser's `confirm()`.
+
+```tsx
+<Form action={removeMember}>
+  <input type="hidden" name="userId" value={m.id} />
+  <ConfirmButton question={t("admin.members.confirmRemove", { name, scopeName })} label={t("admin.members.remove")}>
+    {t("admin.members.remove")}
+  </ConfirmButton>
+</Form>
+```
 
 ---
 
@@ -235,13 +257,16 @@ Default `<Slot />` is for an optional icon above the message.
 ### AdminTable
 
 ```tsx
-<AdminTable>
-  <thead>…</thead>
-  <tbody>…</tbody>
+<AdminTable
+  columns={[{ label: t("…person") }, { label: t("…joined") }, { label: t("…actions"), srOnly: true }]}
+  empty={rows.length ? null : t("…noneYet")}
+>
+  <tbody>{rows.map((r) => <tr key={r.id}><td>…</td></tr>)}</tbody>
+  <Pagination q:slot="footer" … />
 </AdminTable>
 ```
 
-Wraps a `<table>` in a white rounded shadow container. Add standard `<thead>` / `<tbody>` / `<tr>` / `<td>` inside.
+Every admin list's table (exported from `~/core/ui`). Cells need no classes: the table pads and aligns every `td`, and a cell's own class wins (`align-top`, `text-right`). `AdminTableGroup` (`label`, `count`, `colSpan`, `empty`) is a headed group of rows in the same table. Row actions: the everyday one (Edit) may be a direct link; everything else, and always anything that deletes, removes, refunds or cancels, goes in the row's `RowMenu` (⋯) as a `ConfirmButton`. See the `admin-ui` skill for the whole list page.
 
 ---
 

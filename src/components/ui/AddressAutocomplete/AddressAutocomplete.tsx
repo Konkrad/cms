@@ -46,6 +46,12 @@ export const AddressAutocomplete = component$<AddressAutocompleteProps>(
 
 		const handleInput$ = $(async (query: string) => {
 			inputValue.value = query;
+			// Typed by hand: the place picked before no longer matches.
+			latitudeSignal.value = "";
+			longitudeSignal.value = "";
+			citySignal.value = "";
+			countrySignal.value = "";
+			if (countryCodeSignal) countryCodeSignal.value = "";
 
 			if (debounceTimer.value) {
 				clearTimeout(debounceTimer.value);

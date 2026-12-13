@@ -25,6 +25,8 @@ import { VISIBILITIES } from "~/core/scopes/visibility";
 /** Pages belong to the URL's scope; its managers create them. */
 export const usePageScope = routeLoader$(async (event) => {
 	const { user, scope } = await requireScopeRole(event, ADMIN_ACCESS);
+	// Pages belong to the organisation only (no chapter pages, 2026-12).
+	if (scope.parentId !== null) throw event.error(404, "Not found");
 	return {
 		isRoot: scope.parentId === null,
 		scopeUrl: scopeUrl(scope.path),
@@ -35,6 +37,8 @@ export const usePageScope = routeLoader$(async (event) => {
 export const useCreatePage = routeAction$(
 	async (data, event) => {
 		const { user, scope } = await requireScopeRole(event, ADMIN_ACCESS);
+		// Pages belong to the organisation only (no chapter pages, 2026-12).
+		if (scope.parentId !== null) throw event.error(404, "Not found");
 		const isRoot = scope.parentId === null;
 		const slug = slugFromPath(data.url);
 		if (!(await allowedVisibilities(user, scope.id)).includes(data.visibility))
@@ -100,7 +104,7 @@ export default component$(() => {
 	const scope = usePageScope();
 
 	return (
-		<div class="max-w-2xl mx-auto px-4 py-8">
+		<div>
 			<h1 class="text-3xl font-bold text-gray-900 mb-8">
 				{t("admin.pages.new.createNewPage")}
 			</h1>

@@ -41,13 +41,3 @@ export async function requireAdminEventById(
 	}
 	return { ...ctx, event: target };
 }
-
-/**
- * Complimentary tickets create user accounts and free tickets, so they stay limited to platform
- * admins (the root scope's admin), as before the module port. Also checks the event is in scope.
- */
-export async function requireCompTicketsAdmin(event: RequestEventCommon) {
-	const ctx = await requireAdminEvent(event, { onMissing: "redirect" });
-	if (!ctx.isRoot || ctx.itemManagerOnly) throw event.error(403, "Forbidden");
-	return ctx;
-}

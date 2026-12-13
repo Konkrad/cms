@@ -210,14 +210,16 @@ export async function isWithinScope(
  * take an item id (from the URL or the form body), right after the auth call, so a
  * representative can neither read nor change a sibling scope's item by id.
  */
-export async function requireWithinScope(
+export async function requireWithinScope<T extends { scopeId: string }>(
 	event: Pick<RequestEvent, "error">,
 	scope: Scope,
-	item: { scopeId: string } | null | undefined,
-): Promise<void> {
+	item: T | null | undefined,
+): Promise<T> {
 	if (!item || !(await isWithinScope(scope, item.scopeId))) {
 		throw event.error(404, "Not found");
 	}
+	// The item, now known to exist and to lie in the scope's subtree.
+	return item;
 }
 
 /**

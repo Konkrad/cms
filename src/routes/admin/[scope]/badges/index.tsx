@@ -1,5 +1,9 @@
 import { component$ } from "@qwik.dev/core";
 import { Form, routeAction$, routeLoader$, z, zod$ } from "@qwik.dev/router";
+import { Input } from "~/components/ui/Input/Input";
+import { ConfirmButton } from "~/core/admin/ConfirmButton/ConfirmButton";
+import { FormDialog } from "~/core/admin/FormDialog/FormDialog";
+import { PageHeader, ROW_MENU_DANGER, RowMenu } from "~/core/admin/Frame/Frame";
 import { badgesService } from "~/core/badges/badges.service";
 import { t } from "~/core/i18n";
 import { requireSystemAdmin } from "~/core/scopes/access";
@@ -42,149 +46,92 @@ export default component$(() => {
 
 	return (
 		<div>
-			<div class="flex items-center justify-between mb-6">
-				<h2 class="text-2xl font-bold text-gray-800">
-					{t("admin.badges.title")}
-				</h2>
-			</div>
-			<p class="text-sm text-gray-500 mb-6">{t("admin.badges.intro")}</p>
-
-			{createAction.value?.failed && (
-				<div class="mb-4 p-3 bg-red-50 border border-red-200 rounded text-red-700 text-sm">
-					{String(
-						(createAction.value as any).fieldErrors ??
-							t("admin.badges.somethingWentWrong"),
-					)}
+			<PageHeader
+				title={t("admin.badges.title")}
+				intro={t("admin.badges.intro")}
+			>
+				<div q:slot="actions">
+					<FormDialog
+						label={t("admin.badges.add")}
+						submitLabel={t("admin.badges.add")}
+						action={createAction}
+						testId="new-badge"
+					>
+						<Input
+							type="text"
+							id="badge-label"
+							name="label"
+							required
+							placeholder={t("admin.badges.labelPlaceholder")}
+							label={t("admin.badges.label")}
+						/>
+						<Input
+							type="text"
+							id="badge-slug"
+							name="slug"
+							required
+							placeholder={t("admin.badges.slugPlaceholder")}
+							label={`${t("admin.badges.slug")} ${t("admin.badges.lowercaseHyphensOnly")}`}
+						/>
+						<Input
+							type="text"
+							id="badge-description"
+							name="description"
+							placeholder={t("admin.badges.shownOnMemberProfile")}
+							label={t("admin.badges.descriptionOptional")}
+						/>
+					</FormDialog>
 				</div>
-			)}
+			</PageHeader>
 
-			<div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-				{/* Existing definitions */}
-				<div class="bg-white rounded-lg shadow-sm overflow-x-auto">
-					<div class="px-5 py-3 bg-gray-50 border-b text-sm font-medium text-gray-700">
-						{t("admin.badges.defined", {
-							count: data.value.definitions.length,
-						})}
+			<div class="bg-white rounded-lg shadow-sm overflow-x-auto">
+				<div class="px-5 py-3 bg-gray-50 border-b text-sm font-medium text-gray-700">
+					{t("admin.badges.defined", {
+						count: data.value.definitions.length,
+					})}
+				</div>
+				{data.value.definitions.length === 0 ? (
+					<div class="px-5 py-8 text-center text-gray-400 text-sm">
+						{t("admin.badges.none")}
 					</div>
-					{data.value.definitions.length === 0 ? (
-						<div class="px-5 py-8 text-center text-gray-400 text-sm">
-							{t("admin.badges.none")}
-						</div>
-					) : (
-						<ul class="divide-y divide-gray-100">
-							{data.value.definitions.map((def) => (
-								<li
-									key={def.id}
-									class="px-5 py-3 flex items-start justify-between gap-3"
-								>
-									<div class="flex-1 min-w-0">
-										<div class="flex items-center gap-2 flex-wrap">
-											<span class="text-sm font-medium text-gray-900">
-												{def.label}
-											</span>
-										</div>
-										<div class="text-xs text-gray-400 font-mono mt-0.5">
-											{def.slug}
-										</div>
-										{def.description && (
-											<div class="text-xs text-gray-500 mt-0.5">
-												{def.description}
-											</div>
-										)}
+				) : (
+					<ul class="divide-y divide-gray-100">
+						{data.value.definitions.map((def) => (
+							<li
+								key={def.id}
+								class="px-5 py-3 flex items-start justify-between gap-3"
+							>
+								<div class="flex-1 min-w-0">
+									<span class="text-sm font-medium text-gray-900">
+										{def.label}
+									</span>
+									<div class="text-xs text-gray-400 font-mono mt-0.5">
+										{def.slug}
 									</div>
-									<Form action={deleteAction} class="shrink-0">
+									{def.description && (
+										<div class="text-xs text-gray-500 mt-0.5">
+											{def.description}
+										</div>
+									)}
+								</div>
+								<RowMenu name={def.label}>
+									<Form action={deleteAction}>
 										<input type="hidden" name="definitionId" value={def.id} />
-										<button
-											type="submit"
-											preventdefault:click
-											class="text-xs text-red-500 hover:text-red-700"
-											onClick$={(e) => {
-												if (
-													!confirm(
-														t("admin.badges.confirmDelete", {
-															label: def.label,
-														}),
-													)
-												)
-													return;
-												(e.target as HTMLElement)
-													.closest("form")
-													?.requestSubmit();
-											}}
+										<ConfirmButton
+											question={t("admin.badges.confirmDelete", {
+												label: def.label,
+											})}
+											label={t("admin.badges.delete")}
+											class={ROW_MENU_DANGER}
 										>
 											{t("admin.badges.delete")}
-										</button>
+										</ConfirmButton>
 									</Form>
-								</li>
-							))}
-						</ul>
-					)}
-				</div>
-
-				{/* Add new definition */}
-				<div class="bg-white rounded-lg shadow-sm p-5">
-					<h3 class="text-base font-medium text-gray-900 mb-4">
-						{t("admin.badges.addNew")}
-					</h3>
-					<Form action={createAction} class="space-y-4">
-						<div>
-							<label
-								for="badge-label"
-								class="block text-sm font-medium text-gray-700 mb-1"
-							>
-								{t("admin.badges.label")}
-							</label>
-							<input
-								type="text"
-								id="badge-label"
-								name="label"
-								required
-								placeholder={t("admin.badges.labelPlaceholder")}
-								class="w-full border rounded-md px-3 py-2 text-sm"
-							/>
-						</div>
-						<div>
-							<label
-								for="badge-slug"
-								class="block text-sm font-medium text-gray-700 mb-1"
-							>
-								{t("admin.badges.slug")}
-								<span class="ml-1 text-gray-400 font-normal">
-									{t("admin.badges.lowercaseHyphensOnly")}
-								</span>
-							</label>
-							<input
-								type="text"
-								id="badge-slug"
-								name="slug"
-								required
-								placeholder={t("admin.badges.slugPlaceholder")}
-								class="w-full border rounded-md px-3 py-2 text-sm font-mono"
-							/>
-						</div>
-						<div>
-							<label
-								for="badge-description"
-								class="block text-sm font-medium text-gray-700 mb-1"
-							>
-								{t("admin.badges.descriptionOptional")}
-							</label>
-							<input
-								type="text"
-								id="badge-description"
-								name="description"
-								placeholder={t("admin.badges.shownOnMemberProfile")}
-								class="w-full border rounded-md px-3 py-2 text-sm"
-							/>
-						</div>
-						<button
-							type="submit"
-							class="w-full bg-blue-600 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-blue-700"
-						>
-							{t("admin.badges.add")}
-						</button>
-					</Form>
-				</div>
+								</RowMenu>
+							</li>
+						))}
+					</ul>
+				)}
 			</div>
 		</div>
 	);

@@ -1,7 +1,16 @@
 import { $, component$, useSignal } from "@qwik.dev/core";
 import { routeAction$, z, zod$ } from "@qwik.dev/router";
 import { allowedVisibilities, requireModuleAdmin } from "~/core";
-import { Button, ImageUploader, Input, TextArea, t } from "~/core/ui";
+import {
+	Alert,
+	Button,
+	FormCard,
+	ImageUploader,
+	Input,
+	PageHeader,
+	TextArea,
+	t,
+} from "~/core/ui";
 import { dealsService } from "../service";
 import { AccessFields } from "./AccessFields";
 import type { AdminDealNewData } from "./new-data";
@@ -63,16 +72,9 @@ export const AdminDealNew = component$<{ data: AdminDealNewData }>(
 
 		return (
 			<div>
-				<div class="flex items-center justify-between mb-6">
-					<h2 class="text-2xl font-bold text-gray-800">
-						{t("deals.admin.new.addDeal")}
-					</h2>
-					<Button href={`${data.adminBase}/deals`} variant="secondary">
-						{t("deals.admin.new.backToDeals")}
-					</Button>
-				</div>
+				<PageHeader title={t("deals.admin.new.addDeal")} />
 
-				<div class="bg-white rounded-lg shadow-sm p-6">
+				<FormCard>
 					<form
 						preventdefault:submit
 						onSubmit$={handleSubmit}
@@ -122,9 +124,9 @@ export const AdminDealNew = component$<{ data: AdminDealNewData }>(
 						</div>
 
 						{createAction.value?.failed && (
-							<div class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-sm">
+							<Alert variant="error">
 								{t("deals.admin.new.failedToCreateDealPlease")}
-							</div>
+							</Alert>
 						)}
 
 						<div class="flex gap-4">
@@ -135,7 +137,7 @@ export const AdminDealNew = component$<{ data: AdminDealNewData }>(
 							</Button>
 						</div>
 					</form>
-				</div>
+				</FormCard>
 			</div>
 		);
 	},

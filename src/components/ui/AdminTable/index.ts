@@ -1,1 +1,1 @@
-export { AdminTable } from "./AdminTable";
+export { type AdminColumn, AdminTable, AdminTableGroup } from "./AdminTable";

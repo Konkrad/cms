@@ -18,6 +18,8 @@ import {
 /** The page must belong to the URL's scope or one below it (managers of the scope). */
 export const usePage = routeLoader$(async (event) => {
 	const { scope } = await requireScopeRole(event, ADMIN_ACCESS);
+	// Pages belong to the organisation only (no chapter pages, 2026-12).
+	if (scope.parentId !== null) throw event.error(404, "Not found");
 	const page = await pagesService.getById(event.params.id);
 	await requireWithinScope(event, scope, page);
 	return { ...page!, adminBase: adminUrl(scope.path) };
@@ -31,6 +33,8 @@ export const useComponentDefinitions = routeLoader$(async () => {
 export const useSavePage = routeAction$(
 	async (data, event) => {
 		const { scope } = await requireScopeRole(event, ADMIN_ACCESS);
+		// Pages belong to the organisation only (no chapter pages, 2026-12).
+		if (scope.parentId !== null) throw event.error(404, "Not found");
 		await requireWithinScope(
 			event,
 			scope,

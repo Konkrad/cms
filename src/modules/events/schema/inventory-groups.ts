@@ -108,13 +108,16 @@ export const updateInventoryGroupSchema = baseInsertSchema
 	.omit({ id: true, createdAt: true })
 	.partial()
 	.extend({
+		// null clears the date (sales open / close without a time limit).
 		salesStartDate: z.coerce
 			.date()
 			.transform((d) => d.toISOString())
+			.nullable()
 			.optional(),
 		salesEndDate: z.coerce
 			.date()
 			.transform((d) => d.toISOString())
+			.nullable()
 			.optional(),
 	});
 

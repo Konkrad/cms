@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, lte, or, type SQL } from "drizzle-orm";
+import { and, count, desc, eq, inArray, lte, or, type SQL } from "drizzle-orm";
 import { db } from "~/core/db/connection";
 import {
 	type Payment,
@@ -160,13 +160,21 @@ export const paymentsService = {
 			.limit(limit);
 	},
 
-	/** Payments for the root admin list, newest first, with the payer's public name. */
-	async listForAdmin(filter: PaymentFilter, limit = 200) {
+	/** One page of payments for the root admin list, newest first, with the payer's public name. */
+	async listForAdmin(
+		filter: PaymentFilter,
+		{ limit, offset }: { limit: number; offset: number },
+	) {
 		const conditions: SQL[] = [];
 		if (filter.moduleId)
 			conditions.push(eq(payments.moduleId, filter.moduleId));
 		if (filter.status) conditions.push(eq(payments.status, filter.status));
-		return db
+		const where = conditions.length ? and(...conditions) : undefined;
+		const [{ total }] = await db
+			.select({ total: count() })
+			.from(payments)
+			.where(where);
+		const rows = await db
 			.select({
 				id: payments.id,
 				moduleId: payments.moduleId,
@@ -185,9 +193,11 @@ export const paymentsService = {
 			})
 			.from(payments)
 			.innerJoin(users, eq(users.id, payments.userId))
-			.where(conditions.length ? and(...conditions) : undefined)
+			.where(where)
 			.orderBy(desc(payments.createdAt))
-			.limit(limit);
+			.limit(limit)
+			.offset(offset);
+		return { rows, total };
 	},
 
 	/** Module ids that have payments (the admin filter). */

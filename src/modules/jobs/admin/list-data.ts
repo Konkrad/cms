@@ -14,7 +14,7 @@ export async function loadAdminJobs(event: RequestEventLoader) {
 	const search = event.url.searchParams.get("search")?.trim() ?? "";
 	const page = Math.max(
 		1,
-		parseInt(event.url.searchParams.get("page") ?? "1") || 1,
+		parseInt(event.url.searchParams.get("page") ?? "1", 10) || 1,
 	);
 
 	// The root lists every job; other scopes their own and their subtree's.

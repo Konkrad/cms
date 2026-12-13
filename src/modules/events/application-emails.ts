@@ -19,7 +19,7 @@ async function applicationContext(applicationId: string) {
 		application,
 		event,
 		tabUrl: scope
-			? adminUrl(scope.path, `events/${event.id}/applications`)
+			? adminUrl(scope.path, `events/${event.id}/people`)
 			: "/admin",
 		eventUrl: await itemUrl("events:event", event),
 	};

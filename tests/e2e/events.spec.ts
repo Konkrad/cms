@@ -477,19 +477,18 @@ test.describe("Events — admin scope", () => {
 		const { ctx, page } = await pageFor(browser, repA);
 		try {
 			for (const tab of [
-				"review",
-				"edit",
-				"products",
-				"tickets",
-				"transactions",
-				"participation",
+				"overview",
+				"details",
+				"signup",
+				"people",
+				"updates",
 			]) {
 				const res = await page.goto(
 					`/admin/${slugA}/events/${eventA.eventId}/${tab}`,
 				);
 				expect(res?.status(), tab).toBe(200);
 			}
-			await page.goto(`/admin/${slugA}/events/${eventA.eventId}/edit`);
+			await page.goto(`/admin/${slugA}/events/${eventA.eventId}/details`);
 			await expect(page.locator('input[name="title"]')).toHaveValue(
 				"Scope Event Of A",
 			);
@@ -508,18 +507,13 @@ test.describe("Events — admin scope", () => {
 		try {
 			// Own slug, foreign event id.
 			for (const tab of [
-				"review",
-				"edit",
-				"products",
-				"tickets",
-				"transactions",
-				"participation",
-				"photos",
-				"attendance",
+				"overview",
+				"details",
+				"signup",
+				"people",
+				"updates",
+				"orders",
 				"scan",
-				"statistics",
-				"who-came",
-				"organizers",
 			]) {
 				const res = await page.goto(
 					`/admin/${slugA}/events/${eventB.eventId}/${tab}`,
@@ -531,7 +525,7 @@ test.describe("Events — admin scope", () => {
 			for (const url of [
 				`/admin/${slugB}`,
 				`/admin/${slugB}/events`,
-				`/admin/${slugB}/events/${eventB.eventId}/review`,
+				`/admin/${slugB}/events/${eventB.eventId}/overview`,
 			]) {
 				const res = await page.goto(url);
 				expect(res?.status(), url).toBe(403);
@@ -548,12 +542,12 @@ test.describe("Events — admin scope", () => {
 		const { ctx, page } = await pageFor(browser, repAB);
 		try {
 			const res = await page.goto(
-				`/admin/${slugB}/events/${eventA.eventId}/review`,
+				`/admin/${slugB}/events/${eventA.eventId}/overview`,
 			);
 			expect(res?.status()).toBe(403);
 			expect(await page.content()).not.toContain("Scope Event Of A");
 			const own = await page.goto(
-				`/admin/${slugB}/events/${eventB.eventId}/review`,
+				`/admin/${slugB}/events/${eventB.eventId}/overview`,
 			);
 			expect(own?.status()).toBe(200);
 		} finally {

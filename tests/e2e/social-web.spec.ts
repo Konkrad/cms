@@ -7,6 +7,7 @@
  * articles, when the test ends.
  */
 import {
+	confirmInDialog,
 	createNoteInDb,
 	createUserSession,
 	deleteArticleByTitle,
@@ -14,6 +15,7 @@ import {
 	expect,
 	getArticleByTitle,
 	getNotesByBodyText,
+	openRowMenu,
 	requireModules,
 	test,
 } from "../fixtures";
@@ -92,7 +94,7 @@ test("published notes and articles reach the feed and the outbox; a deleted note
 	let noteId = "";
 
 	await test.step("an admin publishes a public note and an article", async () => {
-		await page.goto("/admin/root/notes");
+		await page.goto("/admin/root/notes/new");
 		await writeBody(page, NOTE_TEXT);
 		await page.getByRole("button", { name: "Publish note" }).click();
 		await expect(page.locator("table")).toContainText(NOTE_TEXT, {
@@ -196,11 +198,10 @@ test("published notes and articles reach the feed and the outbox; a deleted note
 
 	await test.step("after the note is deleted the outbox shows a Tombstone", async () => {
 		await page.goto("/admin/root/notes");
-		page.on("dialog", (d) => d.accept());
-		await page
-			.locator("tr", { hasText: NOTE_TEXT })
-			.getByRole("button", { name: "Delete" })
-			.click();
+		const row = page.locator("tr", { hasText: NOTE_TEXT });
+		await openRowMenu(row);
+		await row.getByRole("button", { name: "Delete" }).click();
+		await confirmInDialog(page);
 		await expect(page.locator("table")).not.toContainText(NOTE_TEXT, {
 			timeout: 15_000,
 		});

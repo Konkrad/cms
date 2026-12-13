@@ -14,12 +14,7 @@
 	"qualifications.admin.qualifications.eGMasterSchoolGraduate": "z. B. Absolvent:in der Master School",
 	"qualifications.admin.qualifications.expires": "Läuft ab {expiresAt}",
 	"qualifications.admin.qualifications.full": "Voll",
-	"qualifications.admin.qualifications.generate": "Erzeugen",
-	"qualifications.admin.qualifications.generateVerificationQr": "Bestätigungs-QR erzeugen",
-	"qualifications.admin.qualifications.grantsAssociated": "→ assoziiertes Mitglied",
-	"qualifications.admin.qualifications.grantsFull": "→ Vollmitglied",
 	"qualifications.admin.qualifications.grantsMembershipTier": "Gewährte Mitgliedsstufe",
-	"qualifications.admin.qualifications.hours": "Stunden",
 	"qualifications.admin.qualifications.label": "Bezeichnung",
 	"qualifications.admin.qualifications.membersWhoScanTheQr": "Mitglieder, die den QR-Code scannen, werden automatisch bestätigt.",
 	"qualifications.admin.qualifications.noActiveQrCodesFor": "Keine aktiven QR-Codes für diese Art.",
@@ -44,5 +39,12 @@
 	"qualifications.service.thisQrCodeHasBeen": "Dieser QR-Code wurde deaktiviert.",
 	"qualifications.service.thisQrCodeHasExpired": "Dieser QR-Code ist abgelaufen.",
 	"qualifications.statistics.none": "Keine Qualifikation",
-	"qualifications.statistics.title": "Qualifikationen"
+	"qualifications.statistics.title": "Qualifikationen",
+	"qualifications.admin.qualifications.grants": "Gewährt Mitgliedschaft",
+	"qualifications.admin.qualifications.qrCodes": "QR-Codes",
+	"qualifications.admin.qualifications.activeCodes_one": "{count} aktiv",
+	"qualifications.admin.qualifications.activeCodes_other": "{count} aktiv",
+	"qualifications.admin.qualifications.createQrCode": "QR-Code erstellen",
+	"qualifications.admin.qualifications.qrCodesFor": "QR-Codes: {label}",
+	"qualifications.admin.qualifications.validForHours": "Gültig für (Stunden)"
 }

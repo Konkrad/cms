@@ -7,7 +7,7 @@
  *  - Admin can set a voting URL when cycle is in voting status
  *
  * Public visibility
- *  - /elections redirects to the open cycle
+ *  - /elections lists every open and voting election, linking to each
  *  - draft cycle not accessible
  *  - voting status shows correct banner + vote link
  *  - closed cycle shows correct banner, no apply button
@@ -18,9 +18,12 @@
  *
  * Application flow
  *  - Submitting with empty fields shows field errors
- *  - Successful application creates pending record in /elections/mine
+ *  - Successful application creates a pending record
  *  - Approved candidate with motivations visible on public cycle page
- *  - Rejected application shows admin note in /elections/mine
+ *  - Rejected application shows the admin note in the profile's election section
+ *
+ * Who an election is for
+ *  - A chapter's election is listed, shown and open to its members only; other chapters' addresses lead to /elections
  *
  * Guards
  *  - Unauthenticated access redirects to /login
@@ -36,6 +39,8 @@
  */
 
 import {
+	addScopeMember,
+	confirmInDialog,
 	createElectionApplicationInDb,
 	createElectionCycleInDb,
 	createElectionPositionInDb,
@@ -144,14 +149,18 @@ test.describe("Elections — admin: status lifecycle", () => {
 			await expect(page.locator("text=Status Lifecycle E2E")).toBeVisible({
 				timeout: 10_000,
 			});
-
-			page.on("dialog", (d) => d.accept());
+			// Its public page, to open or share (a note, an email).
+			await expect(
+				page.getByRole("link", { name: "View on site" }),
+			).toHaveAttribute("href", new RegExp(`/elections/${cycleId}$`));
+			await expect(page.getByTestId("copy-link")).toBeVisible();
 
 			// draft → open (wait for the next button to confirm re-render)
 			await expect(
 				page.locator("button:has-text('Open for Applications')"),
 			).toBeVisible({ timeout: 10_000 });
 			await page.locator("button:has-text('Open for Applications')").click();
+			await confirmInDialog(page);
 			await expect(
 				page.locator("button:has-text('Close Applications')"),
 			).toBeVisible({ timeout: 15_000 });
@@ -167,6 +176,7 @@ test.describe("Elections — admin: status lifecycle", () => {
 
 			// open → voting (wait for "Close Election" to confirm re-render)
 			await page.locator("button:has-text('Close Applications')").click();
+			await confirmInDialog(page);
 			await expect(
 				page.locator("button:has-text('Close Election')"),
 			).toBeVisible({ timeout: 15_000 });
@@ -182,6 +192,7 @@ test.describe("Elections — admin: status lifecycle", () => {
 
 			// voting → closed (no more advance button after closing)
 			await page.locator("button:has-text('Close Election')").click();
+			await confirmInDialog(page);
 			await expect(
 				page.locator("button:has-text('Close Election')"),
 			).not.toBeVisible({ timeout: 15_000 });
@@ -207,23 +218,21 @@ test.describe("Elections — admin: status lifecycle", () => {
 			title: "Position Add E2E",
 		});
 		try {
-			await page.goto(`/admin/root/elections/${cycleId}/positions/new`);
-			await expect(page.locator('input[name="title"]')).toBeVisible({
-				timeout: 10_000,
-			});
+			await page.goto(`/admin/root/elections/${cycleId}?tab=positions`);
+			// A dialog on the Positions tab, not a page of its own.
+			await page.getByTestId("add-position").click();
+			const form = page.getByTestId("add-position-form");
+			await form.getByLabel("Position Title").fill("Board Secretary");
+			await form
+				.locator("textarea[name=description]")
+				.fill("Manages meeting minutes.");
+			await form.getByRole("button", { name: "Add Position" }).click();
 
-			await page.fill('input[name="title"]', "Board Secretary");
-			await page.fill("textarea[name=description]", "Manages meeting minutes.");
-			await page.click('button[type="submit"]');
-
-			// Redirected back to cycle page (URL ends at cycleId, not /positions/new)
+			// The dialog closes and the tab lists the new position.
+			await expect(form).toBeHidden();
 			await expect(page).toHaveURL(
-				new RegExp(`/admin/root/elections/${cycleId}$`),
-				{ timeout: 10_000 },
+				new RegExp(`/admin/root/elections/${cycleId}\\?tab=positions$`),
 			);
-
-			// Switch to Positions tab to verify the position was created
-			await page.locator("button:has-text('Positions')").click();
 			await expect(page.locator("text=Board Secretary")).toBeVisible({
 				timeout: 5_000,
 			});
@@ -237,19 +246,15 @@ test.describe("Elections — admin: status lifecycle", () => {
 		}
 	});
 
-	test("navigating to positions/new for a non-draft cycle redirects to cycle page", async ({
-		adminPage: page,
-	}) => {
+	test("an open cycle offers no Add position", async ({ adminPage: page }) => {
 		const { cycleId, cleanup } = createElectionCycleInDb({
 			status: "open",
 			title: "Open No New Pos E2E",
 		});
 		try {
-			await page.goto(`/admin/root/elections/${cycleId}/positions/new`);
-			await expect(page).toHaveURL(
-				new RegExp(`/admin/root/elections/${cycleId}$`),
-				{ timeout: 10_000 },
-			);
+			await page.goto(`/admin/root/elections/${cycleId}?tab=positions`);
+			await expect(page.locator("h1")).toHaveText("Open No New Pos E2E");
+			await expect(page.getByTestId("add-position")).toHaveCount(0);
 		} finally {
 			cleanup();
 		}
@@ -307,23 +312,34 @@ test.describe("Elections — public visibility", () => {
 		}
 	});
 
-	test("/elections redirects to an open cycle page (not the list)", async ({
+	test("/elections lists open and voting elections and links to each", async ({
 		guestPage: page,
 	}) => {
-		const { cycleId, cleanup } = createElectionCycleInDb({
+		const open = createElectionCycleInDb({
 			status: "open",
-			title: "Redirect Target E2E",
+			title: "Listed Open E2E",
+		});
+		const voting = createElectionCycleInDb({
+			status: "voting",
+			title: "Listed Voting E2E",
 		});
 		const session = createUserSession("user");
 		try {
 			await loginAs(page, session.sessionToken);
 			await page.goto("/elections");
-			// Should redirect to some open cycle — not stay at /elections
-			await expect(page).toHaveURL(/\/elections\/[0-9a-f-]{36}$/, {
-				timeout: 10_000,
-			});
+			// The list stays (no jump to one election), with both and their state.
+			await expect(page).toHaveURL(/\/elections$/);
+			const openCard = page.locator(`a[href$="/elections/${open.cycleId}"]`);
+			const votingCard = page.locator(
+				`a[href$="/elections/${voting.cycleId}"]`,
+			);
+			await expect(openCard).toContainText("Applications open");
+			await expect(votingCard).toContainText("Voting now");
+			await openCard.click();
+			await expect(page).toHaveURL(new RegExp(`/elections/${open.cycleId}$`));
 		} finally {
-			cleanup();
+			open.cleanup();
+			voting.cleanup();
 			session.cleanup();
 		}
 	});
@@ -665,7 +681,7 @@ test.describe("Elections — application flow", () => {
 		}
 	});
 
-	test("rejected application shows admin note in /elections/mine", async ({
+	test("rejected application shows the admin note on the own profile", async ({
 		guestPage: page,
 	}) => {
 		const session = createUserSession("user");
@@ -683,7 +699,8 @@ test.describe("Elections — application flow", () => {
 		);
 		try {
 			await loginAs(page, session.sessionToken);
-			await page.goto("/elections/mine");
+			await page.goto("/profile#elections");
+			await expect(page.locator("#elections")).toContainText("Rejection E2E");
 			await expect(page.locator("text=Not enough experience")).toBeVisible({
 				timeout: 10_000,
 			});
@@ -757,7 +774,7 @@ test.describe("Elections — module wiring", () => {
 			expect(res?.status()).toBe(404);
 			await expect(page.locator('input[name="cycleId"]')).toHaveCount(0);
 			await expect(
-				page.getByRole("button", { name: /^Applications \(/ }),
+				page.getByRole("link", { name: /^Applications \(/ }),
 			).toHaveCount(0);
 
 			expect(
@@ -794,6 +811,7 @@ test.describe("Elections — module wiring", () => {
 			scopeId: chapterId,
 		});
 		const session = createUserSession("user");
+		addScopeMember(session.userId, chapterId);
 		try {
 			await loginAs(page, session.sessionToken);
 
@@ -806,16 +824,10 @@ test.describe("Elections — module wiring", () => {
 				`${prefix}/`,
 			);
 
-			// The list route resolves too: it shows the list, or forwards to the open cycle.
-			const list = await page.goto(`${prefix}/elections`);
-			expect(list?.status()).toBe(200);
-			await expect(page).toHaveURL(/\/elections(\/[0-9a-f-]{36})?$/);
-			await expect(page.locator("h1")).toBeVisible();
-
-			const mine = await page.goto(`${prefix}/elections/mine`);
-			expect(mine?.status()).toBe(200);
-			await expect(page).toHaveURL(`${prefix}/elections/mine`);
-			await expect(page.locator("h1")).toHaveText("My Election Applications");
+			// A chapter's elections page is the one elections page.
+			await page.goto(`${prefix}/elections`);
+			await expect(page).toHaveURL(/\/elections$/);
+			expect(new URL(page.url()).pathname).toBe("/elections");
 		} finally {
 			cleanup();
 			session.cleanup();
@@ -975,4 +987,85 @@ test.describe("Elections — module wiring", () => {
 			session.cleanup();
 		}
 	});
+});
+
+test("a chapter's election is for its members only", async ({
+	guestPage: page,
+}) => {
+	const suffix = Date.now().toString(36);
+	const chapter = `e2e-elec-members-${suffix}`;
+	const chapterId = createScopeInDb({ parentPath: "/", slug: chapter }).id;
+	const local = createElectionCycleInDb({
+		status: "open",
+		title: `Chapter Vote ${suffix}`,
+		scopeId: chapterId,
+	});
+	const { positionId, cleanup: pc } = createElectionPositionInDb(local.cycleId);
+	const member = createUserSession("user");
+	const outsider = createUserSession("user");
+	addScopeMember(member.userId, chapterId);
+	try {
+		// A member sees it on the one elections page, labelled, and may apply.
+		await loginAs(page, member.sessionToken);
+		await page.goto("/elections");
+		const card = page.locator(`a[href$="/elections/${local.cycleId}"]`);
+		await expect(card).toContainText(`Chapter Vote ${suffix}`);
+		await page.goto(`/${chapter}/elections/${local.cycleId}`);
+		await expect(page.locator("h1")).toHaveText(`Chapter Vote ${suffix}`);
+		const apply = await page.goto(
+			`/${chapter}/elections/${local.cycleId}/apply?positionId=${positionId}`,
+		);
+		expect(apply?.status()).toBe(200);
+
+		// Anyone else neither sees it listed nor opens it.
+		await page.context().clearCookies();
+		await loginAs(page, outsider.sessionToken);
+		await page.goto("/elections");
+		await expect(
+			page.locator(`a[href$="/elections/${local.cycleId}"]`),
+		).toHaveCount(0);
+		const detail = await page.goto(`/${chapter}/elections/${local.cycleId}`);
+		expect(detail?.status()).toBe(404);
+	} finally {
+		pc();
+		local.cleanup();
+		member.cleanup();
+		outsider.cleanup();
+		deleteScopeById(chapterId);
+	}
+});
+
+test("the admin list says which chapter runs each election and filters by it", async ({
+	adminPage: page,
+}) => {
+	const suffix = Date.now().toString(36);
+	const chapter = `e2e-elec-list-${suffix}`;
+	const chapterId = createScopeInDb({ parentPath: "/", slug: chapter }).id;
+	const local = createElectionCycleInDb({
+		status: "draft",
+		title: `Local List ${suffix}`,
+		scopeId: chapterId,
+	});
+	const own = createElectionCycleInDb({
+		status: "draft",
+		title: `Root List ${suffix}`,
+	});
+	try {
+		await page.goto(`/admin/root/elections?search=${suffix}`);
+		const row = (title: string) => page.locator("tr", { hasText: title });
+		await expect(
+			row(`Root List ${suffix}`).getByTestId("election-chapter"),
+		).toHaveText("Organisation");
+		await expect(
+			row(`Local List ${suffix}`).getByTestId("election-chapter"),
+		).not.toHaveText("Organisation");
+
+		await page.goto(`/admin/root/elections?chapter=${chapterId}`);
+		await expect(row(`Local List ${suffix}`)).toBeVisible();
+		await expect(row(`Root List ${suffix}`)).toHaveCount(0);
+	} finally {
+		local.cleanup();
+		own.cleanup();
+		deleteScopeById(chapterId);
+	}
 });

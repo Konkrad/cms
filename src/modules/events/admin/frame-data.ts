@@ -1,10 +1,11 @@
 import type { RequestEventLoader } from "@qwik.dev/router";
 import { itemUrl } from "~/core";
+import { productsService } from "../services/products";
 import { requireAdminEvent } from "./event-guards";
 
 /**
  * Server-only: the header of every page of one event (title, date, status, its public page)
- * and what the viewer may open there. Loaded by the `events/[id]` layout.
+ * and which tabs it has. Loaded by the `events/[id]` layout.
  */
 export async function loadAdminEventFrame(event: RequestEventLoader) {
 	const ctx = await requireAdminEvent(event);
@@ -19,8 +20,10 @@ export async function loadAdminEventFrame(event: RequestEventLoader) {
 		publicUrl:
 			e.status === "published" ? await itemUrl("events:event", e) : null,
 		base: `${ctx.adminBase}/events/${e.id}`,
-		// Free tickets create accounts, so they stay with the organisation's admins.
-		canCompTickets: ctx.isRoot && !ctx.itemManagerOnly,
+		// The Orders tab is shown only when the event sells tickets.
+		sellsTickets: (await productsService.getByEventId(e.id)).some(
+			(p) => p.price > 0,
+		),
 	};
 }
 

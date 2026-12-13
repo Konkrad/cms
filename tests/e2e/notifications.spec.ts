@@ -188,7 +188,9 @@ test.describe("Notifications — admin failure view", () => {
 		try {
 			await page.goto("/admin/root/notifications");
 			await expect(
-				page.locator("nav a", { hasText: "Notifications" }),
+				page.getByTestId("page-header").getByRole("heading", {
+					name: "Notifications",
+				}),
 			).toBeVisible();
 			const tr = page.locator(`tr[data-outbox-id="${row.id}"]`);
 			await expect(tr).toContainText("failed");

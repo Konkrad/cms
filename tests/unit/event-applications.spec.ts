@@ -12,9 +12,9 @@ import {
 	checkApplicationForm,
 } from "~/modules/events/applications";
 import { applicationsService } from "~/modules/events/services/applications";
-import { organizersService } from "~/modules/events/services/attendance";
 import { eventsService } from "~/modules/events/services/events";
 import { participationService } from "~/modules/events/services/participation";
+import { teamService } from "~/modules/events/services/team";
 import {
 	createTestEvent,
 	createTestUser,
@@ -84,7 +84,7 @@ describe("event applications", () => {
 		const applicant = user();
 		const stranger = user();
 		const event = await applicationEvent(creator);
-		await organizersService.add(event.id, helper, creator);
+		await teamService.add(event.id, helper, creator, "organiser");
 
 		await applyToEvent(applicant, event, {});
 		const application = await applicationsService.getFor(event.id, applicant);

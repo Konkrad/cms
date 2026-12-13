@@ -1,1 +1,4 @@
-export { InventoryGroupForm } from "./InventoryGroupForm";
+export {
+	InventoryGroupFields,
+	type InventoryGroupValues,
+} from "./InventoryGroupForm";

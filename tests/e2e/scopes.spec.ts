@@ -18,6 +18,7 @@ import {
 	getScopeRoles,
 	grantScopeRole,
 	isScopeMember,
+	pickPerson,
 	requireModules,
 	test,
 } from "../fixtures";
@@ -278,11 +279,10 @@ test.describe("Scope admin — representatives", () => {
 	}) => {
 		const { ctx, page } = await pageAs(browser, rep);
 		try {
-			await page.goto(`/admin/${SEG_A}/members?q=Repre`);
-			const options = await page
-				.locator('[data-testid="search-results"] select[name="role"]')
-				.first()
-				.locator("option")
+			await page.goto(`/admin/${SEG_A}/members`);
+			const dialog = await pickPerson(page, "add-people", "Repre");
+			const options = await dialog
+				.locator('select[name="role"] option')
 				.allTextContents();
 			expect(options).toEqual(["representative"]);
 		} finally {
@@ -302,21 +302,25 @@ test.describe("Scope admin — root admin", () => {
 		});
 		try {
 			await page.goto(`/admin/${SEG_REGION}/scope`);
-			await page.locator("#child-kind").selectOption("chapter");
-			await page.locator('input[name="name"]').last().fill("E2E New Chapter");
-			await page.locator('input[name="slug"]').fill(slug);
-			await page.getByRole("button", { name: "Create group" }).click();
+			await page.getByTestId("new-chapter").click();
+			const form = page.getByTestId("new-chapter-form");
+			await form.locator("#child-kind").selectOption("chapter");
+			await form.locator("#child-name").fill("E2E New Chapter");
+			await form.locator("#child-slug").fill(slug);
+			await form.getByRole("button", { name: "Create group" }).click();
 			const segment = adminSegmentOf(`${region.path}${slug}/`);
 			await expect(page).toHaveURL(new RegExp(`/admin/${segment}/scope$`));
 			const created = getScopeByPath(`${region.path}${slug}/`);
 			expect(created?.name).toBe("E2E New Chapter");
 
-			await page.goto(`/admin/${segment}/members?q=Grantee`);
-			const row = page
-				.locator('[data-testid="search-results"] li')
-				.filter({ hasText: `Grantee Person${suffix}` });
-			await row.locator('select[name="role"]').selectOption("moderator");
-			await row.getByRole("button", { name: "Grant role" }).click();
+			await page.goto(`/admin/${segment}/members`);
+			const dialog = await pickPerson(
+				page,
+				"add-people",
+				`Grantee Person${suffix}`,
+			);
+			await dialog.locator('select[name="role"]').selectOption("moderator");
+			await dialog.getByRole("button", { name: "Grant role" }).click();
 			await expect
 				.poll(() => getScopeRoles(grantee.userId, created?.id ?? ""))
 				.toEqual(["moderator"]);
@@ -336,10 +340,13 @@ test.describe("Scope admin — root admin", () => {
 
 	test("rejects a reserved slug", async ({ adminPage: page }) => {
 		await page.goto(`/admin/${SEG_REGION}/scope`);
-		await page.locator('input[name="name"]').last().fill("Events");
-		await page.locator('input[name="slug"]').fill("events");
-		await page.getByRole("button", { name: "Create group" }).click();
-		await expect(page.locator("text=is reserved")).toBeVisible();
+		await page.getByTestId("new-chapter").click();
+		const form = page.getByTestId("new-chapter-form");
+		await form.locator("#child-name").fill("Events");
+		await form.locator("#child-slug").fill("events");
+		await form.getByRole("button", { name: "Create group" }).click();
+		// Refused: the dialog stays open with the reason.
+		await expect(form.locator("text=is reserved")).toBeVisible();
 		expect(getScopeByPath(`${region.path}events/`)).toBeUndefined();
 	});
 

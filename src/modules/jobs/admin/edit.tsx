@@ -1,52 +1,34 @@
 import { $, component$, useSignal } from "@qwik.dev/core";
-import { routeAction$, z, zod$ } from "@qwik.dev/router";
+import { routeAction$, zod$ } from "@qwik.dev/router";
 import { requireModuleAdmin, requireWithinScope } from "~/core";
-import { BlockNoteEditor, Button, Input, Select, t } from "~/core/ui";
+import {
+	Alert,
+	BlockNoteEditor,
+	Button,
+	FormCard,
+	Input,
+	PageHeader,
+	Select,
+	t,
+} from "~/core/ui";
+import { jobFieldColumns, jobFieldsSchema } from "../job-fields";
 import { jobsService } from "../service";
 import type { AdminJobData } from "./edit-data";
 
-export const useUpdateJob = routeAction$(
-	async (data, event) => {
-		const { scope, adminBase } = await requireModuleAdmin(event, {
-			module: "jobs",
-		});
+export const useUpdateJob = routeAction$(async (data, event) => {
+	const { scope, adminBase } = await requireModuleAdmin(event, {
+		module: "jobs",
+	});
 
-		const before = await jobsService.getById(event.params.id);
-		await requireWithinScope(event, scope, before);
-		if (!before)
-			return event.fail(404, { message: t("jobs.admin.edit.jobNotFound") });
-		// Content only: approval happens in the Reviews queue.
-		await jobsService.update(event.params.id, {
-			title: data.title,
-			body: data.body,
-			editorState: data.editorState || null,
-			locationType: data.locationType as
-				| "on-site"
-				| "remote-eu"
-				| "remote-country",
-			city: data.city || null,
-			country: data.country || null,
-			link: data.link || null,
-			posterRelation: data.posterRelation || null,
-			expiresAt: new Date(data.expiresAt),
-		} as any);
+	const before = await jobsService.getById(event.params.id);
+	await requireWithinScope(event, scope, before);
+	if (!before)
+		return event.fail(404, { message: t("jobs.admin.edit.jobNotFound") });
+	// Content only: approval happens in the Reviews queue.
+	await jobsService.update(event.params.id, jobFieldColumns(data));
 
-		throw event.redirect(303, `${adminBase}/jobs`);
-	},
-	zod$({
-		title: z.string().min(1, t("jobs.admin.edit.titleIsRequired")),
-		body: z.string(),
-		editorState: z.string().optional(),
-		locationType: z.enum(["on-site", "remote-eu", "remote-country"]),
-		city: z.string().optional(),
-		country: z.string().optional(),
-		link: z.string().optional(),
-		posterRelation: z
-			.enum(["hiring", "founder", "direct-team", "works-there", "other"])
-			.optional(),
-		expiresAt: z.string().min(1, t("jobs.admin.edit.expiryDateIsRequired")),
-	}),
-);
+	throw event.redirect(303, `${adminBase}/jobs`);
+}, zod$(jobFieldsSchema));
 
 export const AdminJobEdit = component$<{ data: AdminJobData }>(({ data }) => {
 	const { job, adminBase } = data;
@@ -63,16 +45,9 @@ export const AdminJobEdit = component$<{ data: AdminJobData }>(({ data }) => {
 
 	return (
 		<div>
-			<div class="flex items-center justify-between mb-6">
-				<h2 class="text-2xl font-bold text-gray-800">
-					{t("jobs.admin.edit.editJob")}
-				</h2>
-				<Button href={`${adminBase}/jobs`} variant="secondary">
-					{t("jobs.admin.edit.backToJobs")}
-				</Button>
-			</div>
+			<PageHeader title={t("jobs.admin.edit.editJob")} />
 
-			<div class="bg-white rounded-lg shadow-sm p-6">
+			<FormCard>
 				<form
 					preventdefault:submit
 					onSubmit$={() => {
@@ -98,7 +73,6 @@ export const AdminJobEdit = component$<{ data: AdminJobData }>(({ data }) => {
 								content={job.body}
 								onChange$={handleEditorChange$}
 								textOnly
-								linkPicker
 							/>
 						</div>
 					</div>
@@ -110,7 +84,8 @@ export const AdminJobEdit = component$<{ data: AdminJobData }>(({ data }) => {
 						label={t("jobs.admin.edit.locationType")}
 						value={job.locationType}
 						onChange$={(e) => {
-							locationType.value = (e.target as HTMLSelectElement).value as any;
+							locationType.value = (e.target as HTMLSelectElement)
+								.value as typeof job.locationType;
 						}}
 					>
 						<option value="on-site">{t("jobs.admin.edit.onSiteHybrid")}</option>
@@ -173,9 +148,9 @@ export const AdminJobEdit = component$<{ data: AdminJobData }>(({ data }) => {
 					/>
 
 					{updateAction.value?.failed && (
-						<div class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-sm">
+						<Alert variant="error">
 							{t("jobs.admin.edit.failedToUpdateJobPlease")}
-						</div>
+						</Alert>
 					)}
 
 					<div class="flex gap-4">
@@ -185,7 +160,7 @@ export const AdminJobEdit = component$<{ data: AdminJobData }>(({ data }) => {
 						</Button>
 					</div>
 				</form>
-			</div>
+			</FormCard>
 		</div>
 	);
 });

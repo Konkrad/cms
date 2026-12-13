@@ -4,10 +4,10 @@
  * a cleanup() function — call it in afterEach / afterAll.
  */
 
+import crypto from "node:crypto";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import Database from "better-sqlite3";
-import crypto from "crypto";
-import path from "path";
-import { fileURLToPath } from "url";
 
 const ROOT = path.resolve(
 	path.dirname(fileURLToPath(import.meta.url)),
@@ -405,6 +405,21 @@ export interface EmailMessage {
 	text: string;
 }
 
+/**
+ * GETs a mailpit API path as JSON. Mailpit can list a message a moment before it serves it
+ * (404 in between), so a failed answer is retried for a few seconds.
+ */
+export async function mailpitJson<T>(apiPath: string): Promise<T> {
+	const apiUrl = process.env.MAILPIT_API_URL ?? "http://localhost:8025";
+	for (let attempt = 0; ; attempt++) {
+		const res = await fetch(`${apiUrl}${apiPath}`);
+		if (res.ok) return (await res.json()) as T;
+		if (attempt >= 20)
+			throw new Error(`mailpit ${apiPath}: ${res.status} ${await res.text()}`);
+		await new Promise((r) => setTimeout(r, 150));
+	}
+}
+
 /** Poll mailpit until an email arrives for `recipient`. Timeout in ms. */
 export async function waitForEmail(
 	recipient: string,
@@ -423,8 +438,9 @@ export async function waitForEmail(
 		);
 
 		if (found) {
-			const full = await fetch(`${apiUrl}/api/v1/message/${found.ID}`);
-			const msg = (await full.json()) as { HTML?: string; Text?: string };
+			const msg = await mailpitJson<{ HTML?: string; Text?: string }>(
+				`/api/v1/message/${found.ID}`,
+			);
 			return { html: msg.HTML ?? "", text: msg.Text ?? "" };
 		}
 
@@ -434,10 +450,16 @@ export async function waitForEmail(
 	throw new Error(`No email for ${recipient} after ${timeout}ms`);
 }
 
-/** Delete all mailpit messages (call before tests that check for emails). */
-export async function clearMailpit(): Promise<void> {
+/**
+ * Deletes the mailpit messages to `recipient`. Only those: test files run in parallel and
+ * share the one mailpit, so deleting everything would remove other files' emails.
+ */
+export async function clearMailpit(recipient: string): Promise<void> {
 	const apiUrl = process.env.MAILPIT_API_URL ?? "http://localhost:8025";
-	await fetch(`${apiUrl}/api/v1/messages`, { method: "DELETE" });
+	await fetch(
+		`${apiUrl}/api/v1/search?query=${encodeURIComponent(`to:"${recipient}"`)}`,
+		{ method: "DELETE" },
+	);
 }
 
 /**

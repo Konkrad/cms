@@ -30,9 +30,9 @@ function registerForCleanup(
 	if (sessionId) cleanupIds.sessions.push(sessionId);
 }
 
-beforeEach(async () => {
+beforeEach(() => {
+	// Every test uses a new address, so the mailbox needs no clearing.
 	cleanupIds = { logins: [], users: [], sessions: [] };
-	await clearMailpit();
 });
 
 afterEach(() => {
@@ -96,7 +96,7 @@ describe("emailAuthService.sendLoginEmail", () => {
 			.get(email) as any;
 		db.close();
 
-		await clearMailpit();
+		await clearMailpit(email);
 		await emailAuthService.sendLoginEmail(email);
 
 		const db2 = openDb();

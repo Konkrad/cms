@@ -9,9 +9,9 @@ import { env } from "../../env";
 // runs whenever the server process starts, regardless of how it was launched.
 export function runMigrations() {
 	const sqlite = new Database(env.DB_PATH);
-	// Set WAL before Litestream begins replicating.
-	sqlite.pragma("journal_mode = WAL");
+	// Set WAL before Litestream begins replicating (after the timeout: switching needs a lock).
 	sqlite.pragma("busy_timeout = 5000");
+	sqlite.pragma("journal_mode = WAL");
 
 	const db = drizzle({ client: sqlite });
 	migrate(db, { migrationsFolder: "./drizzle" });

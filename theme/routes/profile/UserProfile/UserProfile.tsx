@@ -1,6 +1,6 @@
 import { component$, Slot } from "@qwik.dev/core";
 import { Link } from "@qwik.dev/router";
-import { formatDate, t } from "~/contracts/i18n";
+import { t } from "~/contracts/i18n";
 
 interface Badge {
 	id: string;

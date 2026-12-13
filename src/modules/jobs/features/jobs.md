@@ -30,6 +30,7 @@ stateDiagram-v2
 - Reviewers can open a pending listing from the queue to read it.
 - On approval the poster gets the "job approved" email, which they can turn off; a rejection always comes by email.
 - Listings are managed (edited, deleted) in the organisation's admin only; a chapter's admin has no Jobs entry.
+- The poster sees each of their listings as a card on their personal home ([[personal-home]]): waiting for approval, changes requested, live (with its end date) or expired.
 - Text is plain formatted text, no images.
 
 ## Decisions

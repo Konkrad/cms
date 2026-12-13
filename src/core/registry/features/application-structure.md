@@ -73,6 +73,7 @@ mindmap
       forms
       statistics breakdowns
       people who run one item
+      cards on the personal home
     Links
       addresses of its items
       sitemap and feeds

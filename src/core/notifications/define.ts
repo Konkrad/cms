@@ -59,6 +59,19 @@ export interface NotificationDefinition<D = Record<string, unknown>> {
 	optional: boolean;
 	/** One renderer per channel in `channels`. Server-only (may load data by the ids in `data`). */
 	render: { [K in ChannelId]?: Renderer<D, K> };
+	/**
+	 * The in-site copy ("Updates" on the recipient's profile): a short line and where it leads.
+	 * When set, every user recipient also gets an entry, muted or not (muting is about email and
+	 * Telegram). Rendered when the list is shown, so it follows the item; return null when the
+	 * item is gone and the entry is left out. Server-only.
+	 */
+	site?: (data: D) => Promise<SiteUpdate | null>;
+}
+
+/** One entry of a user's "Updates": `href` is a site path (resolve references first). */
+export interface SiteUpdate {
+	text: string;
+	href: string;
 }
 
 const ID_PATTERN = /^[a-z0-9-]+\.[a-z0-9.-]+$/;

@@ -7,14 +7,17 @@ import { buildFormPath } from "~/core/forms/forms";
 import { ONBOARDING_PURPOSE } from "~/core/forms/purposes";
 import { deriveThumbnailKey, publicImageUrlFromKey } from "~/core/media/images";
 import { listNotificationSettings } from "~/core/notifications/preferences";
+import { listUpdates } from "~/core/notifications/updates";
 import { scopeUrl } from "~/core/router/scope-path";
 import { scopesService } from "~/core/scopes/scopes.service";
 import { assertNoPrivateFields } from "~/core/shared/no-private-fields";
 import { formatAffiliationResultJson } from "~/core/users/affiliation";
 import { ownBirthPeriod } from "~/core/users/own-birth-period";
 import { UserProfile } from "~theme/routes/profile/UserProfile/UserProfile";
+import { useMarkAllUpdatesRead } from "../../core/notifications/profile/useMarkAllUpdatesRead";
 import { useSetNotificationPreference } from "../../core/notifications/profile/useSetNotificationPreference";
 import { ModuleSlot } from "../../core/registry/ModuleSlot";
+import { personalTodos } from "../../core/registry/todos";
 import { useUpdateDetails } from "../../core/users/profile/useUpdateDetails";
 import { useUpdateLocation } from "../../core/users/profile/useUpdateLocation";
 // Import via a RELATIVE path, not "~" — qwikRouter's production transform
@@ -32,6 +35,7 @@ export {
 	useUpdatePicture,
 	useUpdateDetails,
 	useSetNotificationPreference,
+	useMarkAllUpdatesRead,
 };
 
 export const useProfile = routeLoader$(async (event) => {
@@ -50,13 +54,21 @@ export const useProfile = routeLoader$(async (event) => {
 			)
 		: null;
 
-	const [submittedForms, badges, userGroups, notificationSettings] =
-		await Promise.all([
-			formResultsService.getByUser(user.id),
-			badgesService.getByUser(user.id),
-			scopesService.listUserScopes(user.id),
-			listNotificationSettings(user.id),
-		]);
+	const [
+		submittedForms,
+		badges,
+		userGroups,
+		notificationSettings,
+		todos,
+		updates,
+	] = await Promise.all([
+		formResultsService.getByUser(user.id),
+		badgesService.getByUser(user.id),
+		scopesService.listUserScopes(user.id),
+		listNotificationSettings(user.id),
+		personalTodos(user),
+		listUpdates(user.id),
+	]);
 
 	return assertNoPrivateFields(
 		{
@@ -73,6 +85,8 @@ export const useProfile = routeLoader$(async (event) => {
 			})),
 			isOwner: true,
 			notificationSettings,
+			todos,
+			updates,
 			email: (user.email as string | null) ?? null,
 			...ownBirthPeriod(user.birthPeriod as number | null | undefined),
 			sex: user.sex ?? null,
@@ -118,6 +132,7 @@ export default component$(() => {
 	const updatePictureAction = useUpdatePicture();
 	const updateDetailsAction = useUpdateDetails();
 	const setNotificationPreferenceAction = useSetNotificationPreference();
+	const markAllUpdatesReadAction = useMarkAllUpdatesRead();
 	return (
 		<UserProfile
 			{...profile.value}
@@ -126,6 +141,7 @@ export default component$(() => {
 			updatePictureAction={updatePictureAction}
 			updateDetailsAction={updateDetailsAction}
 			setNotificationPreferenceAction={setNotificationPreferenceAction}
+			markAllUpdatesReadAction={markAllUpdatesReadAction}
 		>
 			<ModuleSlot q:slot="sections" name="profile.sections" props={{}} />
 			<ModuleSlot q:slot="settings" name="profile.settings" props={{}} />

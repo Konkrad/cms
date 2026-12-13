@@ -2225,3 +2225,34 @@ export function getTransactionStatus(paymentId: string): string | undefined {
 	db.close();
 	return row?.status;
 }
+
+/** Stores an update for a user ("Updates" on their profile), as `notify` does for a notification with a site line. */
+export function createUserUpdateInDb(
+	userId: string,
+	notificationId: string,
+	data: Record<string, unknown>,
+): string {
+	const db = openDb();
+	const id = crypto.randomUUID();
+	db.prepare(
+		"INSERT INTO user_updates (id, user_id, notification_id, data, created_at) VALUES (?, ?, ?, ?, ?)",
+	).run(
+		id,
+		userId,
+		notificationId,
+		JSON.stringify(data),
+		new Date().toISOString(),
+	);
+	db.close();
+	return id;
+}
+
+/** Whether a user's update was read. */
+export function isUserUpdateRead(id: string): boolean {
+	const db = openDb();
+	const row = db
+		.prepare("SELECT read_at FROM user_updates WHERE id = ?")
+		.get(id) as { read_at: string | null } | undefined;
+	db.close();
+	return !!row?.read_at;
+}

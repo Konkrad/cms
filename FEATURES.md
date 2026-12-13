@@ -16,6 +16,7 @@ Start page of the knowledge base: what the CMS does, why, and how it is built. E
 - [[membership-tiers]]: associated and full members
 - [[review-flow]]: who needs approval, who decides
 - [[notifications]]: email and Telegram through one outbox
+- [[personal-home]]: To do and Updates on the profile, the count on the user menu
 - [[payments]]: Stripe checkout, what counts as paid, expiry
 - [[admin-area]]: one admin area per scope, system sections
 - [[statistics]]: who the members are, who comes to events, whom we lost

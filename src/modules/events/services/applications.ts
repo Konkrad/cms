@@ -14,6 +14,24 @@ import { events } from "../schema/events";
  * the Applications tab. Server-only.
  */
 export const applicationsService = {
+	/** How many applications wait for a decision, per event (events without any are left out). */
+	async countInReviewByEvent(
+		eventIds: readonly string[],
+	): Promise<Map<string, number>> {
+		if (eventIds.length === 0) return new Map();
+		const rows = await db
+			.select({ eventId: eventApplications.eventId, total: count() })
+			.from(eventApplications)
+			.where(
+				and(
+					inArray(eventApplications.eventId, [...eventIds]),
+					eq(eventApplications.status, "in_review"),
+				),
+			)
+			.groupBy(eventApplications.eventId);
+		return new Map(rows.map((r) => [r.eventId, Number(r.total)]));
+	},
+
 	/** The viewer's own application to an event, if any. */
 	async getFor(eventId: string, userId: string) {
 		const [row] = await db

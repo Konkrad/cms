@@ -14,6 +14,7 @@ import { userMemberships } from "../memberships/schema";
 import {
 	notificationOutbox,
 	notificationPreferences,
+	userUpdates,
 } from "../notifications/schema";
 import { paymentEvents, payments } from "../payments/schema";
 import { moduleTables, withModuleRelations } from "../registry/schemas";
@@ -64,6 +65,7 @@ export const schemaRelations = defineRelations(
 		userMemberships,
 		notificationOutbox,
 		notificationPreferences,
+		userUpdates,
 		redirects,
 		scheduleRuns,
 		handlerCalls,

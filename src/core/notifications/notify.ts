@@ -10,6 +10,7 @@ import type {
 import { notificationOutboxService } from "~/core/notifications/outbox.service";
 import { notificationPreferencesService } from "~/core/notifications/preferences.service";
 import type { NewNotificationOutboxRow } from "~/core/notifications/schema";
+import { userUpdatesService } from "~/core/notifications/user-updates.service";
 
 /** A message for the team rather than a user, e.g. `{ channel: "telegram", target: "ops" }`. */
 export interface OpsTarget {
@@ -139,6 +140,18 @@ export async function enqueueNotification(
 	}
 
 	await notificationOutboxService.insertMany(rows);
+	// The in-site copy for each user ("Updates" on their profile), whatever they muted.
+	if (def.site) {
+		await userUpdatesService.insertMany(
+			userIds.map((userId) => ({
+				id: randomUUID(),
+				userId,
+				notificationId: def.id,
+				data,
+				createdAt,
+			})),
+		);
+	}
 	return rows.map((r) => r.id);
 }
 

@@ -765,5 +765,7 @@
 	"core.ui.imageUploader.remove": "Remove image",
 	"core.ui.imageUploader.notAnImage": "That file is not an image.",
 	"core.ui.imageUploader.uploading": "Uploading…",
-	"core.ui.imageUploader.change": "Change"
+	"core.ui.imageUploader.change": "Change",
+	"core.todos.reviewsWaiting_one": "{count} submission to review in {scope}",
+	"core.todos.reviewsWaiting_other": "{count} submissions to review in {scope}"
 }

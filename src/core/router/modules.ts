@@ -1,5 +1,6 @@
 import type { Component } from "@qwik.dev/core";
 import type { ZodObject } from "zod";
+import type { PersonalTodo } from "~/contracts/notifications";
 import type { SlotComponents, SlotName, SlotProps } from "~/contracts/slots";
 import type { AdminNavGroup } from "~/core/admin/nav";
 import type { ModuleSeed } from "~/core/db/seed";
@@ -264,6 +265,13 @@ export interface ModuleDefinition {
 	 * Used only while active. Server-only.
 	 */
 	adminTodos?: (ctx: AdminTodoContext) => Promise<AdminTodo[]>;
+	/**
+	 * Entries for a person's own "To do" on their profile (and the count on the user menu):
+	 * what waits for them as the owner or organiser of something, such as a debrief to fill in.
+	 * Worked out on every page load for a logged-in user, so keep it to a few cheap queries.
+	 * Used only while active. Server-only.
+	 */
+	userTodos?: (user: { id: string }) => Promise<PersonalTodo[]>;
 }
 
 /** What `adminTodos` is called with. */

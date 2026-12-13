@@ -37,6 +37,18 @@ export const ticketConfirmationNotification =
 		label: t("events.notifications.ticketConfirmation.label"),
 		channels: ["email"],
 		optional: false,
+		// Leads to the buyer's tickets.
+		site: async (data) => {
+			const event = await eventsService.getById(data.eventId);
+			return event
+				? {
+						text: t("events.notifications.ticketConfirmation.subject", {
+							title: event.title,
+						}),
+						href: "/profile/tickets",
+					}
+				: null;
+		},
 		render: {
 			async email(data, ctx) {
 				const event = await eventsService.getById(data.eventId);
@@ -141,6 +153,20 @@ export const debriefRequestedNotification = defineNotification<{
 	label: t("events.notifications.debriefRequested.label"),
 	channels: ["email"],
 	optional: false,
+	site: async (data) => {
+		const event = await eventsService.getById(data.eventId);
+		if (!event) return null;
+		return {
+			text: data.reminder
+				? t("events.notifications.debriefRequested.reminderSubject", {
+						title: event.title,
+					})
+				: t("events.notifications.debriefRequested.subject", {
+						title: event.title,
+					}),
+			href: `${await eventReviewTab(event)}#event-debrief`,
+		};
+	},
 	render: {
 		async email(data, ctx) {
 			const event = await eventsService.getById(data.eventId);
@@ -191,6 +217,17 @@ export const debriefSubmittedNotification = defineNotification<{
 	label: t("events.notifications.debriefSubmitted.label"),
 	channels: ["email"],
 	optional: false,
+	site: async (data) => {
+		const event = await eventsService.getById(data.eventId);
+		return event
+			? {
+					text: t("events.notifications.debriefSubmitted.site", {
+						title: event.title,
+					}),
+					href: `${await eventReviewTab(event)}#event-debrief`,
+				}
+			: null;
+	},
 	render: {
 		async email(data, ctx) {
 			const event = await eventsService.getById(data.eventId);
@@ -229,6 +266,17 @@ export const salesOpenNotification = defineNotification<{ eventId: string }>({
 	label: t("events.notifications.salesOpen.label"),
 	channels: ["email"],
 	optional: true,
+	site: async (data) => {
+		const event = await eventsService.getById(data.eventId);
+		return event
+			? {
+					text: t("events.notifications.salesOpen.subject", {
+						title: event.title,
+					}),
+					href: await itemUrl("events:event", event),
+				}
+			: null;
+	},
 	render: {
 		async email(data, ctx) {
 			const event = await eventsService.getById(data.eventId);

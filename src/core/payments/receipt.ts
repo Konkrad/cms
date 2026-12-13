@@ -19,6 +19,22 @@ export const paymentReceiptNotification = defineNotification<{
 	label: t("core.payments.receipt.label"),
 	channels: ["email"],
 	optional: false,
+	// Leads to what was paid for (the event of a ticket), else the profile.
+	site: async (data) => {
+		const payment = await paymentsService.getById(data.paymentId);
+		if (!payment) return null;
+		// Lazy: the refs registry imports every module manifest.
+		const { resolveRef } = await import("~/core/registry/refs");
+		const href = payment.subjectRef
+			? await resolveRef(payment.subjectRef)
+			: null;
+		return {
+			text: t("core.payments.receipt.subject", {
+				total: formatMoney(payment.amount, payment.currency),
+			}),
+			href: href ?? "/profile",
+		};
+	},
 	render: {
 		email: async (data, ctx) => {
 			const payment = await paymentsService.getById(data.paymentId);

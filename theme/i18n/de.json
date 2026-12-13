@@ -601,5 +601,13 @@
 	"theme.videoBlock.unsupportedVideoUrl": "Nicht unterstützte Video-URL",
 	"theme.videoBlock.video": "Video",
 	"theme.elections.votingNow": "Abstimmung läuft",
-	"theme.elections.view": "Ansehen →"
+	"theme.elections.view": "Ansehen →",
+	"theme.personalHome.todo": "Zu erledigen",
+	"theme.personalHome.nothingToDo": "Gerade wartet nichts auf dich.",
+	"theme.personalHome.overdue": "Überfällig",
+	"theme.personalHome.updates": "Neuigkeiten",
+	"theme.personalHome.markAllRead": "Alle als gelesen markieren",
+	"theme.personalHome.noUpdates": "Noch keine Neuigkeiten.",
+	"theme.navigation.waitingForYou_one": "{count} Sache wartet auf dich",
+	"theme.navigation.waitingForYou_other": "{count} Sachen warten auf dich"
 }

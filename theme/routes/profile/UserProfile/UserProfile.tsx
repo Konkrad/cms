@@ -2,7 +2,10 @@ import { component$, Slot } from "@qwik.dev/core";
 import { Link } from "@qwik.dev/router";
 import { formatDate, t } from "~/contracts/i18n";
 import type {
+	MarkAllUpdatesReadAction,
 	NotificationSetting,
+	PersonalTodo,
+	PersonalUpdate,
 	SetNotificationPreferenceAction,
 } from "~/contracts/notifications";
 import type {
@@ -13,6 +16,7 @@ import type {
 } from "~/contracts/profile";
 import type { BirthPeriodChoice } from "~/contracts/users";
 import { NotificationSettings } from "~theme/shared/NotificationSettings/NotificationSettings";
+import { PersonalHome } from "~theme/shared/PersonalHome/PersonalHome";
 import { PrivacyBadge } from "~theme/shared/PrivacyBadge/PrivacyBadge";
 import { ProfileAvatarEdit } from "~theme/shared/ProfileAvatarEdit/ProfileAvatarEdit";
 import { ProfileDetailsEdit } from "~theme/shared/ProfileDetailsEdit/ProfileDetailsEdit";
@@ -58,6 +62,10 @@ export interface UserProfileProps {
 	affiliationEditPath?: string | null;
 	/** Optional notifications the owner can mute (own profile only). */
 	notificationSettings?: NotificationSetting[];
+	/** What waits for the owner and what happened to their things (own profile only). */
+	todos?: PersonalTodo[];
+	updates?: PersonalUpdate[];
+	markAllUpdatesReadAction?: MarkAllUpdatesReadAction;
 	// In-place edit actions (own profile only)
 	updateNameAction?: UpdateNameAction;
 	updateLocationAction?: UpdateLocationAction;
@@ -100,6 +108,9 @@ export const UserProfile = component$<UserProfileProps>((props) => {
 		updateDetailsAction,
 		notificationSettings,
 		setNotificationPreferenceAction,
+		todos,
+		updates,
+		markAllUpdatesReadAction,
 	} = props;
 
 	const displayName = `${name} ${familyName}`.trim();
@@ -186,6 +197,15 @@ export const UserProfile = component$<UserProfileProps>((props) => {
 					)}
 				</div>
 			</div>
+
+			{/* To do and Updates (own profile only) */}
+			{isOwner && todos && updates && (
+				<PersonalHome
+					todos={todos}
+					updates={updates}
+					markAllReadAction={markAllUpdatesReadAction}
+				/>
+			)}
 
 			{/* ── Public sections ── */}
 

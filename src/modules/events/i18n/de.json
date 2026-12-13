@@ -553,5 +553,11 @@
 	"events.todo.overdueDebriefs_other": "{count} Nachberichte sind überfällig",
 	"events.todo.openEvents": "Veranstaltungen öffnen",
 	"events.admin.review.debriefOverdue": "Der Nachbericht ist überfällig: Die Veranstalter wurden am {date} gefragt und eine Woche später erinnert, er fehlt noch. Nur sie können ihn ausfüllen.",
-	"events.admin.steps.debriefOverdue": "Überfällig: wartet auf die Veranstalter"
+	"events.admin.steps.debriefOverdue": "Überfällig: wartet auf die Veranstalter",
+	"events.notifications.applicationDecided.rejectedSite": "Deine Bewerbung für {title} wurde nicht angenommen",
+	"events.notifications.debriefSubmitted.site": "Nachbericht ausgefüllt: {title}",
+	"events.todo.submitDraft": "Reiche deinen Entwurf ein: {title}",
+	"events.todo.applicationsToDecide_one": "{count} Bewerbung zu entscheiden für {title}",
+	"events.todo.applicationsToDecide_other": "{count} Bewerbungen zu entscheiden für {title}",
+	"events.todo.fillInDebrief": "Fülle den Nachbericht für {title} aus"
 }

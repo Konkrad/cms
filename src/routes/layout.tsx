@@ -11,8 +11,10 @@ import { menuItemsService } from "~/core/content/menu-items.service";
 import { resolveMenuUrls } from "~/core/content/menu-links";
 import { t } from "~/core/i18n";
 import { deriveThumbnailKey, publicImageUrlFromKey } from "~/core/media/images";
+import { userUpdatesService } from "~/core/notifications/user-updates.service";
 import { activeFeeds, activeUserMenuLinks } from "~/core/registry/manifests";
 import { requirements } from "~/core/registry/requirements";
+import { personalTodos } from "~/core/registry/todos";
 import { GLOBAL_CONTEXT } from "~/core/requirements/define";
 import { currentScopePath } from "~/core/router/scope-request";
 import { listManagedScopes } from "~/core/scopes/access";
@@ -69,8 +71,13 @@ export const useUserSession = routeLoader$(async (event): Promise<NavUser> => {
 	const thumbKey = u.profilePicture
 		? (u.profilePictureSmall ?? deriveThumbnailKey(u.profilePicture))
 		: null;
+	const [todos, unread] = await Promise.all([
+		personalTodos(u),
+		userUpdatesService.unreadCount(u.id),
+	]);
 	return assertNoPrivateFields({
 		id: u.id,
+		waiting: todos.length + unread,
 		displayName: u.name
 			? formatUser(u, true).displayName
 			: t("core.layout.userFallbackName"),

@@ -553,5 +553,11 @@
 	"events.todo.overdueDebriefs_other": "{count} event debriefs are overdue",
 	"events.todo.openEvents": "Open events",
 	"events.admin.review.debriefOverdue": "The debrief is overdue: the organisers were asked on {date} and reminded a week later, and it is still missing. Only they can fill it in.",
-	"events.admin.steps.debriefOverdue": "Overdue: waiting for the organisers"
+	"events.admin.steps.debriefOverdue": "Overdue: waiting for the organisers",
+	"events.notifications.applicationDecided.rejectedSite": "Your application for {title} was not accepted",
+	"events.notifications.debriefSubmitted.site": "Debrief filled in: {title}",
+	"events.todo.submitDraft": "Submit your draft: {title}",
+	"events.todo.applicationsToDecide_one": "{count} application to decide for {title}",
+	"events.todo.applicationsToDecide_other": "{count} applications to decide for {title}",
+	"events.todo.fillInDebrief": "Fill in the debrief for {title}"
 }

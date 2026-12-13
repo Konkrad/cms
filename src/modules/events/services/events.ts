@@ -28,6 +28,7 @@ import {
 	uniqueSlug,
 } from "~/core";
 import { users as usersTable } from "~/core/schema";
+import { eventOrganizers } from "../schema/event-organizers";
 import type {
 	Event,
 	EventStatus,
@@ -582,6 +583,45 @@ export const eventsService = {
 	},
 
 	/** Events whose debrief was requested before `before` (in these scopes, null = all). */
+	/**
+	 * Events the user organises (created, or added with the organiser role) that may still need
+	 * them: not published yet, not over yet, or asked for a debrief. For their "To do".
+	 */
+	async listOrganisedOpen(userId: string, now: Date) {
+		const organised = db
+			.select({ id: eventOrganizers.eventId })
+			.from(eventOrganizers)
+			.where(
+				and(
+					eq(eventOrganizers.userId, userId),
+					eq(eventOrganizers.role, "organiser"),
+				),
+			);
+		return db
+			.select({
+				id: events.id,
+				scopeId: events.scopeId,
+				title: events.title,
+				status: events.status,
+				signupType: events.signupType,
+				endDate: events.endDate,
+				debriefRequestedAt: events.debriefRequestedAt,
+			})
+			.from(events)
+			.where(
+				and(
+					isNull(events.deletedAt),
+					or(eq(events.userId, userId), inArray(events.id, organised)),
+					or(
+						sql`${events.status} <> 'published'`,
+						gt(events.endDate, now.toISOString()),
+						sql`${events.debriefRequestedAt} IS NOT NULL`,
+					),
+				),
+			)
+			.orderBy(events.startDate);
+	},
+
 	async listDebriefsRequestedBefore(scopeIds: string[] | null, before: Date) {
 		return db
 			.select({

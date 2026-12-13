@@ -90,6 +90,8 @@ export const eventsModule = defineModule({
 	// Overdue debriefs on the admin Overview's "To do" list of the scope and those above it.
 	adminTodos: async (ctx) =>
 		(await import("./debrief")).overdueDebriefTodos(ctx),
+	// The organiser's own "To do": drafts to submit, applications to decide, debriefs.
+	userTodos: async (user) => (await import("./todos")).organiserTodos(user),
 	// Participation badges (tag rules) for events that have ended since (also run on each RSVP),
 	// the debrief requests to organisers of ended events (spec 5.2; lazy like the handlers), and
 	// the message to the waitlist when ticket sales open (#144).

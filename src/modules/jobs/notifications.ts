@@ -24,6 +24,17 @@ export const jobApprovedNotification = defineNotification<{
 	description: t("jobs.notifications.approved.description"),
 	channels: ["email"],
 	optional: true,
+	site: async (data) => {
+		const href = data.link ? await resolveRef(data.link) : null;
+		return href
+			? {
+					text: t("jobs.notifications.approved.subject", {
+						jobTitle: data.jobTitle,
+					}),
+					href,
+				}
+			: null;
+	},
 	render: {
 		email: async (data, ctx) => ({
 			subject: t("jobs.notifications.approved.subject", {

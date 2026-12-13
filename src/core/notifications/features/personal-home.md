@@ -29,7 +29,7 @@ flowchart LR
 - **To do** is worked out fresh on every page, never stored, so a done task disappears on its own:
   - submissions the person can decide, one line per review queue they reach (the highest chapter, country or the organisation where they review), linking to it ([[review-flow]]);
   - for the events they organise: a draft to submit, applications to decide, and the debrief to fill in once it was asked for, marked **Overdue** after the reminder week ([[event-proposals]]).
-- **Updates** are copies of the notifications sent to the person (approvals, decisions on applications, debrief requests, tickets, receipts, ticket sales opening, review requests). Every notification meant for people has one; messages to the team channel have none.
+- **Updates** are copies of the notifications sent to the person (approvals and rejections, decisions on applications, debrief requests and filled-in debriefs, tickets, receipts, ticket sales opening, review requests). Every notification meant for people has one; messages to the team channel have none.
 - An update is kept even when the person turned that email off: turning off is about email, not about the site.
 - An update's text and link are written when it is shown, so they follow the item (renamed, moved); updates about something that no longer exists are left out.
 - Opening an update marks it read and leads to where it is about now; "Mark all as read" clears the rest. Only the person sees their own updates.

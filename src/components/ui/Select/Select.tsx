@@ -1,4 +1,9 @@
-import { component$, type QwikIntrinsicElements, Slot } from "@qwik.dev/core";
+import {
+	component$,
+	type QwikIntrinsicElements,
+	Slot,
+	useId,
+} from "@qwik.dev/core";
 
 type SelectProps = QwikIntrinsicElements["select"] & {
 	label?: string;
@@ -7,10 +12,13 @@ type SelectProps = QwikIntrinsicElements["select"] & {
 
 export const Select = component$<SelectProps>(
 	({ label, error, class: className, ...props }) => {
+		// The label names its field (screen readers, clicking the label) even without an id.
+		const fallbackId = useId();
+		const id = props.id ?? fallbackId;
 		return (
 			<div class="flex flex-col gap-1">
 				{label && (
-					<label for={props.id} class="text-sm font-medium text-text">
+					<label for={id} class="text-sm font-medium text-text">
 						{label}
 						{props.required && <span class="text-error ml-1">*</span>}
 					</label>
@@ -18,6 +26,7 @@ export const Select = component$<SelectProps>(
 				<div class="relative">
 					<select
 						{...props}
+						id={id}
 						class={`w-full appearance-none px-3 py-2 pr-9 border rounded-lg bg-white focus:outline-hidden focus:ring-2 focus:ring-focus-ring ${
 							error ? "border-error" : "border-border-strong"
 						} ${className || ""}`}

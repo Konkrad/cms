@@ -1,134 +1,63 @@
 import { component$ } from "@qwik.dev/core";
-import { routeLoader$ } from "@qwik.dev/router";
+import { type DocumentHead, routeLoader$ } from "@qwik.dev/router";
+import type { PersonalHomeData } from "~/contracts/home";
+import type { MyThingsFilter } from "~/contracts/notifications";
 import { getCurrentUserData, requireAuth } from "~/core/auth/server-auth";
-import { formResultsService } from "~/core/forms/form-results.service";
-import { buildFormPath } from "~/core/forms/forms";
-import { ONBOARDING_PURPOSE } from "~/core/forms/purposes";
-import { deriveThumbnailKey, publicImageUrlFromKey } from "~/core/media/images";
-import { listNotificationSettings } from "~/core/notifications/preferences";
-import { scopeUrl } from "~/core/router/scope-path";
-import { scopesService } from "~/core/scopes/scopes.service";
+import { communityNews } from "~/core/content/community-news";
+import { t } from "~/core/i18n";
+import { listUpdates } from "~/core/notifications/updates";
 import { assertNoPrivateFields } from "~/core/shared/no-private-fields";
-import { userTagsService } from "~/core/tags/user-tags.service";
-import { formatAffiliationResultJson } from "~/core/users/affiliation";
-import { ownBirthPeriod } from "~/core/users/own-birth-period";
-import { UserProfile } from "~theme/routes/profile/UserProfile/UserProfile";
-import { useSetNotificationPreference } from "../../core/notifications/profile/useSetNotificationPreference";
+import { PersonalHomeView } from "~theme/routes/profile/PersonalHomeView";
+import { useMarkAllUpdatesRead } from "../../core/notifications/profile/useMarkAllUpdatesRead";
 import { ModuleSlot } from "../../core/registry/ModuleSlot";
-import { useUpdateDetails } from "../../core/users/profile/useUpdateDetails";
-import { useUpdateLocation } from "../../core/users/profile/useUpdateLocation";
-// Import via a RELATIVE path, not "~" — qwikRouter's production transform
-// for re-exported routeAction$/routeLoader$ does not resolve either tsconfig
-// alias, so the Rollup build fails to find the module. See useUpdateName.ts.
-import { useUpdateName } from "../../core/users/profile/useUpdateName";
-import { useUpdatePicture } from "../../core/users/profile/useUpdatePicture";
+import { profileFrame } from "../../core/registry/profile-frame";
+import { MY_THINGS_FILTERS, myThings } from "../../core/registry/things";
 
-// Core's requirement step action, used by the `profile.settings` slot (optional requirements).
-export { useSubmitRequirement } from "../../core/requirements/useSubmitRequirement";
-// Re-export so Qwik City registers the actions for this route.
-export {
-	useUpdateName,
-	useUpdateLocation,
-	useUpdatePicture,
-	useUpdateDetails,
-	useSetNotificationPreference,
-};
+// Re-export so Qwik City registers the action for this route (relative path: see useUpdateName.ts).
+export { useMarkAllUpdatesRead };
 
-export const useProfile = routeLoader$(async (event) => {
-	await requireAuth(event);
-	const userData = await getCurrentUserData(event);
+/** How many updates and community posts the side column shows. */
+const SIDE_ITEMS = 8;
 
-	if (!userData) {
-		throw event.redirect(302, "/login");
-	}
+/**
+ * The viewer's personal home: their things as cards (what waits for them first), their latest
+ * updates and news from their communities. Their profile page (what members see) is separate.
+ */
+export const usePersonalHome = routeLoader$(
+	async (event): Promise<PersonalHomeData> => {
+		await requireAuth(event);
+		const user = await getCurrentUserData(event);
+		if (!user) throw event.redirect(302, "/login");
+		const show = event.url.searchParams.get("show") as MyThingsFilter | null;
+		const filter: MyThingsFilter =
+			show && MY_THINGS_FILTERS.includes(show) ? show : "all";
+		const page = Number.parseInt(event.url.searchParams.get("page") ?? "1", 10);
 
-	const user = userData as any;
-
-	const profilePictureUrl = user.profilePicture
-		? publicImageUrlFromKey(
-				user.profilePictureSmall ?? deriveThumbnailKey(user.profilePicture),
-			)
-		: null;
-
-	const [submittedForms, tags, userGroups, notificationSettings] =
-		await Promise.all([
-			formResultsService.getByUser(user.id),
-			userTagsService.getByUser(user.id),
-			scopesService.listUserScopes(user.id),
-			listNotificationSettings(user.id),
+		const [things, updates, news] = await Promise.all([
+			myThings(user, filter, Number.isFinite(page) ? page : 1),
+			listUpdates(user.id, SIDE_ITEMS),
+			communityNews(user, SIDE_ITEMS),
 		]);
-
-	return assertNoPrivateFields(
-		{
-			name: user.name as string,
-			familyName: user.familyName as string,
-			city: user.city ?? null,
-			country: user.country ?? null,
-			countryCode: user.countryCode ?? null,
-			profilePictureUrl,
-			tags: tags.map((t) => ({ id: t.id, label: t.label })),
-			communities: userGroups.map((g) => ({
-				name: g.name,
-				url: scopeUrl(g.path),
-			})),
-			isOwner: true,
-			notificationSettings,
-			email: (user.email as string | null) ?? null,
-			...ownBirthPeriod(user.birthPeriod as number | null | undefined),
-			sex: user.sex ?? null,
-			affiliationEntries: (() => {
-				const onboarding = submittedForms.find(
-					(s) => s.formPurpose === ONBOARDING_PURPOSE,
-				);
-				return onboarding
-					? formatAffiliationResultJson(onboarding.answers || {})
-					: [];
-			})(),
-			affiliationEditPath: (() => {
-				const onboarding = submittedForms.find(
-					(s) => s.formPurpose === ONBOARDING_PURPOSE,
-				);
-				return onboarding
-					? buildFormPath({ id: onboarding.formId, slug: onboarding.formSlug })
-					: null;
-			})(),
-			// The onboarding form's academic-path data is already shown, nicely
-			// formatted, as the "Relations / Affiliation" section above (see
-			// affiliationEntries) — don't also list it as a raw generic submission.
-			submittedForms: submittedForms
-				.filter((s) => s.formPurpose !== ONBOARDING_PURPOSE)
-				.map((s) => ({
-					id: s.id,
-					title: s.formTitle,
-					submittedAt: s.createdAt,
-					path: buildFormPath({ id: s.formId, slug: s.formSlug }),
-				})),
-		},
-		{
-			// The viewer's OWN profile: their login email, birth period and gender are theirs to see.
-			allow: ["email", "birthPeriod", "sex"],
-		},
-	);
-});
+		return assertNoPrivateFields({
+			firstName: user.name ?? "",
+			frame: profileFrame(user),
+			things,
+			updates,
+			news,
+		});
+	},
+);
 
 export default component$(() => {
-	const profile = useProfile();
-	const updateNameAction = useUpdateName();
-	const updateLocationAction = useUpdateLocation();
-	const updatePictureAction = useUpdatePicture();
-	const updateDetailsAction = useUpdateDetails();
-	const setNotificationPreferenceAction = useSetNotificationPreference();
+	const data = usePersonalHome();
 	return (
-		<UserProfile
-			{...profile.value}
-			updateNameAction={updateNameAction}
-			updateLocationAction={updateLocationAction}
-			updatePictureAction={updatePictureAction}
-			updateDetailsAction={updateDetailsAction}
-			setNotificationPreferenceAction={setNotificationPreferenceAction}
+		<PersonalHomeView
+			{...data.value}
+			markAllUpdatesReadAction={useMarkAllUpdatesRead()}
 		>
 			<ModuleSlot q:slot="sections" name="profile.sections" props={{}} />
-			<ModuleSlot q:slot="settings" name="profile.settings" props={{}} />
-		</UserProfile>
+		</PersonalHomeView>
 	);
 });
+
+export const head: DocumentHead = { title: t("core.profile.homeTitle") };

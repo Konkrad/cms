@@ -52,9 +52,10 @@ erDiagram
     ORDER ||--o| PAYMENT : "paid by"
 ```
 
-- A **capacity pool** is a number of places shared by several products (e.g. "Early bird" and "Regular" both use the 100 seats). Why: see [why inventory groups](../../../../docs/event-tickets.md).
+- A **capacity pool** is a number of places shared by several products (e.g. "Early bird" and "Regular" both use the 100 seats). Why: see [why inventory groups](../../../../docs/event-tickets.md). On the event's Sign-up tab each group is a section with its places taken (a bar), whether it issues QR tickets and when it is on sale, and its products listed under it; groups and products are added in a dialog there. A group's name, places, QR tickets and sale start and end are changed later in its Edit dialog; never to fewer places than are already taken, and an empty sale date means no limit.
 - A **ticket** is what gets scanned at the door; a group ticket admits several participants.
 
 ## Decisions
+- 2026-12: a ticket group can be changed after it was created (before, its sale dates and places were fixed once set); the QR tickets box now really turns them off when unticked.
 - 2026-10: tickets use the shared payment system instead of their own Stripe integration.
 - No reservation during checkout, so unpaid checkouts never block places. **Consequence, open:** two buyers paying for the last places at the same time, or a bank transfer confirming days later, can push an event over capacity; nothing refunds or flags it yet (see #74).

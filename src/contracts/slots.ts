@@ -16,8 +16,8 @@ export interface SlotProps {
 	"userPage.sections": { userId: string };
 	/** Sections of a scope's public home page (`/germany/berlin`), as the viewer may see them. */
 	"scopePage.sections": { scopeId: string };
-	/** Widgets on a scope's admin dashboard (`/admin/<scope>`); `adminBase` = "/admin/germany.berlin". */
-	"admin.dashboard.widgets": { scopeId: string; adminBase: string };
+	/** Figures on the overview of a scope.s admin (`/admin/<scope>`); `adminBase` = "/admin/germany.berlin". */
+	"admin.overview.widgets": { scopeId: string; adminBase: string };
 	/**
 	 * Sections of a scope's statistics page (`/admin/<scope>/statistics`), small groups hidden
 	 * (`suppressSmall` from `~/core`). `includeBelow`: count the scope's own activity only
@@ -48,6 +48,6 @@ export const SLOT_NAMES = [
 	"profile.settings",
 	"userPage.sections",
 	"scopePage.sections",
-	"admin.dashboard.widgets",
+	"admin.overview.widgets",
 	"admin.statistics.sections",
 ] as const satisfies readonly SlotName[];

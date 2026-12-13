@@ -106,7 +106,7 @@ const regionAdmin = () => `/admin/${region.segment}`;
 
 /** Fills the seeded events.proposal form and submits it. */
 async function propose(page: Page, eventId: string) {
-	await page.goto(`${chapterAdmin()}/events/${eventId}/review`);
+	await page.goto(`${chapterAdmin()}/events/${eventId}/overview`);
 	const form = page.getByTestId("event-proposal");
 	await expect(form).toBeVisible({ timeout: 15_000 });
 	await form.getByLabel("What is the event for?").fill("Meet new members");
@@ -131,8 +131,14 @@ async function decide(
 	await page.goto(`${regionAdmin()}/reviews`);
 	const item = page.locator(`[data-ref="${ref}"]`).first();
 	await expect(item).toBeVisible({ timeout: 15_000 });
-	if (comment) await item.locator('textarea[name="comment"]').fill(comment);
-	await item.getByRole("button", { name: decision }).click();
+	if (decision === "Reject") {
+		// Rejecting asks why first.
+		await item.getByTestId("reject-open").click();
+		await item.locator('textarea[name="comment"]').fill(comment ?? "Not now");
+		await item.locator('button[name="decision"][value="reject"]').click();
+	} else {
+		await item.locator('button[name="decision"][value="approve"]').click();
+	}
 	await expect(
 		page.getByTestId("review-queue").locator(`[data-ref="${ref}"]`),
 	).toHaveCount(0, { timeout: 15_000 });
@@ -212,7 +218,7 @@ test("a rejected proposal goes back to draft with the comment and can be resubmi
 			.poll(() => getEventStatus(event.eventId), { timeout: 20_000 })
 			.toBe("draft");
 
-		await page.goto(`${chapterAdmin()}/events/${event.eventId}/review`);
+		await page.goto(`${chapterAdmin()}/events/${event.eventId}/overview`);
 		await expect(page.getByTestId("review-comment")).toHaveText(
 			"Please add the venue",
 			{ timeout: 15_000 },
@@ -243,7 +249,7 @@ test("a public event of a coordinator-level manager (region admin) is published 
 	const { ctx, page } = await pageAs(browser, coordinator);
 	try {
 		const res = await page.goto(
-			`${chapterAdmin()}/events/${event.eventId}/review`,
+			`${chapterAdmin()}/events/${event.eventId}/overview`,
 		);
 		expect(res?.status()).toBe(200);
 		const list = await page.goto(`${chapterAdmin()}/events`);
@@ -254,10 +260,27 @@ test("a public event of a coordinator-level manager (region admin) is published 
 	// A region admin's draft (a manager at the coordinator level) skips review on submit.
 	const admin = createUserSession("user", "rv-admin");
 	grantScopeRole(admin.userId, region.id, "admin");
+	const own = createScopeEventInDb({
+		organizerId: admin.userId,
+		title: `Region admin event ${suffix}`,
+		slug: `radmin-${suffix}`,
+		scopeId: chapter.id,
+		status: "draft",
+	});
+	events.push(own);
 	const adminPage = await pageAs(browser, admin);
 	try {
+		// The coordinator's draft is theirs to submit: the region admin sees no form.
 		await adminPage.page.goto(
-			`${regionAdmin()}.city/events/${event.eventId}/review`,
+			`${regionAdmin()}.city/events/${event.eventId}/overview`,
+		);
+		await expect(
+			adminPage.page.getByTestId("event-proposal-waiting"),
+		).toBeVisible({ timeout: 15_000 });
+		await expect(adminPage.page.getByTestId("event-proposal")).toHaveCount(0);
+
+		await adminPage.page.goto(
+			`${regionAdmin()}.city/events/${own.eventId}/overview`,
 		);
 		const form = adminPage.page.getByTestId("event-proposal");
 		await expect(form).toBeVisible({ timeout: 15_000 });
@@ -273,8 +296,8 @@ test("a public event of a coordinator-level manager (region admin) is published 
 		).toBeVisible({
 			timeout: 15_000,
 		});
-		expect(getEventStatus(event.eventId)).toBe("published");
-		expect(getLatestReview(`events:event:${event.eventId}`)).toBeUndefined();
+		expect(getEventStatus(own.eventId)).toBe("published");
+		expect(getLatestReview(`events:event:${own.eventId}`)).toBeUndefined();
 	} finally {
 		await adminPage.ctx.close();
 		admin.cleanup();
@@ -331,4 +354,34 @@ test("a representative's public article is hidden until a coordinator approves i
 		})
 		.toBe(200);
 	await expect(guestPage.locator("h1")).toHaveText(title);
+});
+
+test("the event's steps show where a chapter event stands: prepare, then approval", async ({
+	browser,
+}) => {
+	requireModules("events");
+	const event = draftEvent(`Steps event ${suffix}`, `steps-${suffix}`);
+	const { ctx, page } = await pageAs(browser, rep);
+	const step = (id: string) =>
+		page.getByTestId("event-steps").locator(`[data-step="${id}"]`);
+	try {
+		await page.goto(`${chapterAdmin()}/events/${event.eventId}/overview`);
+		// A draft: prepare now, approval after submitting, photos and debrief after the event.
+		await expect(step("prepare")).toHaveAttribute("data-state", "now");
+		await expect(step("approval")).toHaveAttribute("data-state", "later");
+		await expect(step("approval")).toContainText("After you submit");
+		await expect(step("photos")).toContainText("After the event");
+		await expect(step("debrief")).toContainText("After the event");
+
+		await propose(page, event.eventId);
+		await page.reload();
+		await expect(step("prepare")).toHaveAttribute("data-state", "done");
+		await expect(step("approval")).toHaveAttribute("data-state", "now");
+		await expect(step("approval")).toContainText(
+			"Waiting for the coordinators above",
+		);
+		await expect(step("signup")).toHaveAttribute("data-state", "later");
+	} finally {
+		await ctx.close();
+	}
 });

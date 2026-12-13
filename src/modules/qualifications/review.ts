@@ -1,4 +1,4 @@
-import type { ReviewHandlers } from "~/core";
+import { type ReviewHandlers, t } from "~/core";
 import { qualificationsService } from "./service";
 
 /**
@@ -11,6 +11,7 @@ import { qualificationsService } from "./service";
  * Server-only.
  */
 export const claimReview: ReviewHandlers = {
+	label: t("qualifications.review.kind"),
 	required: "always",
 	deciders: "scope-managers",
 	// A claim has no page of its own: its qualification's scope, titled with its label.

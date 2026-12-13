@@ -43,4 +43,27 @@ export type JobFormAction = {
 export type SubmitJobAction = ReturnType<typeof useSubmitJob> & JobFormAction;
 export type UpdateMyJobAction = ReturnType<typeof useUpdateMyJob> &
 	JobFormAction;
+/** A job form's starting values (dates as yyyy-mm-dd, missing values as ""). */
+export type JobFormInitialValues = {
+	title: string;
+	editorState: string | null;
+	body: string;
+	locationType: "on-site" | "remote-eu" | "remote-country";
+	city: string;
+	country: string;
+	link: string;
+	posterRelation: string;
+	/** yyyy-mm-dd */
+	expiresAt: string;
+};
+
+/** The job form of `/jobs/new` and `/jobs/mine/:id/edit`: its values and the latest end date. */
+export type JobFormData = {
+	initial: JobFormInitialValues;
+	/** yyyy-mm-dd: a listing runs for at most 30 days. */
+	maxDate: string;
+};
+
+/** Payload of `/jobs/new`. */
+export type NewJobData = { form: JobFormData };
 export type EditMyJobData = PageData<typeof editMyJobPage>;

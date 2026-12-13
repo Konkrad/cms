@@ -13,7 +13,8 @@ export const qualificationsModule = defineModule({
 			{
 				path: "qualifications",
 				label: t("qualifications.module.qualifications"),
-				order: 210,
+				group: "setup",
+				order: 20,
 			},
 		],
 	},

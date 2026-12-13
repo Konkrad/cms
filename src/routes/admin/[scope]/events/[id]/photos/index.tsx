@@ -14,20 +14,13 @@ export const usePhotos = routeLoader$(async (event) =>
 	assertNoPrivateFields(await loadAdminPhotos(event)),
 );
 
+/** An event's Photos: shown to the people who came (were checked in). */
 export default component$(() => {
-	const data = usePhotos();
-	return <AdminEventPhotos data={data.value} />;
+	const photos = usePhotos();
+	return <AdminEventPhotos data={photos.value} />;
 });
 
 export const head: DocumentHead = ({ resolveValue }) => {
 	const { event } = resolveValue(usePhotos);
-	return {
-		title: t("admin.events.photos.title", { title: event.title }),
-		meta: [
-			{
-				name: "description",
-				content: t("admin.events.photos.description", { title: event.title }),
-			},
-		],
-	};
+	return { title: t("admin.events.photos.title", { title: event.title }) };
 };

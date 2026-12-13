@@ -33,7 +33,7 @@ test.describe("Profile settings (events requirements)", () => {
 		]);
 		const page = await ctx.newPage();
 		try {
-			await page.goto("/profile");
+			await page.goto("/profile/settings");
 			const settings = page.getByTestId("event-settings");
 			await expect(settings).toBeVisible({ timeout: 15000 });
 

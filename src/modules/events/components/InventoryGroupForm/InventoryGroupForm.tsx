@@ -1,61 +1,72 @@
-import { component$, type QRL } from "@qwik.dev/core";
-import { type ActionStore, Form } from "@qwik.dev/router";
-import { Button, Input, t } from "~/core/ui";
+import { component$ } from "@qwik.dev/core";
+import { Input, t } from "~/core/ui";
 
-interface InventoryGroupFormProps {
-	action: any;
-	onCancel: QRL<() => void>;
-}
+/** A group's current values, the sale dates already in the date fields' format. */
+export type InventoryGroupValues = {
+	id: string;
+	name: string;
+	maxCapacity: number;
+	needsTicket: boolean;
+	salesStartInput: string;
+	salesEndInput: string;
+};
 
-export const InventoryGroupForm = component$<InventoryGroupFormProps>(
-	({ action, onCancel }) => {
-		return (
-			<Form action={action} class="p-4 border rounded-sm bg-white">
-				<h3 class="font-bold mb-4 text-lg">
-					{t("events.inventoryGroupForm.newInventoryGroup")}
-				</h3>
-				<div class="space-y-4">
-					<Input
-						name="name"
-						label={t("events.inventoryGroupForm.groupName")}
-						required
-					/>
-					<Input
-						name="maxCapacity"
-						label={t("events.inventoryGroupForm.maxCapacity")}
-						type="number"
-						min="1"
-						required
-					/>
-					<Input
-						name="salesStartDate"
-						label={t("events.inventoryGroupForm.salesStart")}
-						type="datetime-local"
-					/>
-					<Input
-						name="salesEndDate"
-						label={t("events.inventoryGroupForm.salesEnd")}
-						type="datetime-local"
-					/>
-					<p class="text-sm text-gray-500">
-						{t("events.inventoryGroupForm.optionalLimitWhenProductsIn")}
-					</p>
-					<label class="flex items-center gap-2">
-						<input type="checkbox" name="needsTicket" value="true" />
-						<span class="text-sm">
-							{t("events.inventoryGroupForm.needsTicketGenerateQrCodes")}
-						</span>
-					</label>
-					<div class="flex gap-2">
-						<Button type="submit">
-							{t("events.inventoryGroupForm.createGroup")}
-						</Button>
-						<Button type="button" onClick$={onCancel}>
-							{t("events.inventoryGroupForm.cancel")}
-						</Button>
-					</div>
-				</div>
-			</Form>
-		);
-	},
-);
+/**
+ * The fields of an inventory group, for the "New inventory group" dialog and a group's "Edit"
+ * dialog (with `group`). A new group issues QR tickets unless unticked.
+ */
+export const InventoryGroupFields = component$<{
+	group?: InventoryGroupValues;
+}>(({ group }) => {
+	const id = (field: string) => (group ? `${field}-${group.id}` : field);
+	return (
+		<>
+			<Input
+				id={id("group-name")}
+				name="name"
+				label={t("events.inventoryGroupForm.groupName")}
+				value={group?.name ?? ""}
+				required
+			/>
+			<Input
+				id={id("group-capacity")}
+				name="maxCapacity"
+				label={t("events.inventoryGroupForm.maxCapacity")}
+				type="number"
+				min="1"
+				value={group ? String(group.maxCapacity) : ""}
+				required
+			/>
+			<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+				<Input
+					id={id("group-sales-start")}
+					name="salesStartDate"
+					label={t("events.inventoryGroupForm.salesStart")}
+					type="datetime-local"
+					value={group?.salesStartInput ?? ""}
+				/>
+				<Input
+					id={id("group-sales-end")}
+					name="salesEndDate"
+					label={t("events.inventoryGroupForm.salesEnd")}
+					type="datetime-local"
+					value={group?.salesEndInput ?? ""}
+				/>
+			</div>
+			<p class="text-sm text-gray-500">
+				{t("events.inventoryGroupForm.optionalLimitWhenProductsIn")}
+			</p>
+			<label class="flex items-center gap-2">
+				<input
+					type="checkbox"
+					name="needsTicket"
+					value="true"
+					checked={group?.needsTicket ?? true}
+				/>
+				<span class="text-sm">
+					{t("events.inventoryGroupForm.needsTicketGenerateQrCodes")}
+				</span>
+			</label>
+		</>
+	);
+});

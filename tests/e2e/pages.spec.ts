@@ -11,6 +11,7 @@
 
 import type { Page } from "@playwright/test";
 import {
+	confirmInDialog,
 	createMenuItemInDb,
 	createPageInDb,
 	deleteMenuItemById,
@@ -19,6 +20,7 @@ import {
 	getMenuItemByUrl,
 	getMenuItemPosition,
 	getPageContent,
+	openRowMenu,
 	requireModules,
 	test,
 } from "../fixtures";
@@ -197,15 +199,14 @@ test.describe("Pages — menu management", () => {
 				timeout: 15_000,
 			});
 
-			// Accept the browser confirm() dialog
-			page.on("dialog", (d) => d.accept());
-
 			// Find and click the Delete button in the row containing our page title
 			const row = page
 				.locator("tr")
 				.filter({ has: page.locator(`text=E2E Delete Me ${ts}`) });
 			await expect(row).toBeVisible({ timeout: 10_000 });
+			await openRowMenu(row);
 			await row.locator('button:has-text("Delete")').click();
+			await confirmInDialog(page);
 
 			// Row should disappear after deletion
 			await expect(row).not.toBeVisible({ timeout: 10_000 });
@@ -597,11 +598,10 @@ test.describe("Pages — builder: block toolbar", () => {
 			// Select the block
 			await page.locator(".space-y-4 > div").first().click();
 
-			page.on("dialog", (d) => d.accept());
-
 			const deleteBtn = page.locator('button[title="Delete"]');
 			await expect(deleteBtn).toBeVisible({ timeout: 5_000 });
 			await deleteBtn.click();
+			await confirmInDialog(page);
 
 			// Canvas should be empty again
 			await expect(page.locator("text=Start Building Your Page")).toBeVisible({

@@ -5,10 +5,7 @@ import {
 	formQuestions,
 } from "~/core/forms/answers";
 import { formResultsService } from "~/core/forms/form-results.service";
-import {
-	formAssignmentsService,
-	formsService,
-} from "~/core/forms/forms.service";
+import { formsService, workflowFormsService } from "~/core/forms/forms.service";
 import type { FormSchema } from "~/core/forms/schema/forms";
 import { t } from "~/core/i18n";
 import { locateRef } from "~/core/registry/refs";
@@ -16,8 +13,9 @@ import { ADMIN_ACCESS, canManageScope } from "~/core/scopes/access";
 
 /**
  * The forms API for modules (`forms` from `~/core`, spec 4.10). Server-only. A module declares
- * the purposes it uses in its manifest (`forms: [{ purpose, label }]`); admins pick the active
- * form per purpose and scope; the module renders it with `FormRenderer` (`~/core/ui`) and
+ * the purposes it uses in its manifest (`forms: [{ purpose, label }]`); each purpose has one form
+ * for the whole organisation, which admins fill in (empty = the step is skipped); the module
+ * renders it with `FormRenderer` (`~/core/ui`) and
  * stores the answers against one of its items by reference.
  */
 
@@ -51,14 +49,11 @@ export interface ItemFormResult {
 
 export const forms = {
 	/**
-	 * The active form of `purpose` for the scope (the nearest scope up the tree that picked
-	 * one), or null when none is set anywhere above.
+	 * The organisation's form of `purpose`, or null while it has no questions: then the workflow
+	 * skips the step.
 	 */
-	async active(
-		ctx: { scopeId: string },
-		purpose: string,
-	): Promise<ActiveForm | null> {
-		const form = await formAssignmentsService.activeFor(purpose, ctx.scopeId);
+	async active(purpose: string): Promise<ActiveForm | null> {
+		const form = await workflowFormsService.active(purpose);
 		if (!form) return null;
 		return {
 			id: form.id,
@@ -70,9 +65,9 @@ export const forms = {
 	},
 
 	/**
-	 * The forms of `purpose` a scope may use (its own and its ancestors', nearest scope first) and
-	 * which of them is the scope's active one: the choices when an item picks its own form (an
-	 * event's application form).
+	 * What an item may ask instead of the workflow form (an event's own application form): the
+	 * workflow form of `purpose` (null while empty) and the surveys of the scope and above,
+	 * nearest scope first.
 	 */
 	async choices(
 		ctx: { scopeId: string },
@@ -82,8 +77,8 @@ export const forms = {
 		forms: Array<{ id: string; title: string }>;
 	}> {
 		const [active, available] = await Promise.all([
-			formAssignmentsService.activeFor(purpose, ctx.scopeId),
-			formsService.listAvailable(ctx.scopeId, purpose),
+			workflowFormsService.active(purpose),
+			formsService.listAvailableSurveys(ctx.scopeId),
 		]);
 		return {
 			active: active ? { id: active.id, title: active.title } : null,
@@ -92,8 +87,9 @@ export const forms = {
 	},
 
 	/**
-	 * One form an item picked, as `active` returns it, when it still exists, has `purpose` and is
-	 * available in the scope (its own or an ancestor's); null otherwise.
+	 * One form an item picked, as `active` returns it, when it still exists, is a survey (or the
+	 * workflow form of `purpose`) available in the scope (its own or an ancestor's) and has
+	 * questions; null otherwise.
 	 */
 	async chosen(
 		ctx: { scopeId: string },
@@ -101,10 +97,12 @@ export const forms = {
 		formId: string,
 	): Promise<ActiveForm | null> {
 		const form = await formsService.getById(formId);
+		// A survey of the scope or above, or the workflow form of `purpose` itself.
 		if (
 			!form ||
-			form.purpose !== purpose ||
-			!(await formsService.isAvailableIn(form, ctx.scopeId))
+			(form.purpose !== null && form.purpose !== purpose) ||
+			!(await formsService.isAvailableIn(form, ctx.scopeId)) ||
+			formQuestions(form.schema).length === 0
 		)
 			return null;
 		return {

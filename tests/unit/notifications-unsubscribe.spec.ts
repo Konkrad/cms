@@ -25,7 +25,7 @@ import {
 } from "~/core/notifications/unsubscribe-token";
 import { processOutboxOnce } from "~/core/notifications/worker";
 import { onGet, onPost } from "~/routes/api/notifications/unsubscribe";
-import { createTestUser } from "./helpers";
+import { createTestUser, mailpitJson } from "./helpers";
 
 const cleanups: Array<() => void> = [];
 afterEach(async () => {
@@ -279,9 +279,9 @@ describe("email channel", () => {
 		expect((await processOutboxOnce()).sent).toBe(1);
 
 		const id = await findMessage(u.email);
-		const headers = (await (
-			await fetch(`${mailpit}/api/v1/message/${id}/headers`)
-		).json()) as Record<string, string[]>;
+		const headers = await mailpitJson<Record<string, string[]>>(
+			`/api/v1/message/${id}/headers`,
+		);
 		const expected = unsubscribeUrl({
 			userId: u.userId,
 			notificationId: "jobs.approved",
@@ -317,13 +317,13 @@ describe("email channel", () => {
 			},
 		});
 		const id = await findMessage(to);
-		const message = (await (
-			await fetch(`${mailpit}/api/v1/message/${id}`)
-		).json()) as { Attachments: Array<{ FileName: string }> };
+		const message = await mailpitJson<{
+			Attachments: Array<{ FileName: string }>;
+		}>(`/api/v1/message/${id}`);
 		expect(message.Attachments.map((a) => a.FileName)).toEqual(["event.ics"]);
-		const headers = (await (
-			await fetch(`${mailpit}/api/v1/message/${id}/headers`)
-		).json()) as Record<string, string[]>;
+		const headers = await mailpitJson<Record<string, string[]>>(
+			`/api/v1/message/${id}/headers`,
+		);
 		expect(headers["List-Unsubscribe"]).toBeUndefined();
 	});
 });

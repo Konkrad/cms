@@ -1,6 +1,20 @@
 import { component$, useSignal } from "@qwik.dev/core";
 import { Form, Link } from "@qwik.dev/router";
-import { formatDate, t } from "~/core/ui";
+import {
+	AdminTable,
+	Button,
+	ConfirmButton,
+	FormDialog,
+	formatDate,
+	Input,
+	Modal,
+	PageHeader,
+	ROW_MENU_DANGER,
+	ROW_MENU_ITEM,
+	RowMenu,
+	Select,
+	t,
+} from "~/core/ui";
 import {
 	useCreateType,
 	useDeleteType,
@@ -18,6 +32,10 @@ export const AdminQualifications = component$<{
 	const generateTokenAction = useGenerateToken();
 	const revokeTokenAction = useRevokeToken();
 	const activeTab = useSignal<"pending" | "all" | "types">("pending");
+	// The type whose QR code dialog is open.
+	const qrTypeId = useSignal<string | null>(null);
+	const qrType = data.value.types.find((ty) => ty.id === qrTypeId.value);
+	const qrCodes = qrType ? (data.value.tokensByType[qrType.id] ?? []) : [];
 
 	const statusBadge = (status: string) => {
 		const map: Record<string, string> = {
@@ -30,11 +48,9 @@ export const AdminQualifications = component$<{
 
 	return (
 		<div>
-			<div class="flex items-center justify-between mb-6">
-				<h2 class="text-2xl font-bold text-gray-800">
-					{t("qualifications.admin.qualifications.qualifications")}
-				</h2>
-			</div>
+			<PageHeader
+				title={t("qualifications.admin.qualifications.qualifications")}
+			/>
 
 			<div class="flex gap-2 mb-6 border-b">
 				{(["pending", "all", "types"] as const).map((tab) => (
@@ -63,306 +79,89 @@ export const AdminQualifications = component$<{
 			</div>
 
 			{activeTab.value === "pending" && (
-				<div class="bg-white rounded-lg shadow-sm overflow-x-auto">
-					<table class="min-w-full divide-y divide-gray-200">
-						<thead class="bg-gray-50">
-							<tr>
-								<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-									{t("qualifications.admin.qualifications.user")}
-								</th>
-								<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-									{t("qualifications.admin.qualifications.type")}
-								</th>
-								<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-									{t("qualifications.admin.qualifications.submitted")}
-								</th>
-								<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-									{t("qualifications.admin.qualifications.actions")}
-								</th>
+				<AdminTable
+					empty={
+						data.value.pending.length === 0
+							? t("qualifications.admin.qualifications.noPendingQualifications")
+							: null
+					}
+					columns={[
+						{ label: t("qualifications.admin.qualifications.user") },
+						{ label: t("qualifications.admin.qualifications.type") },
+						{ label: t("qualifications.admin.qualifications.submitted") },
+						{ label: t("qualifications.admin.qualifications.actions") },
+					]}
+				>
+					<tbody>
+						{data.value.pending.map((q) => (
+							<tr key={q.id} class="hover:bg-gray-50">
+								<td class="text-gray-900">
+									{q.user.name} {q.user.familyName}
+								</td>
+								<td class="text-gray-700">{q.type.label}</td>
+								<td class="text-gray-500">{q.createdAt.slice(0, 10)}</td>
+								<td>
+									<Link
+										href={`${data.value.adminBase}/reviews`}
+										class="text-green-600 hover:text-green-900 font-medium"
+									>
+										{t("qualifications.admin.qualifications.review")}
+									</Link>
+								</td>
 							</tr>
-						</thead>
-						<tbody class="bg-white divide-y divide-gray-200">
-							{data.value.pending.map((q) => (
-								<tr key={q.id} class="hover:bg-gray-50">
-									<td class="px-6 py-4 text-sm text-gray-900">
-										{(q as any).user?.name} {(q as any).user?.familyName}
-									</td>
-									<td class="px-6 py-4 text-sm text-gray-700">
-										{q.type.label}
-									</td>
-									<td class="px-6 py-4 text-sm text-gray-500">
-										{q.createdAt.slice(0, 10)}
-									</td>
-									<td class="px-6 py-4 text-sm">
-										<Link
-											href={`${data.value.adminBase}/reviews`}
-											class="text-green-600 hover:text-green-900 font-medium"
-										>
-											{t("qualifications.admin.qualifications.review")}
-										</Link>
-									</td>
-								</tr>
-							))}
-						</tbody>
-					</table>
-					{data.value.pending.length === 0 && (
-						<div class="text-center py-12 text-gray-500">
-							{t("qualifications.admin.qualifications.noPendingQualifications")}
-						</div>
-					)}
-				</div>
+						))}
+					</tbody>
+				</AdminTable>
 			)}
 
 			{activeTab.value === "all" && (
-				<div class="bg-white rounded-lg shadow-sm overflow-x-auto">
-					<table class="min-w-full divide-y divide-gray-200">
-						<thead class="bg-gray-50">
-							<tr>
-								<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-									{t("qualifications.admin.qualifications.user")}
-								</th>
-								<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-									{t("qualifications.admin.qualifications.type")}
-								</th>
-								<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-									{t("qualifications.admin.qualifications.status")}
-								</th>
-								<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-									{t("qualifications.admin.qualifications.notes")}
-								</th>
-								<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-									{t("qualifications.admin.qualifications.date")}
-								</th>
+				<AdminTable
+					empty={
+						data.value.all.length === 0
+							? t(
+									"qualifications.admin.qualifications.noQualificationApplicationsYet",
+								)
+							: null
+					}
+					columns={[
+						{ label: t("qualifications.admin.qualifications.user") },
+						{ label: t("qualifications.admin.qualifications.type") },
+						{ label: t("qualifications.admin.qualifications.status") },
+						{ label: t("qualifications.admin.qualifications.notes") },
+						{ label: t("qualifications.admin.qualifications.date") },
+					]}
+				>
+					<tbody>
+						{data.value.all.map((q) => (
+							<tr key={q.id} class="hover:bg-gray-50">
+								<td class="text-gray-900">
+									{q.user.name} {q.user.familyName}
+								</td>
+								<td class="text-gray-700">{q.type.label}</td>
+								<td>
+									<span class={statusBadge(q.status)}>{q.status}</span>
+								</td>
+								<td class="text-gray-500">{q.notes ?? "—"}</td>
+								<td class="text-gray-500">{q.createdAt.slice(0, 10)}</td>
 							</tr>
-						</thead>
-						<tbody class="bg-white divide-y divide-gray-200">
-							{data.value.all.map((q) => (
-								<tr key={q.id} class="hover:bg-gray-50">
-									<td class="px-6 py-4 text-sm text-gray-900">
-										{(q as any).user?.name} {(q as any).user?.familyName}
-									</td>
-									<td class="px-6 py-4 text-sm text-gray-700">
-										{q.type.label}
-									</td>
-									<td class="px-6 py-4">
-										<span class={statusBadge(q.status)}>{q.status}</span>
-									</td>
-									<td class="px-6 py-4 text-sm text-gray-500">
-										{q.notes ?? "—"}
-									</td>
-									<td class="px-6 py-4 text-sm text-gray-500">
-										{q.createdAt.slice(0, 10)}
-									</td>
-								</tr>
-							))}
-						</tbody>
-					</table>
-					{data.value.all.length === 0 && (
-						<div class="text-center py-12 text-gray-500">
-							{t(
-								"qualifications.admin.qualifications.noQualificationApplicationsYet",
-							)}
-						</div>
-					)}
-				</div>
+						))}
+					</tbody>
+				</AdminTable>
 			)}
 
 			{activeTab.value === "types" && (
 				<div class="space-y-8">
-					{/* Types list with per-type QR token section */}
-					{data.value.types.map((item) => {
-						const activeTokens = data.value.tokensByType[item.id] ?? [];
-						return (
-							<div
-								key={item.id}
-								class="bg-white rounded-lg shadow-sm overflow-x-auto"
-							>
-								<div class="px-6 py-4 bg-gray-50 border-b flex items-center justify-between">
-									<div>
-										<span class="font-medium text-gray-900">{item.label}</span>
-										<span class="ml-2 text-xs text-gray-500 font-mono">
-											{item.slug}
-										</span>
-										<span class="ml-3 text-xs text-gray-600 capitalize">
-											{item.grantsMembershipTier === "full"
-												? t("qualifications.admin.qualifications.grantsFull")
-												: t(
-														"qualifications.admin.qualifications.grantsAssociated",
-													)}
-										</span>
-									</div>
-									<Form action={deleteTypeAction} class="inline">
-										<input type="hidden" name="typeId" value={item.id} />
-										<button
-											type="submit"
-											class="text-xs text-red-500 hover:text-red-700"
-											preventdefault:click
-											onClick$={(e) => {
-												if (
-													!confirm(
-														t(
-															"qualifications.admin.qualifications.confirmDeleteType",
-															{ label: item.label },
-														),
-													)
-												)
-													return;
-												(e.target as HTMLElement)
-													.closest("form")
-													?.requestSubmit();
-											}}
-										>
-											{t("qualifications.admin.qualifications.deleteType")}
-										</button>
-									</Form>
-								</div>
-
-								<div class="px-6 py-5">
-									<div class="flex items-start gap-8 flex-wrap">
-										{/* Generate new token */}
-										<div class="shrink-0">
-											<h4 class="text-sm font-medium text-gray-700 mb-2">
-												{t(
-													"qualifications.admin.qualifications.generateVerificationQr",
-												)}
-											</h4>
-											<Form
-												action={generateTokenAction}
-												class="flex items-center gap-2"
-											>
-												<input type="hidden" name="typeId" value={item.id} />
-												<div class="flex items-center gap-1">
-													<input
-														type="number"
-														name="expiresInHours"
-														value={4}
-														min={1}
-														max={72}
-														class="w-16 text-sm border rounded px-2 py-1 text-center"
-													/>
-													<span class="text-sm text-gray-500">
-														{t("qualifications.admin.qualifications.hours")}
-													</span>
-												</div>
-												<button
-													type="submit"
-													class="bg-blue-600 text-white px-3 py-1.5 rounded text-sm font-medium hover:bg-blue-700"
-												>
-													{t("qualifications.admin.qualifications.generate")}
-												</button>
-											</Form>
-											<p class="text-xs text-gray-400 mt-1">
-												{t(
-													"qualifications.admin.qualifications.membersWhoScanTheQr",
-												)}
-											</p>
-										</div>
-
-										{/* Active tokens / QR codes */}
-										{activeTokens.length > 0 && (
-											<div class="flex gap-6 flex-wrap">
-												{activeTokens.map((tok) => (
-													<div
-														key={tok.id}
-														class="border border-gray-200 rounded-lg p-4 text-center bg-white shadow-sm"
-													>
-														<img
-															src={tok.qrDataUrl}
-															alt={t(
-																"qualifications.admin.qualifications.verificationQrCode",
-															)}
-															width={140}
-															height={140}
-															class="mx-auto block"
-														/>
-														<div class="mt-2 text-xs text-gray-500">
-															{t(
-																"qualifications.admin.qualifications.expires",
-																{
-																	expiresAt: formatDate(
-																		tok.expiresAt,
-																		"dateTime",
-																	),
-																},
-															)}
-														</div>
-														<a
-															href={tok.verifyUrl}
-															target="_blank"
-															class="block mt-1 text-xs text-blue-500 hover:underline truncate max-w-[160px] mx-auto"
-														>
-															{tok.verifyUrl
-																.replace(/^https?:\/\//, "")
-																.slice(0, 40)}
-															…
-														</a>
-														<Form action={revokeTokenAction} class="mt-2">
-															<input
-																type="hidden"
-																name="tokenId"
-																value={tok.id}
-															/>
-															<button
-																type="submit"
-																class="text-xs text-red-500 hover:text-red-700"
-																preventdefault:click
-																onClick$={(e) => {
-																	if (
-																		!confirm(
-																			t(
-																				"qualifications.admin.qualifications.deactivateThisQrCode",
-																			),
-																		)
-																	)
-																		return;
-																	(e.target as HTMLElement)
-																		.closest("form")
-																		?.requestSubmit();
-																}}
-															>
-																{t(
-																	"qualifications.admin.qualifications.deactivate",
-																)}
-															</button>
-														</Form>
-													</div>
-												))}
-											</div>
-										)}
-
-										{activeTokens.length === 0 && (
-											<p class="text-sm text-gray-400 self-center">
-												{t(
-													"qualifications.admin.qualifications.noActiveQrCodesFor",
-												)}
-											</p>
-										)}
-									</div>
-								</div>
-							</div>
-						);
-					})}
-
-					{data.value.types.length === 0 && (
-						<div class="text-center py-8 text-gray-500 bg-white rounded-lg shadow-sm">
-							{t("qualifications.admin.qualifications.noQualificationTypesYet")}
-						</div>
-					)}
-
-					{/* Add new type */}
-					<div class="bg-white rounded-lg shadow-sm p-6">
-						<h3 class="text-lg font-medium text-gray-900 mb-4">
-							{t("qualifications.admin.qualifications.addQualificationType")}
-						</h3>
-						<Form action={createTypeAction} class="grid grid-cols-2 gap-4">
+					<div class="flex justify-end">
+						<FormDialog
+							label={t(
+								"qualifications.admin.qualifications.addQualificationType",
+							)}
+							submitLabel={t("qualifications.admin.qualifications.addType")}
+							action={createTypeAction}
+							testId="new-qualification-type"
+						>
 							<div>
-								<label
-									for="qt-label"
-									class="block text-sm font-medium text-gray-700 mb-1"
-								>
-									{t("qualifications.admin.qualifications.label")}
-								</label>
-								<input
+								<Input
 									id="qt-label"
 									type="text"
 									name="label"
@@ -370,17 +169,11 @@ export const AdminQualifications = component$<{
 									placeholder={t(
 										"qualifications.admin.qualifications.eGMasterSchoolGraduate",
 									)}
-									class="w-full border rounded-md px-3 py-2 text-sm"
+									label={t("qualifications.admin.qualifications.label")}
 								/>
 							</div>
 							<div>
-								<label
-									for="qt-slug"
-									class="block text-sm font-medium text-gray-700 mb-1"
-								>
-									{t("qualifications.admin.qualifications.slug")}
-								</label>
-								<input
+								<Input
 									id="qt-slug"
 									type="text"
 									name="slug"
@@ -388,22 +181,16 @@ export const AdminQualifications = component$<{
 									placeholder={t(
 										"qualifications.admin.qualifications.eGMasterSchool",
 									)}
-									class="w-full border rounded-md px-3 py-2 text-sm font-mono"
+									label={t("qualifications.admin.qualifications.slug")}
 								/>
 							</div>
 							<div>
-								<label
-									for="qt-grantsMembershipTier"
-									class="block text-sm font-medium text-gray-700 mb-1"
-								>
-									{t(
-										"qualifications.admin.qualifications.grantsMembershipTier",
-									)}
-								</label>
-								<select
+								<Select
 									id="qt-grantsMembershipTier"
 									name="grantsMembershipTier"
-									class="w-full border rounded-md px-3 py-2 text-sm"
+									label={t(
+										"qualifications.admin.qualifications.grantsMembershipTier",
+									)}
 								>
 									<option value="associated">
 										{t("qualifications.admin.qualifications.associated")}
@@ -411,36 +198,207 @@ export const AdminQualifications = component$<{
 									<option value="full">
 										{t("qualifications.admin.qualifications.full")}
 									</option>
-								</select>
+								</Select>
 							</div>
 							<div>
-								<label
-									for="qt-description"
-									class="block text-sm font-medium text-gray-700 mb-1"
-								>
-									{t("qualifications.admin.qualifications.descriptionOptional")}
-								</label>
-								<input
+								<Input
 									id="qt-description"
 									type="text"
 									name="description"
 									placeholder={t(
 										"qualifications.admin.qualifications.shownOnUserProfile",
 									)}
-									class="w-full border rounded-md px-3 py-2 text-sm"
+									label={t(
+										"qualifications.admin.qualifications.descriptionOptional",
+									)}
 								/>
 							</div>
-							<div class="col-span-2">
-								<button
-									type="submit"
-									class="bg-blue-600 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-blue-700"
-								>
-									{t("qualifications.admin.qualifications.addType")}
-								</button>
-							</div>
-						</Form>
+						</FormDialog>
 					</div>
+					<AdminTable
+						testId="qualification-types"
+						columns={[
+							{ label: t("qualifications.admin.qualifications.type") },
+							{ label: t("qualifications.admin.qualifications.grants") },
+							{ label: t("qualifications.admin.qualifications.qrCodes") },
+							{
+								label: t("qualifications.admin.qualifications.actions"),
+								srOnly: true,
+							},
+						]}
+						empty={
+							data.value.types.length > 0
+								? null
+								: t(
+										"qualifications.admin.qualifications.noQualificationTypesYet",
+									)
+						}
+					>
+						<tbody>
+							{data.value.types.map((item) => {
+								const codes = data.value.tokensByType[item.id] ?? [];
+								return (
+									<tr key={item.id} data-type={item.slug}>
+										<td>
+											<span class="font-medium text-gray-900">
+												{item.label}
+											</span>
+											<span class="ml-2 font-mono text-xs text-gray-500">
+												{item.slug}
+											</span>
+										</td>
+										<td class="text-gray-600">
+											{item.grantsMembershipTier === "full"
+												? t("qualifications.admin.qualifications.full")
+												: t("qualifications.admin.qualifications.associated")}
+										</td>
+										<td class="text-gray-600">
+											{codes.length > 0 ? (
+												<button
+													type="button"
+													class="text-primary hover:underline"
+													onClick$={() => {
+														qrTypeId.value = item.id;
+													}}
+												>
+													{t(
+														"qualifications.admin.qualifications.activeCodes",
+														{
+															count: codes.length,
+														},
+													)}
+												</button>
+											) : (
+												"–"
+											)}
+										</td>
+										<td class="text-right">
+											<RowMenu name={item.label}>
+												<button
+													type="button"
+													class={ROW_MENU_ITEM}
+													onClick$={(_, el) => {
+														el.closest("details")?.removeAttribute("open");
+														qrTypeId.value = item.id;
+													}}
+												>
+													{t(
+														"qualifications.admin.qualifications.createQrCode",
+													)}
+												</button>
+												<Form action={deleteTypeAction}>
+													<input type="hidden" name="typeId" value={item.id} />
+													<ConfirmButton
+														question={t(
+															"qualifications.admin.qualifications.confirmDeleteType",
+															{ label: item.label },
+														)}
+														label={t(
+															"qualifications.admin.qualifications.deleteType",
+														)}
+														class={ROW_MENU_DANGER}
+													>
+														{t(
+															"qualifications.admin.qualifications.deleteType",
+														)}
+													</ConfirmButton>
+												</Form>
+											</RowMenu>
+										</td>
+									</tr>
+								);
+							})}
+						</tbody>
+					</AdminTable>
 				</div>
+			)}
+
+			{/* One dialog per type: create a verification QR code, and the ones still active. */}
+			{qrType && (
+				<Modal
+					open
+					onClose$={() => {
+						qrTypeId.value = null;
+					}}
+					title={t("qualifications.admin.qualifications.qrCodesFor", {
+						label: qrType.label,
+					})}
+					size="lg"
+				>
+					<div class="space-y-5" data-testid="qr-dialog">
+						<Form
+							action={generateTokenAction}
+							class="flex flex-wrap items-end gap-2"
+						>
+							<input type="hidden" name="typeId" value={qrType.id} />
+							<Input
+								type="number"
+								name="expiresInHours"
+								value={4}
+								min={1}
+								max={72}
+								label={t("qualifications.admin.qualifications.validForHours")}
+							/>
+							<Button type="submit">
+								{t("qualifications.admin.qualifications.createQrCode")}
+							</Button>
+						</Form>
+						<p class="text-xs text-gray-500">
+							{t("qualifications.admin.qualifications.membersWhoScanTheQr")}
+						</p>
+						{qrCodes.length === 0 ? (
+							<p class="text-sm text-gray-500">
+								{t("qualifications.admin.qualifications.noActiveQrCodesFor")}
+							</p>
+						) : (
+							<div class="flex flex-wrap gap-4">
+								{qrCodes.map((tok) => (
+									<div
+										key={tok.id}
+										class="rounded-lg border border-gray-200 bg-white p-4 text-center"
+										data-testid="qr-code"
+									>
+										<img
+											src={tok.qrDataUrl}
+											alt={t(
+												"qualifications.admin.qualifications.verificationQrCode",
+											)}
+											width={160}
+											height={160}
+											class="mx-auto block"
+										/>
+										<div class="mt-2 text-xs text-gray-500">
+											{t("qualifications.admin.qualifications.expires", {
+												expiresAt: formatDate(tok.expiresAt, "dateTime"),
+											})}
+										</div>
+										<a
+											href={tok.verifyUrl}
+											target="_blank"
+											class="mx-auto mt-1 block max-w-[160px] truncate text-xs text-primary hover:underline"
+										>
+											{tok.verifyUrl.replace(/^https?:\/\//, "")}
+										</a>
+										<Form action={revokeTokenAction} class="mt-2">
+											<input type="hidden" name="tokenId" value={tok.id} />
+											<ConfirmButton
+												question={t(
+													"qualifications.admin.qualifications.deactivateThisQrCode",
+												)}
+												label={t(
+													"qualifications.admin.qualifications.deactivate",
+												)}
+												class="text-xs text-red-600 hover:underline"
+											>
+												{t("qualifications.admin.qualifications.deactivate")}
+											</ConfirmButton>
+										</Form>
+									</div>
+								))}
+							</div>
+						)}
+					</div>
+				</Modal>
 			)}
 		</div>
 	);

@@ -9,14 +9,22 @@ export const jobsModule = defineModule({
 	id: "jobs",
 	schema: jobsSchema,
 	pages: jobsPages,
-	// Jobs are owned by a scope; each scope's admin manages its own and its subtree's.
+	// Jobs are managed in the organisation's admin only (not per chapter, 2026-12).
 	admin: {
 		sections: [
-			{ path: "jobs", label: t("jobs.module.jobs"), order: 110, scopes: "all" },
+			{
+				path: "jobs",
+				label: t("jobs.module.jobs"),
+				group: "more",
+				order: 40,
+				scopes: "root",
+			},
 		],
 	},
 	menuLinks: [{ key: "jobs", label: t("jobs.module.jobs"), url: "/jobs" }],
 	notifications: [jobApprovedNotification],
+	// "My things": the listings the user posted.
+	userThings: async (user) => (await import("./things")).jobThings(user),
 	// Listings are approved in core's Reviews queue (review.ts).
 	reviews: { job: jobReview },
 	// `jobs:job:<id>` → `<scope path>/jobs/<id>`.

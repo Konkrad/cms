@@ -61,3 +61,28 @@ export const notificationPreferences = sqliteTable(
 	},
 	(t) => [primaryKey({ columns: [t.userId, t.notificationId, t.channel] })],
 );
+
+/**
+ * The in-site copy of a notification sent to a user ("Updates" on their profile), written by
+ * `notify()` next to the outbox rows when the definition has a `site` renderer. Only the
+ * notification id and its data are stored: the text and link are rendered when listed, so they
+ * follow the item (renamed, moved, deleted). `readAt` null = unread.
+ */
+export const userUpdates = sqliteTable(
+	"user_updates",
+	{
+		id: text("id").primaryKey(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => users.id, { onDelete: "cascade" }),
+		notificationId: text("notification_id").notNull(),
+		data: text("data", { mode: "json" })
+			.$type<Record<string, unknown>>()
+			.notNull(),
+		createdAt: text("created_at").notNull(),
+		readAt: text("read_at"),
+	},
+	(t) => [index("user_updates_user_idx").on(t.userId, t.createdAt)],
+);
+
+export type UserUpdateRow = typeof userUpdates.$inferSelect;

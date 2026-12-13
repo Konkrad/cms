@@ -1,5 +1,7 @@
 import { component$ } from "@qwik.dev/core";
 import { Form, routeAction$, routeLoader$, z, zod$ } from "@qwik.dev/router";
+import { AdminTable } from "~/components/ui/AdminTable/AdminTable";
+import { PageHeader } from "~/core/admin/Frame/Frame";
 import { formatDate, t } from "~/core/i18n";
 import { notificationOutboxService } from "~/core/notifications/outbox.service";
 import { handlerCallsService } from "~/core/scheduler/handler-calls.service";
@@ -86,92 +88,71 @@ export default component$(() => {
 
 	return (
 		<div>
-			<div class="flex items-center justify-between mb-6">
-				<h2 class="text-2xl font-bold text-gray-800">
-					{t("admin.notifications.notifications")}
-				</h2>
-			</div>
+			<PageHeader title={t("admin.notifications.notifications")} />
 			<p class="text-sm text-gray-500 mb-6">
 				{t("admin.notifications.messagesThatHaveNotBeen")}
 			</p>
 
-			<div class="bg-white rounded-lg shadow-sm overflow-x-auto">
-				{rows.length === 0 ? (
-					<div class="px-5 py-8 text-center text-gray-400 text-sm">
-						{t("admin.notifications.nothingFailedOrWaiting")}
-					</div>
-				) : (
-					<table class="min-w-full divide-y divide-gray-200 text-sm">
-						<thead class="bg-gray-50">
-							<tr>
-								{[
-									t("admin.notifications.col.status"),
-									t("admin.notifications.col.notification"),
-									t("admin.notifications.col.channel"),
-									t("admin.notifications.col.recipient"),
-									t("admin.notifications.col.attempts"),
-									t("admin.notifications.col.lastError"),
-									t("admin.notifications.col.nextAttempt"),
-									t("admin.notifications.col.created"),
-									"",
-								].map((label) => (
-									<th
-										key={label}
-										class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+			<AdminTable
+				columns={[
+					{ label: t("admin.notifications.col.status") },
+					{ label: t("admin.notifications.col.notification") },
+					{ label: t("admin.notifications.col.channel") },
+					{ label: t("admin.notifications.col.recipient") },
+					{ label: t("admin.notifications.col.attempts") },
+					{ label: t("admin.notifications.col.lastError") },
+					{ label: t("admin.notifications.col.nextAttempt") },
+					{ label: t("admin.notifications.col.created") },
+					{ label: t("admin.frame.actions"), srOnly: true },
+				]}
+				empty={
+					rows.length === 0
+						? t("admin.notifications.nothingFailedOrWaiting")
+						: null
+				}
+			>
+				<tbody>
+					{rows.map((row) => (
+						<tr key={row.id} data-outbox-id={row.id}>
+							<td>
+								<span
+									class={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${
+										row.status === "failed"
+											? "bg-red-100 text-red-800"
+											: "bg-yellow-100 text-yellow-800"
+									}`}
+								>
+									{row.status}
+								</span>
+							</td>
+							<td class="font-mono text-xs">{row.notificationId}</td>
+							<td>{row.channel}</td>
+							<td>{row.recipientAddress ?? "—"}</td>
+							<td>{row.attempts}</td>
+							<td class="text-red-700 max-w-xs break-words">
+								{row.lastError ?? ""}
+							</td>
+							<td class="whitespace-nowrap">
+								{row.status === "pending"
+									? formatDateTime(row.nextAttemptAt)
+									: "—"}
+							</td>
+							<td class="whitespace-nowrap">{formatDateTime(row.createdAt)}</td>
+							<td>
+								<Form action={retry}>
+									<input type="hidden" name="id" value={row.id} />
+									<button
+										type="submit"
+										class="text-blue-600 hover:text-blue-800 font-medium"
 									>
-										{label}
-									</th>
-								))}
-							</tr>
-						</thead>
-						<tbody class="divide-y divide-gray-200">
-							{rows.map((row) => (
-								<tr key={row.id} data-outbox-id={row.id}>
-									<td class="px-4 py-3">
-										<span
-											class={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${
-												row.status === "failed"
-													? "bg-red-100 text-red-800"
-													: "bg-yellow-100 text-yellow-800"
-											}`}
-										>
-											{row.status}
-										</span>
-									</td>
-									<td class="px-4 py-3 font-mono text-xs">
-										{row.notificationId}
-									</td>
-									<td class="px-4 py-3">{row.channel}</td>
-									<td class="px-4 py-3">{row.recipientAddress ?? "—"}</td>
-									<td class="px-4 py-3">{row.attempts}</td>
-									<td class="px-4 py-3 text-red-700 max-w-xs break-words">
-										{row.lastError ?? ""}
-									</td>
-									<td class="px-4 py-3 whitespace-nowrap">
-										{row.status === "pending"
-											? formatDateTime(row.nextAttemptAt)
-											: "—"}
-									</td>
-									<td class="px-4 py-3 whitespace-nowrap">
-										{formatDateTime(row.createdAt)}
-									</td>
-									<td class="px-4 py-3">
-										<Form action={retry}>
-											<input type="hidden" name="id" value={row.id} />
-											<button
-												type="submit"
-												class="text-blue-600 hover:text-blue-800 font-medium"
-											>
-												{t("admin.notifications.retry")}
-											</button>
-										</Form>
-									</td>
-								</tr>
-							))}
-						</tbody>
-					</table>
-				)}
-			</div>
+										{t("admin.notifications.retry")}
+									</button>
+								</Form>
+							</td>
+						</tr>
+					))}
+				</tbody>
+			</AdminTable>
 
 			<h3 class="text-xl font-bold text-gray-800 mt-10 mb-2">
 				{t("admin.notifications.scheduledJobs")}
@@ -179,66 +160,49 @@ export default component$(() => {
 			<p class="text-sm text-gray-500 mb-4">
 				{t("admin.notifications.recurringJobsWhoseLastRun")}
 			</p>
-			<div
-				class="bg-white rounded-lg shadow-sm overflow-x-auto"
-				data-testid="failing-schedules"
+			<AdminTable
+				testId="failing-schedules"
+				columns={[
+					{ label: t("admin.notifications.col.job") },
+					{ label: t("admin.notifications.col.failures") },
+					{ label: t("admin.notifications.col.lastError") },
+					{ label: t("admin.notifications.col.lastRun") },
+					{ label: t("admin.notifications.col.nextRun") },
+					{ label: t("admin.frame.actions"), srOnly: true },
+				]}
+				empty={
+					schedules.length === 0
+						? t("admin.notifications.noFailingScheduledJobs")
+						: null
+				}
 			>
-				{schedules.length === 0 ? (
-					<div class="px-5 py-8 text-center text-gray-400 text-sm">
-						{t("admin.notifications.noFailingScheduledJobs")}
-					</div>
-				) : (
-					<table class="min-w-full divide-y divide-gray-200 text-sm">
-						<thead class="bg-gray-50">
-							<tr>
-								{[
-									t("admin.notifications.col.job"),
-									t("admin.notifications.col.failures"),
-									t("admin.notifications.col.lastError"),
-									t("admin.notifications.col.lastRun"),
-									t("admin.notifications.col.nextRun"),
-									"",
-								].map((label) => (
-									<th
-										key={label}
-										class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+				<tbody>
+					{schedules.map((row) => (
+						<tr key={row.key} data-schedule-key={row.key}>
+							<td class="font-mono text-xs">{row.key}</td>
+							<td>{row.failures}</td>
+							<td class="text-red-700 max-w-xs break-words">
+								{row.lastError ?? ""}
+							</td>
+							<td class="whitespace-nowrap">
+								{row.lastRunAt ? formatDateTime(row.lastRunAt) : "—"}
+							</td>
+							<td class="whitespace-nowrap">{formatDateTime(row.nextRunAt)}</td>
+							<td>
+								<Form action={runNow}>
+									<input type="hidden" name="key" value={row.key} />
+									<button
+										type="submit"
+										class="text-blue-600 hover:text-blue-800 font-medium"
 									>
-										{label}
-									</th>
-								))}
-							</tr>
-						</thead>
-						<tbody class="divide-y divide-gray-200">
-							{schedules.map((row) => (
-								<tr key={row.key} data-schedule-key={row.key}>
-									<td class="px-4 py-3 font-mono text-xs">{row.key}</td>
-									<td class="px-4 py-3">{row.failures}</td>
-									<td class="px-4 py-3 text-red-700 max-w-xs break-words">
-										{row.lastError ?? ""}
-									</td>
-									<td class="px-4 py-3 whitespace-nowrap">
-										{row.lastRunAt ? formatDateTime(row.lastRunAt) : "—"}
-									</td>
-									<td class="px-4 py-3 whitespace-nowrap">
-										{formatDateTime(row.nextRunAt)}
-									</td>
-									<td class="px-4 py-3">
-										<Form action={runNow}>
-											<input type="hidden" name="key" value={row.key} />
-											<button
-												type="submit"
-												class="text-blue-600 hover:text-blue-800 font-medium"
-											>
-												{t("admin.notifications.runNow")}
-											</button>
-										</Form>
-									</td>
-								</tr>
-							))}
-						</tbody>
-					</table>
-				)}
-			</div>
+										{t("admin.notifications.runNow")}
+									</button>
+								</Form>
+							</td>
+						</tr>
+					))}
+				</tbody>
+			</AdminTable>
 
 			<h3 class="text-xl font-bold text-gray-800 mt-10 mb-2">
 				{t("admin.notifications.handlerCalls")}
@@ -246,45 +210,49 @@ export default component$(() => {
 			<p class="text-sm text-gray-500 mb-4">
 				{t("admin.notifications.moduleAndCoreHandlersReview")}
 			</p>
-			<div
-				class="bg-white rounded-lg shadow-sm overflow-x-auto"
-				data-testid="failing-handlers"
+			<AdminTable
+				testId="failing-handlers"
+				columns={[
+					{ label: t("admin.notifications.col.handler") },
+					{ label: t("admin.notifications.col.target") },
+					{ label: t("admin.notifications.col.attempts") },
+					{ label: t("admin.notifications.col.lastError") },
+					{ label: t("admin.notifications.col.nextAttempt") },
+					{ label: t("admin.frame.actions"), srOnly: true },
+				]}
+				empty={
+					handlers.length === 0
+						? t("admin.notifications.noFailingHandlerCalls")
+						: null
+				}
 			>
-				{handlers.length === 0 ? (
-					<div class="px-5 py-8 text-center text-gray-400 text-sm">
-						{t("admin.notifications.noFailingHandlerCalls")}
-					</div>
-				) : (
-					<table class="min-w-full divide-y divide-gray-200 text-sm">
-						<tbody class="divide-y divide-gray-200">
-							{handlers.map((row) => (
-								<tr key={row.id} data-handler-id={row.id}>
-									<td class="px-4 py-3 font-mono text-xs">{row.name}</td>
-									<td class="px-4 py-3 font-mono text-xs">{row.target}</td>
-									<td class="px-4 py-3">{row.attempts}</td>
-									<td class="px-4 py-3 text-red-700 max-w-xs break-words">
-										{row.lastError ?? ""}
-									</td>
-									<td class="px-4 py-3 whitespace-nowrap">
-										{formatDateTime(row.nextAttemptAt)}
-									</td>
-									<td class="px-4 py-3">
-										<Form action={retryHandler}>
-											<input type="hidden" name="id" value={row.id} />
-											<button
-												type="submit"
-												class="text-blue-600 hover:text-blue-800 font-medium"
-											>
-												{t("admin.notifications.retryNow")}
-											</button>
-										</Form>
-									</td>
-								</tr>
-							))}
-						</tbody>
-					</table>
-				)}
-			</div>
+				<tbody>
+					{handlers.map((row) => (
+						<tr key={row.id} data-handler-id={row.id}>
+							<td class="font-mono text-xs">{row.name}</td>
+							<td class="font-mono text-xs">{row.target}</td>
+							<td>{row.attempts}</td>
+							<td class="text-red-700 max-w-xs break-words">
+								{row.lastError ?? ""}
+							</td>
+							<td class="whitespace-nowrap">
+								{formatDateTime(row.nextAttemptAt)}
+							</td>
+							<td>
+								<Form action={retryHandler}>
+									<input type="hidden" name="id" value={row.id} />
+									<button
+										type="submit"
+										class="text-blue-600 hover:text-blue-800 font-medium"
+									>
+										{t("admin.notifications.retryNow")}
+									</button>
+								</Form>
+							</td>
+						</tr>
+					))}
+				</tbody>
+			</AdminTable>
 		</div>
 	);
 });

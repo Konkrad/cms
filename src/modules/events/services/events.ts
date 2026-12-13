@@ -18,14 +18,17 @@ import {
 	decodeCursor,
 	formatDate,
 	getNextCursorFromRows,
+	internalLinksToRefs,
 	isMember,
 	type PublicUser,
 	publicUserColumns,
+	sanitizeRichHtml,
 	slugify,
 	t,
 	uniqueSlug,
 } from "~/core";
 import { users as usersTable } from "~/core/schema";
+import { eventOrganizers } from "../schema/event-organizers";
 import type {
 	Event,
 	EventStatus,
@@ -202,6 +205,9 @@ export const eventsService = {
 
 	async create(data: InsertEvent): Promise<Event> {
 		const parsed = insertEventSchema.parse(data);
+		// The description is the editor's HTML from a hidden input: clean it before storing,
+		// since the event page renders it as HTML.
+		parsed.body = sanitizeRichHtml(await internalLinksToRefs(parsed.body));
 		const slug = await this.freeSlug(
 			parsed.scopeId,
 			slugify(parsed.slug || parsed.title) || "event",
@@ -303,6 +309,8 @@ export const eventsService = {
 
 	async update(id: string, data: UpdateEvent): Promise<Event | undefined> {
 		const parsed = updateEventSchema.parse(data);
+		if (typeof parsed.body === "string")
+			parsed.body = sanitizeRichHtml(await internalLinksToRefs(parsed.body));
 		const [result] = await db
 			.update(events)
 			.set(parsed as any)
@@ -427,6 +435,7 @@ export const eventsService = {
 					id: events.id,
 					title: events.title,
 					startDate: events.startDate,
+					endDate: events.endDate,
 					visibility: events.visibility,
 					status: events.status,
 					userName: usersTable.name,
@@ -445,6 +454,7 @@ export const eventsService = {
 				id: e.id,
 				title: e.title,
 				startDate: e.startDate,
+				endDate: e.endDate,
 				visibility: e.visibility,
 				status: e.status,
 				organizerName: `${e.userName ?? ""} ${e.userFamilyName ?? ""}`.trim(),
@@ -573,6 +583,85 @@ export const eventsService = {
 	},
 
 	/** Events whose debrief was requested before `before` (in these scopes, null = all). */
+	/**
+	 * Events the user organises (created, or added with the organiser role) that may still need
+	 * them: not published yet, not over yet, or asked for a debrief. For their "To do".
+	 */
+	async listOrganisedOpen(userId: string, now: Date) {
+		const organised = db
+			.select({ id: eventOrganizers.eventId })
+			.from(eventOrganizers)
+			.where(
+				and(
+					eq(eventOrganizers.userId, userId),
+					eq(eventOrganizers.role, "organiser"),
+				),
+			);
+		return db
+			.select({
+				id: events.id,
+				scopeId: events.scopeId,
+				title: events.title,
+				status: events.status,
+				signupType: events.signupType,
+				endDate: events.endDate,
+				debriefRequestedAt: events.debriefRequestedAt,
+			})
+			.from(events)
+			.where(
+				and(
+					isNull(events.deletedAt),
+					or(eq(events.userId, userId), inArray(events.id, organised)),
+					or(
+						sql`${events.status} <> 'published'`,
+						gt(events.endDate, now.toISOString()),
+						sql`${events.debriefRequestedAt} IS NOT NULL`,
+					),
+				),
+			)
+			.orderBy(events.startDate);
+	},
+
+	/** Ids of every event the user organises (created, or added with the organiser role). */
+	async listOrganisedIds(userId: string): Promise<string[]> {
+		const organised = db
+			.select({ id: eventOrganizers.eventId })
+			.from(eventOrganizers)
+			.where(
+				and(
+					eq(eventOrganizers.userId, userId),
+					eq(eventOrganizers.role, "organiser"),
+				),
+			);
+		const rows = await db
+			.select({ id: events.id })
+			.from(events)
+			.where(
+				and(
+					isNull(events.deletedAt),
+					or(eq(events.userId, userId), inArray(events.id, organised)),
+				),
+			);
+		return rows.map((r) => r.id);
+	},
+
+	/** What a card in "My things" needs of these events (deleted ones are left out). */
+	async listCardsByIds(ids: readonly string[]) {
+		if (ids.length === 0) return [];
+		return db
+			.select({
+				id: events.id,
+				scopeId: events.scopeId,
+				slug: events.slug,
+				title: events.title,
+				status: events.status,
+				startDate: events.startDate,
+				endDate: events.endDate,
+			})
+			.from(events)
+			.where(and(inArray(events.id, [...ids]), isNull(events.deletedAt)));
+	},
+
 	async listDebriefsRequestedBefore(scopeIds: string[] | null, before: Date) {
 		return db
 			.select({
@@ -622,7 +711,7 @@ export const eventsService = {
 		return Number(row?.count ?? 0);
 	},
 
-	/** Events that are not deleted, owned by any of the given scopes (admin dashboard widget). */
+	/** Events that are not deleted, owned by any of the given scopes (admin overview figure). */
 	async countActiveInScopes(scopeIds: readonly string[]): Promise<number> {
 		if (scopeIds.length === 0) return 0;
 		const [row] = await db

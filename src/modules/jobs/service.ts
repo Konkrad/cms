@@ -130,7 +130,8 @@ export const jobsService = {
 		const rows = await db
 			.select({ job: jobs, user: publicUserSelect })
 			.from(jobs)
-			.leftJoin(usersTable, eq(jobs.suggestedBy, usersTable.id))
+			// Every listing has a poster.
+			.innerJoin(usersTable, eq(jobs.suggestedBy, usersTable.id))
 			.where(boundary ? and(baseCondition, boundary) : baseCondition)
 			.orderBy(
 				direction === "forward" ? desc(jobs.createdAt) : asc(jobs.createdAt),
@@ -140,7 +141,7 @@ export const jobsService = {
 
 		const mapped = rows.map((r) => ({
 			...r.job,
-			user: r.user!,
+			user: r.user,
 		})) as JobWithUser[];
 		return paginateRows(
 			mapped,
@@ -175,10 +176,7 @@ export const jobsService = {
 				await internalLinksToRefs(validated.body),
 			);
 		}
-		const rows = await db
-			.insert(jobs)
-			.values(validated as any)
-			.returning();
+		const rows = await db.insert(jobs).values(validated).returning();
 		return rows[0];
 	},
 
@@ -191,7 +189,7 @@ export const jobsService = {
 		}
 		const rows = await db
 			.update(jobs)
-			.set({ ...validated, updatedAt: new Date().toISOString() } as any)
+			.set({ ...validated, updatedAt: new Date().toISOString() })
 			.where(eq(jobs.id, id))
 			.returning();
 		return rows[0];

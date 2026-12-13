@@ -89,9 +89,7 @@ test("an organiser accepts an application on the Applications tab", async ({
 		);
 
 		// The event's creator decides without a role on its scope.
-		const tab = await o.page.goto(
-			`/admin/root/events/${ev.eventId}/applications`,
-		);
+		const tab = await o.page.goto(`/admin/root/events/${ev.eventId}/people`);
 		expect(tab?.status()).toBe(200);
 		const card = o.page
 			.getByTestId("event-applications")

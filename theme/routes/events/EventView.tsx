@@ -137,9 +137,10 @@ export const EventView = component$<{
 
 					{/* ── Description ── */}
 					{event.body && (
-						<p class="max-w-3xl mx-auto text-center text-text-secondary text-base leading-relaxed mb-10">
-							{event.body}
-						</p>
+						<div
+							class="prose max-w-3xl mx-auto text-center text-text-secondary text-base leading-relaxed mb-10"
+							dangerouslySetInnerHTML={event.body}
+						/>
 					)}
 
 					{/* ── Personal link to the online meeting (signed-up viewers only) ── */}
@@ -272,7 +273,12 @@ export const EventView = component$<{
 							variant="dark"
 							title={event.title}
 							location={event.locationDisplay}
-							description={event.body || undefined}
+							description={
+								event.body
+									?.replace(/<[^>]+>/g, " ")
+									.replace(/\s+/g, " ")
+									.trim() || undefined
+							}
 							url={event.url}
 							isPast={event.isEventPast}
 						/>

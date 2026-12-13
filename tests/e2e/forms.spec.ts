@@ -1,7 +1,6 @@
 /**
  * Forms (spec 4.10): a form with answers is locked (its questions can no longer be edited) and
- * Duplicate makes an editable copy; the active form per purpose is picked per scope; an
- * organiser fills in an event's debrief (the active events.debrief form) on its Review tab.
+ * Duplicate makes an editable copy of a survey; an organiser fills in an event's debrief (the active events.debrief form) on its Review tab.
  */
 import type { Browser } from "@playwright/test";
 import {
@@ -94,7 +93,7 @@ test("a form with answers is locked; Duplicate makes an editable copy", async ({
 
 	await page.goto("/admin/root/forms");
 	const row = page.locator(`tr[data-form-id="${formId}"]`);
-	await expect(row).toContainText("(locked)", { timeout: 15_000 });
+	await expect(row).toContainText("Locked", { timeout: 15_000 });
 	await row.getByRole("button", { name: "Duplicate" }).click();
 	await expect(page).toHaveURL(/\/admin\/root\/forms\/[^/]+\/edit\/?$/, {
 		timeout: 15_000,
@@ -104,30 +103,6 @@ test("a form with answers is locked; Duplicate makes an editable copy", async ({
 	expect(page.url()).toContain(copy.id);
 	await expect(page.getByTestId("form-locked")).toHaveCount(0);
 	await expect(page.locator('select[name="builderMode"]')).toBeVisible();
-});
-
-test("a scope picks its own active form for a purpose", async ({
-	adminPage: page,
-}) => {
-	// Uses the events module.
-	requireModules("events");
-	const { formId } = createFormInDb({
-		title: PROPOSAL,
-		scopeId: region.id,
-		purpose: "events.proposal",
-	});
-	await page.goto(`/admin/${region.segment}/forms`);
-	const row = page.locator('[data-purpose="events.proposal"]');
-	await expect(row).toBeVisible({ timeout: 15_000 });
-	// Until it picks one, the region inherits the root's.
-	await expect(row.locator("select option:checked")).toContainText("Inherited");
-	await row.locator("select").selectOption(formId);
-	await row.getByRole("button", { name: "Save" }).click();
-	await expect(page.getByText("Saved.")).toBeVisible({ timeout: 15_000 });
-	await page.reload();
-	await expect(
-		page.locator('[data-purpose="events.proposal"] select option:checked'),
-	).toHaveText(PROPOSAL, { timeout: 15_000 });
 });
 
 test("the organiser fills in the debrief of an event that ended; the reviewer is told", async ({
@@ -146,10 +121,26 @@ test("the organiser fills in the debrief of an event that ended; the reviewer is
 	setEventDebriefRequested(event.eventId);
 	const ref = `events:event:${event.eventId}`;
 
+	// An admin who is not an organiser sees that the debrief is due, but no form.
+	const admin = createUserSession("admin");
+	const adminView = await pageAs(browser, admin);
+	try {
+		await adminView.page.goto(
+			`/admin/${region.segment}.town/events/${event.eventId}/overview`,
+		);
+		await expect(
+			adminView.page.getByTestId("event-debrief-waiting"),
+		).toBeVisible({ timeout: 15_000 });
+		await expect(adminView.page.getByTestId("event-debrief")).toHaveCount(0);
+	} finally {
+		await adminView.ctx.close();
+		admin.cleanup();
+	}
+
 	const { ctx, page } = await pageAs(browser, rep);
 	try {
 		await page.goto(
-			`/admin/${region.segment}.town/events/${event.eventId}/review`,
+			`/admin/${region.segment}.town/events/${event.eventId}/overview`,
 		);
 		const form = page.getByTestId("event-debrief");
 		await expect(form).toBeVisible({ timeout: 15_000 });
@@ -180,4 +171,51 @@ test("the organiser fills in the debrief of an event that ended; the reviewer is
 				}).length,
 		)
 		.toBe(1);
+});
+
+test("an overdue debrief is flagged to the managers who cannot fill it in: on the event and in To do", async ({
+	browser,
+}) => {
+	requireModules("events");
+	const event = createScopeEventInDb({
+		organizerId: rep.userId,
+		title: `Overdue meetup ${suffix}`,
+		slug: `overdue-${suffix}`,
+		scopeId: chapter.id,
+		past: true,
+	});
+	cleanups.push(event.cleanup);
+	// Asked eight days ago: the reminder has gone out, the debrief is overdue.
+	setEventDebriefRequested(event.eventId, 8);
+
+	const admin = createUserSession("user", "fm-region-admin");
+	grantScopeRole(admin.userId, region.id, "admin");
+	const { ctx, page } = await pageAs(browser, admin);
+	try {
+		await page.goto(
+			`/admin/${region.segment}.town/events/${event.eventId}/overview`,
+		);
+		await expect(page.getByTestId("event-debrief-overdue")).toContainText(
+			"Only they can fill it in",
+			{ timeout: 15_000 },
+		);
+		await expect(page.getByTestId("event-debrief")).toHaveCount(0);
+		await expect(
+			page.getByTestId("event-steps").locator('[data-step="debrief"]'),
+		).toContainText("Overdue");
+
+		// The region's and the chapter's Overview list it under To do.
+		for (const base of [
+			`/admin/${region.segment}`,
+			`/admin/${region.segment}.town`,
+		]) {
+			await page.goto(base);
+			await expect(
+				page.getByTestId("overview-todo-events.overdue-debriefs"),
+			).toContainText("debrief is overdue", { timeout: 15_000 });
+		}
+	} finally {
+		await ctx.close();
+		admin.cleanup();
+	}
 });

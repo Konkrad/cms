@@ -5,6 +5,7 @@ type BadgeVariant = "default" | "success" | "warning" | "error" | "info";
 type BadgeProps = {
 	variant?: BadgeVariant;
 	class?: string;
+	"data-testid"?: string;
 };
 
 const variantClasses: Record<BadgeVariant, string> = {
@@ -16,9 +17,10 @@ const variantClasses: Record<BadgeVariant, string> = {
 };
 
 export const Badge = component$<BadgeProps>(
-	({ variant = "default", class: className }) => {
+	({ variant = "default", class: className, "data-testid": testId }) => {
 		return (
 			<span
+				data-testid={testId}
 				class={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${variantClasses[variant]} ${className || ""}`}
 			>
 				<Slot />

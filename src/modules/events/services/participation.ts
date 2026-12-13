@@ -12,7 +12,6 @@ import {
 	foodPreferenceRequirement,
 	photoConsentRequirement,
 } from "../requirements";
-import { events } from "../schema/events";
 import {
 	type InsertParticipationStatus,
 	insertParticipationStatusSchema,
@@ -20,6 +19,7 @@ import {
 	participationStatus,
 } from "../schema/participation-status";
 import { transactions } from "../schema/transactions";
+import { attendanceService } from "./attendance";
 
 export const participationService = {
 	async create(data: InsertParticipationStatus): Promise<ParticipationStatus> {
@@ -53,8 +53,8 @@ export const participationService = {
 				});
 
 		if (status === "yes") {
-			const { tagRulesService } = await import("./tag-rules");
-			await tagRulesService.evaluateRulesForUser(userId);
+			const { badgeRulesService } = await import("./badge-rules");
+			await badgeRulesService.evaluateRulesForUser(userId);
 		}
 
 		return result;
@@ -173,6 +173,38 @@ export const participationService = {
 			return {
 				...row,
 				foodPreference: foodPreferenceLabel(food?.foodPreference),
+				photoConsentGiven:
+					typeof photo?.photoConsentGiven === "boolean"
+						? photo.photoConsentGiven
+						: null,
+			};
+		});
+	},
+
+	/**
+	 * ADMIN ONLY: everyone signed up for the event (a ticket or a "yes", `attendanceService.signedUp`)
+	 * with whether they came, plus each account's food preference (label) and photo consent
+	 * (event requirement answers). For the event's People tab; private fields. No emails: the
+	 * organisers reach people through the event's updates, not by address.
+	 */
+	async signedUpWithRequirementValues(eventId: string) {
+		const people = await attendanceService.signedUp(eventId);
+		const userIds = people.flatMap((p) => (p.userId ? [p.userId] : []));
+		const values = await requirementValuesByUser(
+			[foodPreferenceRequirement.id, photoConsentRequirement.id],
+			userIds,
+		);
+		return people.map((p) => {
+			const answers = (p.userId && values.get(p.userId)) || {};
+			const food = answers[foodPreferenceRequirement.id] as
+				| { foodPreference?: unknown }
+				| undefined;
+			const photo = answers[photoConsentRequirement.id] as
+				| { photoConsentGiven?: unknown }
+				| undefined;
+			return {
+				...p,
+				foodPreference: food ? foodPreferenceLabel(food.foodPreference) : null,
 				photoConsentGiven:
 					typeof photo?.photoConsentGiven === "boolean"
 						? photo.photoConsentGiven

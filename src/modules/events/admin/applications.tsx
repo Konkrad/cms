@@ -1,7 +1,7 @@
 import { component$ } from "@qwik.dev/core";
 import { Form, routeAction$, z, zod$ } from "@qwik.dev/router";
 import { ReviewAccessError, ReviewError, reviews } from "~/core";
-import { Button, Card, formatDate, t } from "~/core/ui";
+import { Button, Card, formatDate, TextArea, t } from "~/core/ui";
 import { applicationRef } from "../applications";
 import { applicationsService } from "../services/applications";
 import type { AdminApplicationsData } from "./applications-data";
@@ -61,11 +61,11 @@ export const AdminEventApplications = component$<{
 }>(({ data }) => {
 	const decide = useDecideApplication();
 	return (
-		<div class="container mx-auto px-4 py-8 max-w-4xl space-y-6">
+		<div class="space-y-6">
 			<div>
-				<h1 class="text-3xl font-bold text-gray-900">
-					{t("events.admin.applications.title", { title: data.event.title })}
-				</h1>
+				<h2 class="text-lg font-semibold text-gray-900">
+					{t("events.admin.applications.title")}
+				</h2>
 				<p class="mt-2 text-gray-600">
 					{data.event.takesApplications
 						? t("events.admin.applications.intro", {
@@ -151,21 +151,19 @@ export const AdminEventApplications = component$<{
 								{a.canDecide && (
 									<Form action={decide} class="mt-4 space-y-2">
 										<input type="hidden" name="applicationId" value={a.id} />
-										<textarea
+										<TextArea
 											name="comment"
 											rows={2}
 											maxLength={2000}
 											placeholder={t(
 												"events.admin.applications.commentPlaceholder",
 											)}
-											class="w-full rounded border border-gray-300 p-2 text-sm"
 										/>
 										<div class="flex gap-2">
 											<Button
 												type="submit"
 												name="decision"
 												value="accept"
-												size="sm"
 												disabled={decide.isRunning}
 											>
 												{t("events.admin.applications.accept")}
@@ -174,7 +172,6 @@ export const AdminEventApplications = component$<{
 												type="submit"
 												name="decision"
 												value="reject"
-												size="sm"
 												variant="secondary"
 												disabled={decide.isRunning}
 											>

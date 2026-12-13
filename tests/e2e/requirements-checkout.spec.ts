@@ -148,7 +148,7 @@ test("the admin RSVP list shows food preference and photo consent", async ({
 	});
 	setParticipationInDb(attendee.userId, ev.eventId, "yes");
 	try {
-		await page.goto(`/admin/root/events/${ev.eventId}/participation`);
+		await page.goto(`/admin/root/events/${ev.eventId}/people`);
 		const row = page.locator("tr", { hasText: "Req" });
 		await expect(row).toBeVisible();
 		await expect(row.getByTestId("participant-food")).toHaveText("Gluten-free");

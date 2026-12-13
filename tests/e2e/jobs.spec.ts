@@ -9,6 +9,7 @@
  */
 
 import {
+	confirmInDialog,
 	createJobInDb,
 	createScopeInDb,
 	createUserSession,
@@ -19,6 +20,7 @@ import {
 	getJobById,
 	grantScopeRole,
 	openDb,
+	openRowMenu,
 	requireModules,
 	test,
 } from "../fixtures";
@@ -86,6 +88,13 @@ test.describe("Jobs — member submission", () => {
 
 			// Should redirect to /jobs/mine
 			await expect(page).toHaveURL(/\/jobs\/mine/, { timeout: 15_000 });
+			// Owned by the organisation (the root scope), where it is reviewed.
+			const owner = openDb()
+				.prepare(
+					"SELECT s.parent_id AS parent FROM jobs j JOIN scopes s ON s.id = j.scope_id WHERE j.title = ?",
+				)
+				.get(title) as { parent: string | null };
+			expect(owner.parent).toBeNull();
 			await expect(page.locator(`text=${title}`)).toBeVisible({
 				timeout: 10_000,
 			});
@@ -100,6 +109,28 @@ test.describe("Jobs — member submission", () => {
 				.get(title) as { id: string } | undefined;
 			sqlite.close();
 			if (row) deleteJobById(row.id);
+			session.cleanup();
+		}
+	});
+
+	test("a chapter's job form forwards to the organisation's", async ({
+		guestPage: page,
+	}) => {
+		const session = createUserSession("user");
+		const slug = `jobs-form-${Date.now()}`;
+		const chapter = createScopeInDb({
+			parentPath: "/",
+			slug,
+			name: "Jobs Form",
+		});
+		try {
+			await loginAs(page, session.sessionToken);
+			const res = await page.goto(`/${slug}/jobs/new`);
+			expect(res?.status()).toBe(200);
+			await expect(page).toHaveURL(/\/jobs\/new$/);
+			expect(new URL(page.url()).pathname).toBe("/jobs/new");
+		} finally {
+			deleteScopeById(chapter.id);
 			session.cleanup();
 		}
 	});
@@ -382,8 +413,9 @@ test.describe("Jobs — admin", () => {
 			const row = page.locator("tr", { hasText: "Admin Delete Job" });
 			await expect(row).toBeVisible({ timeout: 10_000 });
 
-			page.on("dialog", (d) => d.accept());
+			await openRowMenu(row);
 			await row.locator("button:has-text('Delete')").click();
+			await confirmInDialog(page);
 
 			await expect(page.locator("text=Admin Delete Job")).not.toBeVisible({
 				timeout: 10_000,
@@ -428,8 +460,7 @@ test.describe("Jobs — admin", () => {
 		]);
 		const page = await ctx.newPage();
 		try {
-			// Jobs exist in every scope's admin, limited to the scope's subtree: the root's job
-			// is not reachable from the group.
+			// Jobs are managed in the organisation's admin only: a chapter's admin has no jobs.
 			const res = await page.goto(`/admin/${slug}/jobs/${jobId}/edit`);
 			expect(res?.status()).toBe(404);
 			await expect(page.locator("input[name='title']")).toHaveCount(0);
@@ -447,6 +478,7 @@ test.describe("Jobs — admin", () => {
 		adminPage: page,
 	}) => {
 		await page.goto("/admin/root");
+		await page.getByTestId("admin-menu-more").getByRole("button").click();
 		await expect(page.locator("a[href='/admin/root/jobs']")).toBeVisible({
 			timeout: 10_000,
 		});
@@ -457,7 +489,10 @@ test("admin nav shows the Jobs entry from the active jobs module", async ({
 	adminPage: page,
 }) => {
 	await page.goto("/admin/root");
+	await page.getByTestId("admin-menu-more").getByRole("button").click();
 	await expect(
-		page.locator("nav").getByRole("link", { name: "Jobs", exact: true }),
+		page
+			.getByTestId("admin-menu-more")
+			.getByRole("link", { name: "Jobs", exact: true }),
 	).toHaveAttribute("href", "/admin/root/jobs");
 });

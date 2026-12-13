@@ -1,14 +1,14 @@
 /**
  * Content by scope (spec 4.2/4.3): content flows down from a region to its chapters (labelled
  * with its source) and public content flows up; members-only content stays with members; CMS
- * pages live under their scope's path; moving a scope answers 301 for its old URLs; a
- * representative manages their own chapter's jobs and events but not a sibling's.
+ * pages live under their scope's path (managed in the organisation's admin only, like jobs);
+ * moving a scope answers 301 for its old URLs; a representative manages their own chapter's
+ * events but not a sibling's.
  */
 import type { Browser } from "@playwright/test";
 import {
 	addScopeMember,
 	createArticleInDb,
-	createJobInDb,
 	createPageInDb,
 	createScopeEventInDb,
 	createScopeInDb,
@@ -19,6 +19,7 @@ import {
 	expect,
 	getScopeByPath,
 	grantScopeRole,
+	isModuleActive,
 	requireModules,
 	test,
 } from "../fixtures";
@@ -212,31 +213,15 @@ test.describe("CMS pages per scope", () => {
 		);
 	});
 
-	test("a representative creates a page in their chapter's admin", async ({
-		browser,
+	test("pages and jobs are managed in the organisation's admin only", async ({
+		adminPage: page,
 	}) => {
-		const rep = createUserSession("user");
-		cleanups.push(rep.cleanup);
-		grantScopeRole(rep.userId, chapterA.id, "representative");
-		const { ctx, page } = await pageAs(browser, rep);
-		try {
-			await page.goto(`/admin/${SEG_A}/pages/new`);
-			await page.locator('input[name="title"]').fill(`Rep page ${suffix}`);
-			await page.locator('input[name="url"]').fill("/rep-page");
-			await page.locator('select[name="status"]').selectOption("published");
-			await page.locator('button[type="submit"]').click();
-			await page.waitForURL(/\/pages\/.+\/builder/);
-			const res = await page.goto(`${URL_A}/rep-page`);
-			expect(res?.status()).toBe(200);
-			await expect(page.locator("h1")).toContainText(`Rep page ${suffix}`);
-
-			// The region's admin (and so its pages) is closed to a chapter representative.
-			expect((await page.goto(`/admin/${REGION}/pages/new`))?.status()).toBe(
-				403,
-			);
-		} finally {
-			await ctx.close();
+		for (const path of ["pages", "pages/new", "jobs"]) {
+			if (path === "jobs" && !isModuleActive("jobs")) continue;
+			expect((await page.goto(`/admin/${SEG_A}/${path}`))?.status()).toBe(404);
 		}
+		const more = page.getByRole("navigation", { name: "Admin" });
+		await expect(more.getByRole("link", { name: "Pages" })).toHaveCount(0);
 	});
 });
 
@@ -244,12 +229,12 @@ test.describe("Page and scope slugs never collide", () => {
 	test("a page cannot take a child group's slug", async ({
 		adminPage: page,
 	}) => {
-		await page.goto(`/admin/${REGION}/pages/new`);
+		await page.goto("/admin/root/pages/new");
 		await page.locator('input[name="title"]').fill("Shadowed");
-		await page.locator('input[name="url"]').fill(`/${CHAPTER_A}`);
+		await page.locator('input[name="url"]').fill(`/${REGION}`);
 		await page.locator('button[type="submit"]').click();
 		await expect(
-			page.getByText(`A group called "${CHAPTER_A}" already exists here`),
+			page.getByText(`A group called "${REGION}" already exists here`),
 		).toBeVisible();
 	});
 });
@@ -291,23 +276,13 @@ test.describe("Moving a scope", () => {
 });
 
 test.describe("Representatives manage their own scope only", () => {
-	test("a chapter representative manages the chapter's jobs and events, not a sibling's", async ({
+	test("a chapter representative manages the chapter's events, not a sibling's", async ({
 		browser,
 	}) => {
-		requireModules("jobs", "events");
+		requireModules("events");
 		const rep = createUserSession("user");
 		cleanups.push(rep.cleanup);
 		grantScopeRole(rep.userId, chapterA.id, "representative");
-		const ownJob = createJobInDb({
-			suggestedBy: author.userId,
-			title: `Job of A ${suffix}`,
-			scopeId: chapterA.id,
-		});
-		const siblingJob = createJobInDb({
-			suggestedBy: author.userId,
-			title: `Job of B ${suffix}`,
-			scopeId: chapterB.id,
-		});
 		const ownEvent = createScopeEventInDb({
 			organizerId: author.userId,
 			title: `Event of A ${suffix}`,
@@ -318,39 +293,20 @@ test.describe("Representatives manage their own scope only", () => {
 			title: `Event of B ${suffix}`,
 			scopeId: chapterB.id,
 		});
-		cleanups.push(
-			ownJob.cleanup,
-			siblingJob.cleanup,
-			ownEvent.cleanup,
-			siblingEvent.cleanup,
-		);
+		cleanups.push(ownEvent.cleanup, siblingEvent.cleanup);
 
 		const { ctx, page } = await pageAs(browser, rep);
 		try {
-			await page.goto(`/admin/${SEG_A}/jobs`);
-			await expect(page.getByText(`Job of A ${suffix}`)).toBeVisible();
-			await expect(page.getByText(`Job of B ${suffix}`)).toHaveCount(0);
-			expect(
-				(
-					await page.goto(`/admin/${SEG_A}/jobs/${ownJob.jobId}/edit`)
-				)?.status(),
-			).toBe(200);
-			expect(
-				(
-					await page.goto(`/admin/${SEG_A}/jobs/${siblingJob.jobId}/edit`)
-				)?.status(),
-			).toBe(404);
-
 			await page.goto(`/admin/${SEG_A}/events`);
 			await expect(page.getByText(`Event of A ${suffix}`)).toBeVisible();
 			await expect(page.getByText(`Event of B ${suffix}`)).toHaveCount(0);
 			const sibling = await page.goto(
-				`/admin/${SEG_A}/events/${siblingEvent.eventId}/edit`,
+				`/admin/${SEG_A}/events/${siblingEvent.eventId}/details`,
 			);
 			expect([403, 404]).toContain(sibling?.status());
 			// The sibling's own admin is closed to them.
 			expect(
-				(await page.goto(`/admin/${REGION}.${CHAPTER_B}/jobs`))?.status(),
+				(await page.goto(`/admin/${REGION}.${CHAPTER_B}/events`))?.status(),
 			).toBe(403);
 		} finally {
 			await ctx.close();

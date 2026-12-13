@@ -1,8 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import {
-	formAssignmentsService,
-	formsService,
-} from "~/core/forms/forms.service";
+import { formsService } from "~/core/forms/forms.service";
 import { resolveHandlerCall } from "~/core/registry/handlers";
 import { getNotificationDefinition } from "~/core/registry/notifications";
 import {
@@ -112,7 +109,6 @@ afterAll(() => {
 	for (const c of cleanups.reverse()) c();
 	const d = openDb();
 	for (const id of ids) {
-		d.prepare("DELETE FROM form_assignments WHERE scope_id = ?").run(id);
 		d.prepare(
 			"DELETE FROM form_results WHERE form_id IN (SELECT id FROM forms WHERE scope_id = ?)",
 		).run(id);
@@ -249,11 +245,6 @@ describe("submit, decide and handlers", () => {
 			purpose: `test.proposal-${tag}`,
 			createdBy: null,
 		});
-		await formAssignmentsService.setActive(
-			`test.proposal-${tag}`,
-			region.id,
-			form.id,
-		);
 		const before = outbox("reviews.requested", u.coordRegion).length;
 		const result = await reviews.submit({ userId: u.repChapter }, ref, {
 			formId: form.id,
@@ -283,11 +274,7 @@ describe("submit, decide and handlers", () => {
 				(p) => p.ref === ref,
 			),
 		).toBeUndefined();
-		expect(
-			(await reviewQueue({ id: u.repChapter }, chapter)).mine.find(
-				(p) => p.ref === ref,
-			)?.status,
-		).toBe("in_review");
+		expect(row?.submitterUrl).toMatch(new RegExp(`^/users/${u.repChapter}`));
 	});
 
 	it("no review for members-only items, coordinators, or edits after approval", async () => {

@@ -51,6 +51,8 @@ export interface ReviewItemLocation {
 }
 
 export interface ReviewHandlers {
+	/** What a submission of this type is called in the review queue ("Event proposal"). */
+	label?: string;
 	/** When a submission needs review (default `"public-content"`). */
 	required?: ReviewRequirement;
 	/** Who decides (default `"above"`). */

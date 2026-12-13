@@ -1,16 +1,17 @@
 /**
  * Vitest global setup — spins up testcontainers (mailpit, floci, stripe-mock)
- * and creates an isolated SQLite test database with the current schema applied.
+ * and creates a migrated SQLite template database; vitest-db-per-file.ts copies it for
+ * every test file.
  *
- * All ports and the temp DB path are written into process.env so that
- * src/env.ts and src/core/db/connection.ts pick them up when first imported in
- * each test worker.
+ * All ports and the template path are written into process.env so that the test
+ * workers (and src/env.ts there) pick them up.
  */
 
-import { execSync } from "child_process";
-import fs from "fs";
-import os from "os";
-import path from "path";
+import { execSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import Database from "better-sqlite3";
 import {
 	GenericContainer,
 	type StartedTestContainer,
@@ -32,6 +33,11 @@ export async function setup() {
 		env: { ...process.env, DB_PATH: tmpDbPath },
 		stdio: "pipe",
 	});
+	// One self-contained file to copy: everything written back, no WAL beside it.
+	const template = new Database(tmpDbPath);
+	template.pragma("journal_mode = DELETE");
+	template.close();
+	process.env.CMS_TEST_DB_TEMPLATE = tmpDbPath;
 
 	// ── 2. Required env vars (non-container) ──────────────────────────────────
 	process.env.NODE_ENV = "test";

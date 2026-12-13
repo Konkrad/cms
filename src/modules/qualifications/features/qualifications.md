@@ -26,7 +26,7 @@ sequenceDiagram
 ## Rules
 - Managed on the root only (qualifications are site-wide, not per scope), by anyone with a managing role there: admins, moderators **and representatives** of the root.
 - A member has one claim per qualification: pending, approved or rejected.
-- QR codes expire after the chosen number of hours and can be revoked. Scanning a valid one **approves the claim at once**, in the name of the admin who made the code: they vouched for it by handing it out.
+- QR codes are made from a qualification type's ⋯ menu (Create QR code), in a dialog that also shows the active ones; they expire after the chosen number of hours and can be deactivated. Scanning a valid one **approves the claim at once**, in the name of the admin who made the code: they vouched for it by handing it out.
 - A pending claim is decided in the **Reviews** queue ([[review-flow]]) by the root's managers; a rejection keeps the reviewer's comment on the claim.
 - Approval raises the tier if the qualification grants a higher one, never lowers it.
 - The statistics pages ([[statistics]]) count who holds which qualification: the members of a scope, who came to an event. Approved only.

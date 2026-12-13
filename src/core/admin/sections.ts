@@ -5,7 +5,8 @@
  */
 export const ROOT_ONLY_SECTIONS: readonly string[] = [
 	"users",
-	"tags",
+	"badges",
+	"pages",
 	"notifications",
 	"payments",
 ];

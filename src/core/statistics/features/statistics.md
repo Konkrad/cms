@@ -27,6 +27,7 @@ flowchart TD
 
 ## Where
 - **Statistics** in the admin area of every scope ([[admin-area]]), for anyone with a managing role there.
+- A few headline figures (members, new in the last 30 days, new members per month) also on the scope's admin **Overview** ([[admin-area]]).
 - The **Statistics** tab of an event in the events admin ([[events]]).
 - Modules add their own section to the scope page (the events module adds events), and can add a breakdown of people wherever people are counted (the qualifications module adds "by qualification").
 

@@ -14,6 +14,24 @@ import { events } from "../schema/events";
  * the Applications tab. Server-only.
  */
 export const applicationsService = {
+	/** How many applications wait for a decision, per event (events without any are left out). */
+	async countInReviewByEvent(
+		eventIds: readonly string[],
+	): Promise<Map<string, number>> {
+		if (eventIds.length === 0) return new Map();
+		const rows = await db
+			.select({ eventId: eventApplications.eventId, total: count() })
+			.from(eventApplications)
+			.where(
+				and(
+					inArray(eventApplications.eventId, [...eventIds]),
+					eq(eventApplications.status, "in_review"),
+				),
+			)
+			.groupBy(eventApplications.eventId);
+		return new Map(rows.map((r) => [r.eventId, Number(r.total)]));
+	},
+
 	/** The viewer's own application to an event, if any. */
 	async getFor(eventId: string, userId: string) {
 		const [row] = await db
@@ -78,6 +96,17 @@ export const applicationsService = {
 
 	async isAccepted(eventId: string, userId: string): Promise<boolean> {
 		return (await this.getFor(eventId, userId))?.status === "accepted";
+	},
+
+	/** The user's own applications (event and status), for "My things". */
+	async listByUser(userId: string) {
+		return db
+			.select({
+				eventId: eventApplications.eventId,
+				status: eventApplications.status,
+			})
+			.from(eventApplications)
+			.where(eq(eventApplications.userId, userId));
 	},
 
 	/** An event's applications with the applicant's public profile, oldest first. */

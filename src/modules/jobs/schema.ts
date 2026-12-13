@@ -1,4 +1,4 @@
-import crypto from "crypto";
+import crypto from "node:crypto";
 import { type InferSelectModel, sql } from "drizzle-orm";
 import { sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { createInsertSchema } from "drizzle-zod";
@@ -76,5 +76,6 @@ export default defineModuleSchema({
 });
 
 export type Job = InferSelectModel<typeof jobs>;
-export type InsertJob = z.infer<typeof insertJobSchema>;
-export type UpdateJob = z.infer<typeof updateJobSchema>;
+// What the service accepts: the schemas' input (it parses, e.g. a Date for expiresAt).
+export type InsertJob = z.input<typeof insertJobSchema>;
+export type UpdateJob = z.input<typeof updateJobSchema>;

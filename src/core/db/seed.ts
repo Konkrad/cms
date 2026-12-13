@@ -122,8 +122,9 @@ export interface WorkflowFormSeed {
 }
 
 /**
- * The active form of `purpose` on `scopeId`, created and assigned when the scope has none yet
- * (idempotent: an existing assignment is kept). Returns the form id.
+ * The organisation's form of `purpose` (owned by the root `scopeId`), with the seed's questions:
+ * created when missing, filled when it is still empty, kept when it already has questions
+ * (idempotent). Returns the form id.
  */
 export function ensureWorkflowForm(
 	sqlite: BetterSqlite3.Database,
@@ -131,14 +132,33 @@ export function ensureWorkflowForm(
 	createdBy: string | null,
 	form: WorkflowFormSeed,
 ): string {
-	const assigned = sqlite
-		.prepare(
-			"SELECT form_id AS formId FROM form_assignments WHERE purpose = ? AND scope_id = ?",
-		)
-		.get(form.purpose, scopeId) as { formId: string } | undefined;
-	if (assigned) return assigned.formId;
-	const id = crypto.randomUUID();
 	const now = new Date().toISOString();
+	const existing = sqlite
+		.prepare(
+			"SELECT id, schema FROM forms WHERE purpose = ? AND scope_id = ? ORDER BY created_at LIMIT 1",
+		)
+		.get(form.purpose, scopeId) as { id: string; schema: string } | undefined;
+	if (existing) {
+		const pages = (JSON.parse(existing.schema).pages ?? []) as Array<{
+			elements?: unknown[];
+		}>;
+		const empty = pages.every((p) => !p.elements?.length);
+		if (empty)
+			sqlite
+				.prepare(
+					"UPDATE forms SET title = ?, description = ?, schema = ?, allow_resubmission = ?, updated_at = ? WHERE id = ?",
+				)
+				.run(
+					form.title,
+					form.description,
+					JSON.stringify(form.schema),
+					form.allowResubmission ? 1 : 0,
+					now,
+					existing.id,
+				);
+		return existing.id;
+	}
+	const id = crypto.randomUUID();
 	sqlite
 		.prepare(
 			`INSERT INTO forms (id, scope_id, title, slug, description, schema, purpose, visibility,
@@ -158,10 +178,5 @@ export function ensureWorkflowForm(
 			now,
 			now,
 		);
-	sqlite
-		.prepare(
-			"INSERT INTO form_assignments (purpose, scope_id, form_id, updated_at) VALUES (?, ?, ?, ?)",
-		)
-		.run(form.purpose, scopeId, id, now);
 	return id;
 }

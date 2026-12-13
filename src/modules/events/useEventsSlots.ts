@@ -28,24 +28,17 @@ import {
 
 const MODULE = "events";
 
-const fetchOwnProfileEvents = server$(async function () {
-	const user = await requireModuleAuth(this as RequestEventCommon, MODULE);
-	return assertNoPrivateFields(await profileEventsOf(user.id));
-});
-
 const fetchUserPageEvents = server$(async function (userId: string) {
 	// The public profile page is login-only; the events a user attends are public to members.
 	await requireModuleAuth(this as RequestEventCommon, MODULE);
 	return assertNoPrivateFields(await profileEventsOf(userId));
 });
 
-/** Upcoming and past events of a profile (`profile.sections`: own; `userPage.sections`: `userId`). */
-export function useProfileEvents(userId?: string) {
+/** Upcoming and past events a user said "yes" to (`userPage.sections`). */
+export function useProfileEvents(userId: string) {
 	const data = useSignal<ProfileEventsData | null>(null);
 	useTask$(async () => {
-		data.value = userId
-			? await fetchUserPageEvents(userId)
-			: await fetchOwnProfileEvents();
+		data.value = await fetchUserPageEvents(userId);
 	});
 	return data;
 }
@@ -88,7 +81,7 @@ export function useEventSettings() {
 	return steps;
 }
 
-const fetchDashboardEvents = server$(async function () {
+const fetchOverviewEvents = server$(async function () {
 	const { scope, isRoot } = await requireModuleAdmin(
 		this as RequestEventCommon,
 		{ module: MODULE },
@@ -102,11 +95,11 @@ const fetchDashboardEvents = server$(async function () {
 	};
 });
 
-/** Event count for a scope's admin dashboard (`admin.dashboard.widgets`). */
-export function useDashboardEvents() {
+/** Event count for the overview of a scope.s admin (`admin.overview.widgets`). */
+export function useOverviewEvents() {
 	const data = useSignal<{ isRoot: boolean; count: number } | null>(null);
 	useTask$(async () => {
-		data.value = await fetchDashboardEvents();
+		data.value = await fetchOverviewEvents();
 	});
 	return data;
 }

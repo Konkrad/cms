@@ -1,1 +1,1 @@
-export { ProductForm } from "./ProductForm";
+export { ProductFields } from "./ProductForm";

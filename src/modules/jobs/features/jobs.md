@@ -15,7 +15,7 @@ A job board for members: anyone logged in can suggest a job listing; it goes liv
 ```mermaid
 stateDiagram-v2
     [*] --> pending: member submits
-    [*] --> approved: a manager of the scope posts it
+    [*] --> approved: an organisation manager posts it
     pending --> approved: approved in the Reviews queue
     pending --> pending: rejected with a comment,<br/>poster edits and resubmits
     approved --> [*]: end date passed (hidden)
@@ -23,14 +23,17 @@ stateDiagram-v2
 
 ## Rules
 - The job board is for logged-in people only.
-- A listing belongs to a scope (the one it was submitted from, otherwise the whole site) and is listed there, above and below it.
+- A listing always belongs to the organisation, wherever it was submitted from (a chapter's job form leads to the one form), and shows on the job board of the whole site and of every chapter.
 - A listing runs for **at most 30 days**.
-- A listing is approved or rejected in the **Reviews** queue by an admin, moderator or representative of its scope or above. Coordinators don't decide jobs. Someone who manages the scope can post without review.
+- A listing is approved or rejected in the **Reviews** queue by an admin, moderator or representative of the organisation. Coordinators don't decide jobs. Someone who manages the organisation can post without review.
 - The member who submitted it can edit it only while it is pending; after approval only admins can change it. Members see their own submissions, their status and a rejection comment; editing a rejected listing sends it back to review.
 - Reviewers can open a pending listing from the queue to read it.
 - On approval the poster gets the "job approved" email, which they can turn off; a rejection always comes by email.
-- Admins of a scope edit and delete the listings of their scope and below.
+- Listings are managed (edited, deleted) in the organisation's admin only; a chapter's admin has no Jobs entry.
+- The poster sees each of their listings as a card on their personal home ([[personal-home]]): waiting for approval, changes requested, live (with its end date) or expired.
 - Text is plain formatted text, no images.
 
 ## Decisions
 - 2026-11: approval moved from the jobs admin list to the site-wide [[review-flow]], keeping who decides (the scope's managers).
+- 2026-12: the jobs admin is the organisation's only, not every chapter's, like pages: chapters managing their own job board was never agreed.
+- 2026-12: listings are submitted and reviewed only where they are managed: every new listing belongs to the organisation, so chapters no longer review jobs. Listings filed under a chapter before stay there.

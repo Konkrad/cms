@@ -18,13 +18,17 @@ const page = (id: string, path: string) =>
 const alpha = defineModule({
 	id: "alpha",
 	pages: [page("alpha.list", "/alpha")],
-	admin: { sections: [{ path: "alpha", label: "Alpha", order: 2 }] },
+	admin: {
+		sections: [{ path: "alpha", label: "Alpha", group: "more", order: 2 }],
+	},
 	menuLinks: [{ key: "alpha", label: "Alpha", url: "/alpha" }],
 });
 const beta = defineModule({
 	id: "beta",
 	pages: [page("beta.list", "/beta")],
-	admin: { sections: [{ path: "beta", label: "Beta", order: 1 }] },
+	admin: {
+		sections: [{ path: "beta", label: "Beta", group: "more", order: 1 }],
+	},
 	menuLinks: [{ key: "beta", label: "Beta", url: "/beta" }],
 });
 
@@ -219,18 +223,16 @@ describe("registry with the checked-in config", () => {
 		expect(modulePages.some((p) => p.id === "jobs.list")).toBe(true);
 	});
 
-	it("includes deals pages and admin sections ordered by nav position", async () => {
+	it("includes deals pages and puts admin sections in their place in the top bar", async () => {
 		const { modulePages, activeAdminSections } = await import(
 			"~/core/registry/manifests"
 		);
 		expect(modulePages.some((p) => p.id === "deals.detail")).toBe(true);
-		expect(activeAdminSections.map((s) => s.path)).toEqual([
-			"events",
-			"deals",
-			"jobs",
-			"elections",
-			"qualifications",
-		]);
+		const under = (group: string) =>
+			activeAdminSections.filter((s) => s.group === group).map((s) => s.path);
+		expect(under("daily")).toEqual(["events"]);
+		expect(under("more")).toEqual(["elections", "deals", "jobs"]);
+		expect(under("setup")).toEqual(["qualifications"]);
 	});
 
 	it("requireActiveModule passes for active and 404s for others", async () => {

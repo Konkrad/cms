@@ -1,5 +1,6 @@
 import type { RequestEventCommon } from "@qwik.dev/router";
 import { isWithinScope, requireModuleItemAdmin } from "~/core";
+import { organizersService } from "../services/attendance";
 import { eventsService } from "../services/events";
 
 /**
@@ -15,6 +16,18 @@ export async function requireAdminEvent(
 	opts: { onMissing?: "404" | "redirect" } = {},
 ) {
 	return requireAdminEventById(event, event.params.id, opts);
+}
+
+/**
+ * Like `requireAdminEvent`, for what only the event's organisers do (its creator and the people
+ * added as organisers): submitting the event and its debrief. Managers of the scope who are not
+ * organisers may open the event but get 403 here.
+ */
+export async function requireEventOrganiser(event: RequestEventCommon) {
+	const ctx = await requireAdminEvent(event);
+	if (!(await organizersService.isOrganizer(ctx.event.id, ctx.user.id)))
+		throw event.error(403, "Only the event's organisers can do this");
+	return ctx;
 }
 
 /** Like `requireAdminEvent` for actions that take the event id from the request body. */
@@ -40,14 +53,4 @@ export async function requireAdminEventById(
 		throw event.error(403, "Forbidden");
 	}
 	return { ...ctx, event: target };
-}
-
-/**
- * Complimentary tickets create user accounts and free tickets, so they stay limited to platform
- * admins (the root scope's admin), as before the module port. Also checks the event is in scope.
- */
-export async function requireCompTicketsAdmin(event: RequestEventCommon) {
-	const ctx = await requireAdminEvent(event, { onMissing: "redirect" });
-	if (!ctx.isRoot || ctx.itemManagerOnly) throw event.error(403, "Forbidden");
-	return ctx;
 }

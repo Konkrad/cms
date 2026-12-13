@@ -3,21 +3,8 @@ import { Button } from "~/components/ui/Button";
 import { Input } from "~/components/ui/Input";
 import { Select } from "~/components/ui/Select";
 import { t } from "~/contracts/i18n";
-import type { JobFormAction } from "~/contracts/jobs";
+import type { JobFormAction, JobFormInitialValues } from "~/contracts/jobs";
 import { BlockNoteEditor } from "~/core/content/editor";
-
-export type JobFormInitialValues = {
-	title: string;
-	editorState: string | null;
-	body: string;
-	locationType: "on-site" | "remote-eu" | "remote-country";
-	city: string;
-	country: string;
-	link: string;
-	posterRelation: string;
-	/** yyyy-mm-dd */
-	expiresAt: string;
-};
 
 /** Shared themed form for posting (`/jobs/new`) and editing (`/jobs/mine/[id]/edit`) a job. */
 export const JobFormView = component$<{
@@ -111,7 +98,7 @@ export const JobFormView = component$<{
 							value={initial.locationType}
 							onChange$={(e) => {
 								locationType.value = (e.target as HTMLSelectElement)
-									.value as any;
+									.value as JobFormInitialValues["locationType"];
 							}}
 						>
 							<option value="on-site">{t("theme.jobForm.onSiteHybrid")}</option>

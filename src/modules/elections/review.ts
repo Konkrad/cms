@@ -10,6 +10,7 @@ import { electionsService } from "./service";
  * Server-only.
  */
 export const applicationReview: ReviewHandlers = {
+	label: t("elections.review.kind"),
 	required: "always",
 	deciders: "scope-managers",
 	// An application has no page of its own: its election's scope, titled for the queue.

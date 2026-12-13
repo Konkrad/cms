@@ -57,6 +57,7 @@ mindmap
     Pages
       public pages
       admin sections
+      to-dos on the admin overview
       page-builder blocks
     Data
       own tables
@@ -72,6 +73,7 @@ mindmap
       forms
       statistics breakdowns
       people who run one item
+      cards on the personal home
     Links
       addresses of its items
       sitemap and feeds

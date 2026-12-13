@@ -1,6 +1,7 @@
-import { component$, Slot } from "@qwik.dev/core";
+import { component$, Slot, useContextProvider } from "@qwik.dev/core";
 import type { RequestHandler } from "@qwik.dev/router";
 import { routeLoader$ } from "@qwik.dev/router";
+import { BUTTON_SIZE } from "~/components/ui/Button/Button";
 import { requireAuth } from "~/core/auth/server-auth";
 
 export const onGet: RequestHandler = ({ cacheControl }) => {
@@ -14,6 +15,8 @@ export const useAdminAuth = routeLoader$(async (event) => {
 });
 
 export default component$(() => {
+	// One button size across the admin (admin-ui skill): pages never pass `size`.
+	useContextProvider(BUTTON_SIZE, "sm");
 	return (
 		// `.admin-shell` pins token VALUES so the (un-themeable) admin panel is
 		// isolated from the active theme's brand colors. See src/global.css.

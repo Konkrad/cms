@@ -1,5 +1,11 @@
-import { component$, useSignal } from "@qwik.dev/core";
-import { Form, routeAction$, z, zod$ } from "@qwik.dev/router";
+import { component$ } from "@qwik.dev/core";
+import {
+	Form,
+	type RequestEventAction,
+	routeAction$,
+	z,
+	zod$,
+} from "@qwik.dev/router";
 import {
 	articleFormSchema,
 	articles,
@@ -11,14 +17,21 @@ import {
 	ArticleForm,
 	Button,
 	Card,
+	ConfirmButton,
 	type ContentFormResult,
+	FormCard,
 	formatDate,
 	NoteForm,
+	ROW_MENU_DANGER,
+	RowMenu,
 	t,
 	VISIBILITY_LABELS,
 } from "~/core/ui";
 import { requireAdminEvent } from "./event-guards";
-import type { AdminEventUpdatesData } from "./updates-data";
+import type {
+	AdminEventUpdateNewData,
+	AdminEventUpdatesData,
+} from "./updates-data";
 
 /**
  * An event's Updates tab (spec 5.2): organisers write notes ("Doors open at 18:00") and
@@ -32,22 +45,28 @@ const aboutEvent = (id: string) => ({
 	subjectId: id,
 });
 
+/** Saves, then back to the Updates tab, which lists it (with "In review" when it waits). */
 async function saved(
+	requestEvent: RequestEventAction,
+	updatesHref: string,
 	write: () => Promise<{ inReview: boolean }>,
 ): Promise<ContentFormResult> {
 	try {
-		const { inReview } = await write();
-		return { success: true, inReview };
+		await write();
 	} catch (error) {
 		if (error instanceof ContentInputError)
 			return { success: false, error: error.message };
 		throw error;
 	}
+	throw requestEvent.redirect(303, updatesHref);
 }
 
+const updatesHrefOf = (adminBase: string, eventId: string) =>
+	`${adminBase}/events/${eventId}/updates`;
+
 export const useCreateEventNote = routeAction$(async (data, requestEvent) => {
-	const { user, event } = await requireAdminEvent(requestEvent);
-	return saved(() =>
+	const { user, event, adminBase } = await requireAdminEvent(requestEvent);
+	return saved(requestEvent, updatesHrefOf(adminBase, event.id), () =>
 		notes.create({
 			scopeId: event.scopeId,
 			...aboutEvent(event.id),
@@ -60,8 +79,8 @@ export const useCreateEventNote = routeAction$(async (data, requestEvent) => {
 
 export const useCreateEventArticle = routeAction$(
 	async (data, requestEvent) => {
-		const { user, event } = await requireAdminEvent(requestEvent);
-		return saved(() =>
+		const { user, event, adminBase } = await requireAdminEvent(requestEvent);
+		return saved(requestEvent, updatesHrefOf(adminBase, event.id), () =>
 			articles.create({
 				scopeId: event.scopeId,
 				...aboutEvent(event.id),
@@ -88,10 +107,7 @@ export const useDeleteEventUpdate = routeAction$(
 
 export const AdminEventUpdates = component$<{ data: AdminEventUpdatesData }>(
 	({ data }) => {
-		const createNote = useCreateEventNote();
-		const createArticle = useCreateEventArticle();
 		const deleteUpdate = useDeleteEventUpdate();
-		const writing = useSignal<"note" | "article" | null>(null);
 		const count = data.updates.length;
 		return (
 			<div class="space-y-6">
@@ -106,43 +122,15 @@ export const AdminEventUpdates = component$<{ data: AdminEventUpdatesData }>(
 						</a>{" "}
 						{t("events.admin.updates.andInTheNews")}
 					</p>
-					<div class="flex gap-3 mb-4">
-						<Button
-							type="button"
-							variant={writing.value === "note" ? "primary" : "secondary"}
-							onClick$={() => {
-								writing.value = "note";
-							}}
-						>
+					{/* Written on a page of their own, like every note and article. */}
+					<div class="flex gap-3">
+						<Button href={`${data.newHref}?type=note`}>
 							{t("events.admin.updates.writeNote")}
 						</Button>
-						<Button
-							type="button"
-							variant={writing.value === "article" ? "primary" : "secondary"}
-							onClick$={() => {
-								writing.value = "article";
-							}}
-						>
+						<Button href={`${data.newHref}?type=article`} variant="secondary">
 							{t("events.admin.updates.writeArticle")}
 						</Button>
 					</div>
-					{/* Re-created after each new item, so the editor starts empty again. */}
-					{writing.value === "note" && (
-						<NoteForm
-							key={`note-${count}`}
-							action={createNote}
-							visibilities={data.visibilities}
-							submitLabel={t("events.admin.updates.publishNote")}
-						/>
-					)}
-					{writing.value === "article" && (
-						<ArticleForm
-							key={`article-${count}`}
-							action={createArticle}
-							visibilities={data.visibilities}
-							submitLabel={t("events.admin.updates.publishArticle")}
-						/>
-					)}
 				</Card>
 
 				<Card>
@@ -186,16 +174,19 @@ export const AdminEventUpdates = component$<{ data: AdminEventUpdatesData }>(
 											</p>
 										)}
 									</div>
-									<Form action={deleteUpdate}>
-										<input type="hidden" name="type" value={item.type} />
-										<input type="hidden" name="id" value={item.id} />
-										<button
-											type="submit"
-											class="text-sm text-red-600 hover:text-red-800"
-										>
-											{t("events.admin.updates.delete")}
-										</button>
-									</Form>
+									<RowMenu name={item.title ?? item.excerpt.slice(0, 40)}>
+										<Form action={deleteUpdate}>
+											<input type="hidden" name="type" value={item.type} />
+											<input type="hidden" name="id" value={item.id} />
+											<ConfirmButton
+												question={t("events.admin.updates.confirmDelete")}
+												label={t("events.admin.updates.delete")}
+												class={ROW_MENU_DANGER}
+											>
+												{t("events.admin.updates.delete")}
+											</ConfirmButton>
+										</Form>
+									</RowMenu>
 								</li>
 							))}
 						</ul>
@@ -205,3 +196,35 @@ export const AdminEventUpdates = component$<{ data: AdminEventUpdatesData }>(
 		);
 	},
 );
+
+/** "Write note" / "Write article" about the event: a page of its own, back to Updates after. */
+export const AdminEventUpdateNew = component$<{
+	data: AdminEventUpdateNewData;
+}>(({ data }) => {
+	const createNote = useCreateEventNote();
+	const createArticle = useCreateEventArticle();
+	return (
+		<FormCard>
+			<h2 class="text-lg font-semibold text-gray-900">
+				{data.type === "note"
+					? t("events.admin.updates.writeNote")
+					: t("events.admin.updates.writeArticle")}
+			</h2>
+			{data.type === "note" ? (
+				<NoteForm
+					action={createNote}
+					visibilities={data.visibilities}
+					submitLabel={t("events.admin.updates.publishNote")}
+					cancelHref={data.updatesHref}
+				/>
+			) : (
+				<ArticleForm
+					action={createArticle}
+					visibilities={data.visibilities}
+					submitLabel={t("events.admin.updates.publishArticle")}
+					cancelHref={data.updatesHref}
+				/>
+			)}
+		</FormCard>
+	);
+});

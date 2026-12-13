@@ -1,9 +1,7 @@
-import { component$, type QRL, useSignal } from "@qwik.dev/core";
+import { component$, type QRL } from "@qwik.dev/core";
 import { qwikify$ } from "@qwik.dev/react";
 import React, { Suspense } from "react";
 import { t } from "~/core/i18n";
-import type { InsertLinkRequest } from "./BlockNoteEditorReact";
-import { EditorLinkPicker } from "./EditorLinkPicker";
 
 // Lazy load the React component to avoid SSR import issues
 const LazyBlockNoteEditorReact = React.lazy(
@@ -39,11 +37,6 @@ interface BlockNoteEditorProps {
 	inline?: boolean;
 	/** Placeholder of the empty editor (inline mode). */
 	placeholder?: string;
-	/**
-	 * Show the internal link picker (admin editors only): it searches scopes, pages, notes, articles and
-	 * module items and links the selected text with a `ref:` reference.
-	 */
-	linkPicker?: boolean;
 }
 
 export const BlockNoteEditor = component$<BlockNoteEditorProps>(
@@ -55,22 +48,9 @@ export const BlockNoteEditor = component$<BlockNoteEditorProps>(
 		textOnly,
 		inline,
 		placeholder,
-		linkPicker,
 	}) => {
-		const insertLink = useSignal<InsertLinkRequest | null>(null);
 		return (
 			<div class="blocknote-editor-container">
-				{linkPicker && (
-					<EditorLinkPicker
-						onPick$={(href: string, label: string) => {
-							insertLink.value = {
-								href,
-								label,
-								nonce: (insertLink.value?.nonce ?? 0) + 1,
-							};
-						}}
-					/>
-				)}
 				<QwikBlockNoteEditor
 					editorState={editorState || ""}
 					content={content || ""}
@@ -79,7 +59,6 @@ export const BlockNoteEditor = component$<BlockNoteEditorProps>(
 					textOnly={textOnly}
 					inline={inline}
 					placeholder={placeholder}
-					insertLink={insertLink.value}
 				/>
 			</div>
 		);

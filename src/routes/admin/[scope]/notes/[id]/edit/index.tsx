@@ -1,8 +1,8 @@
 import { component$ } from "@qwik.dev/core";
 import { routeAction$, routeLoader$, zod$ } from "@qwik.dev/router";
-import { Button } from "~/components/ui/Button";
 import type { ContentFormResult } from "~/core/admin/ContentForms/form-result";
 import { NoteForm } from "~/core/admin/ContentForms/NoteForm";
+import { FormCard, PageHeader } from "~/core/admin/Frame/Frame";
 import { noteFormSchema, subjectFromField } from "~/core/content/content-form";
 import { ContentInputError } from "~/core/content/content-items";
 import { notesService } from "~/core/content/notes.service";
@@ -69,15 +69,8 @@ export default component$(() => {
 	const updateNote = useUpdateNote();
 	return (
 		<div>
-			<div class="flex items-center justify-between mb-6">
-				<h2 class="text-2xl font-bold text-gray-800">
-					{t("admin.notes.edit.editNote")}
-				</h2>
-				<Button href={`${data.value.base}/notes`} variant="secondary">
-					{t("admin.notes.edit.backToNotes")}
-				</Button>
-			</div>
-			<div class="bg-white rounded-lg shadow-sm p-6">
+			<PageHeader title={t("admin.notes.edit.editNote")} />
+			<FormCard>
 				<NoteForm
 					action={updateNote}
 					visibilities={data.value.visibilities}
@@ -87,7 +80,7 @@ export default component$(() => {
 					cancelHref={`${data.value.base}/notes`}
 					successMessage={t("admin.notes.edit.noteUpdated")}
 				/>
-			</div>
+			</FormCard>
 		</div>
 	);
 });

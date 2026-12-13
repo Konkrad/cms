@@ -12,7 +12,7 @@ import { FormLockedError, formsService } from "~/core/forms/forms.service";
 import { isSurveyForm } from "~/core/forms/purposes";
 import { SimpleFormBuilder } from "~/core/forms/SimpleFormBuilder";
 import { t } from "~/core/i18n";
-import { formPurposes, isFormPurpose } from "~/core/registry/forms";
+import { formPurposes } from "~/core/registry/forms";
 import { assertNoPrivateFields } from "~/core/shared/no-private-fields";
 import {
 	buildFormsAdminBasePath,
@@ -45,7 +45,11 @@ export const useForm = routeLoader$(async (event) => {
 			type: q.type,
 			required: q.required,
 		})),
-		purposes: formPurposes(),
+		// A workflow form keeps its purpose: shown, never changed here.
+		purposeLabel: form.purpose
+			? (formPurposes().find((p) => p.purpose === form.purpose)?.label ??
+				form.purpose)
+			: null,
 		basePath: buildFormsAdminBasePath(event.params.scope),
 		publicPath: isSurveyForm(form) ? buildFormPath(form) : null,
 		simpleFields: formValidationService.extractSimpleFieldsFromSurvey(
@@ -61,15 +65,15 @@ export const useUpdateForm = routeAction$(
 		if (!existing) {
 			return { success: false, error: t("admin.forms.notFound") };
 		}
-		if (data.purpose && !isFormPurpose(data.purpose)) {
-			return { success: false, error: t("admin.forms.unknownPurpose") };
-		}
 		try {
 			// A locked form's edit page sends no questions; only its settings change.
 			let schema: Record<string, any> | undefined;
 			if (data.builderMode === "simple" && data.simpleFieldsJson) {
+				// A workflow form may be left empty: its workflow then skips the step.
+				const allowEmpty = Boolean(existing.purpose);
 				const fields = formValidationService.parseSimpleFields(
 					JSON.parse(data.simpleFieldsJson),
+					{ allowEmpty },
 				);
 				schema = formValidationService.buildSurveyJsonFromSimpleFields(
 					fields,
@@ -79,6 +83,7 @@ export const useUpdateForm = routeAction$(
 			} else if (data.builderMode === "json" && data.schemaJson) {
 				schema = formValidationService.validateSurveyJson(
 					JSON.parse(data.schemaJson),
+					{ allowEmpty: Boolean(existing.purpose) },
 				);
 			}
 
@@ -86,7 +91,6 @@ export const useUpdateForm = routeAction$(
 				title: data.title,
 				slug: data.slug,
 				description: data.description || null,
-				purpose: data.purpose || null,
 				visibility: data.visibility,
 				...(schema ? { schema } : {}),
 			});
@@ -108,7 +112,6 @@ export const useUpdateForm = routeAction$(
 			.min(1, t("admin.forms.slugRequired"))
 			.regex(/^[a-z0-9_-]+$/, t("admin.forms.slugFormat")),
 		description: z.string().optional(),
-		purpose: z.string().optional(),
 		visibility: z.enum(["private", "public"]).default("private"),
 		builderMode: z.enum(["simple", "json", "locked"]).default("simple"),
 		simpleFieldsJson: z.string().optional(),
@@ -201,29 +204,25 @@ export default component$(() => {
 							<option value="public">{t("admin.forms.edit.public")}</option>
 						</Select>
 
-						<Select
-							name="purpose"
-							label={t("admin.forms.edit.purpose")}
-							value={
-								(action.formData?.get("purpose") as string) ??
-								loader.value.form.purpose ??
-								""
-							}
-						>
-							<option value="">{t("admin.forms.edit.noneASurvey")}</option>
-							{loader.value.purposes.map((p) => (
-								<option key={p.purpose} value={p.purpose}>
-									{p.label}
-								</option>
-							))}
-						</Select>
+						{loader.value.purposeLabel && (
+							<div data-testid="form-purpose">
+								<span class="block text-sm font-medium text-gray-700">
+									{t("admin.forms.edit.usedFor")}
+								</span>
+								<p class="mt-2 text-sm text-gray-900">
+									{loader.value.purposeLabel}
+								</p>
+							</div>
+						)}
 					</div>
 
 					{loader.value.locked ? (
 						<div data-testid="form-locked">
 							<input type="hidden" name="builderMode" value="locked" />
 							<div class="p-3 mb-4 rounded-sm bg-amber-50 border border-amber-300 text-amber-900 text-sm">
-								{t("admin.forms.edit.thisFormHasAnswersSo")}
+								{loader.value.purposeLabel
+									? t("admin.forms.edit.lockedWorkflow")
+									: t("admin.forms.edit.thisFormHasAnswersSo")}
 							</div>
 							<ol class="list-decimal pl-6 space-y-1 text-sm text-gray-700">
 								{loader.value.questions.map((q) => (

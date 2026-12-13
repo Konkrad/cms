@@ -208,11 +208,13 @@ test.describe("Admin: notes and articles", () => {
 		);
 	}
 
-	test("an admin writes a note from the quick form", async ({
+	test("an admin writes a note on the New note page", async ({
 		adminPage: page,
 	}) => {
 		const text = `Admin note ${suffix}`;
 		await page.goto("/admin/root/notes");
+		await page.getByRole("link", { name: "New note" }).click();
+		await expect(page).toHaveURL(/\/admin\/root\/notes\/new$/);
 		await writeBody(page, text);
 		await expect(page.getByTestId("note-length")).toContainText(
 			`${text.length} / 1000`,

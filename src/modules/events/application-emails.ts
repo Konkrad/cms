@@ -9,6 +9,14 @@ import { eventsService } from "./services/events";
  * organiser must hear about a new application, an applicant about the decision.
  */
 
+/** The context for an in-site update: null once the application or its event is gone. */
+async function siteContext(applicationId: string) {
+	const application = await applicationsService.getById(applicationId);
+	if (!application || !(await eventsService.getById(application.eventId)))
+		return null;
+	return applicationContext(applicationId);
+}
+
 async function applicationContext(applicationId: string) {
 	const application = await applicationsService.getById(applicationId);
 	if (!application) throw new Error(`Application ${applicationId} not found`);
@@ -19,7 +27,7 @@ async function applicationContext(applicationId: string) {
 		application,
 		event,
 		tabUrl: scope
-			? adminUrl(scope.path, `events/${event.id}/applications`)
+			? adminUrl(scope.path, `events/${event.id}/people`)
 			: "/admin",
 		eventUrl: await itemUrl("events:event", event),
 	};
@@ -33,6 +41,18 @@ export const applicationReceivedNotification = defineNotification<{
 	label: t("events.notifications.applicationReceived.label"),
 	channels: ["email"],
 	optional: false,
+	site: async (data) => {
+		const c = await siteContext(data.applicationId);
+		return c
+			? {
+					text: t("events.notifications.applicationReceived.subject", {
+						title: c.event.title,
+					}),
+					href: c.tabUrl,
+					ref: `events:event:${c.event.id}`,
+				}
+			: null;
+	},
 	render: {
 		async email(data, ctx) {
 			const c = await applicationContext(data.applicationId);
@@ -71,6 +91,20 @@ export const applicationDecidedNotification = defineNotification<{
 	label: t("events.notifications.applicationDecided.label"),
 	channels: ["email"],
 	optional: false,
+	site: async (data) => {
+		const c = await siteContext(data.applicationId);
+		if (!c) return null;
+		const title = c.event.title;
+		return {
+			text: data.accepted
+				? t("events.notifications.applicationDecided.acceptedSubject", {
+						title,
+					})
+				: t("events.notifications.applicationDecided.rejectedSite", { title }),
+			href: c.eventUrl,
+			ref: `events:event:${c.event.id}`,
+		};
+	},
 	render: {
 		async email(data, ctx) {
 			const c = await applicationContext(data.applicationId);

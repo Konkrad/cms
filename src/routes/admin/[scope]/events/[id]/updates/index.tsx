@@ -5,11 +5,7 @@ import { assertNoPrivateFields } from "~/core/shared/no-private-fields";
 import { AdminEventUpdates } from "../../../../../../modules/events/admin/updates";
 import { loadAdminEventUpdates } from "../../../../../../modules/events/admin/updates-data";
 
-export {
-	useCreateEventArticle,
-	useCreateEventNote,
-	useDeleteEventUpdate,
-} from "../../../../../../modules/events/admin/updates";
+export { useDeleteEventUpdate } from "../../../../../../modules/events/admin/updates";
 
 export const useEventUpdates = routeLoader$(async (event) =>
 	assertNoPrivateFields(await loadAdminEventUpdates(event)),

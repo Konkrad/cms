@@ -9,7 +9,7 @@ import type {
 	useUpdateLocation,
 	useUpdateName,
 	useUpdatePicture,
-} from "~/routes/profile";
+} from "~/routes/profile/settings";
 import type {
 	useUpdateParticipants,
 	useUserDashboard,
@@ -35,8 +35,14 @@ export type TransactionWithTickets = UserDashboardData["transactions"][number];
 /** One application inside an election-history group on a profile. */
 export interface ProfileElectionApplication {
 	id: string;
-	status: string;
+	status: "pending" | "approved" | "rejected";
+	/** The status in the site's language. */
+	statusLabel: string;
+	/** When they applied, formatted. */
+	appliedOn: string;
 	position: { title: string };
+	/** The reviewer's comment on a rejection, addressed to the applicant (their own data). */
+	adminNote: string | null;
 }
 
 /** One event a profile owner takes part in. */
@@ -54,6 +60,8 @@ export interface ProfileEventEntry {
 /** One election cycle with the owner's applications (elections module, own profile only). */
 export interface ProfileElectionGroup {
 	title: string;
+	/** The election's page (canonical URL under its chapter). */
+	url: string;
 	year: number;
 	apps: ProfileElectionApplication[];
 }

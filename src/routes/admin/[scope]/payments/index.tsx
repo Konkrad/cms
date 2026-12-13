@@ -1,5 +1,17 @@
 import { component$ } from "@qwik.dev/core";
 import { Form, routeAction$, routeLoader$, z, zod$ } from "@qwik.dev/router";
+import { AdminTable } from "~/components/ui/AdminTable/AdminTable";
+import { Alert } from "~/components/ui/Alert/Alert";
+import { Badge } from "~/components/ui/Badge/Badge";
+import { ConfirmButton } from "~/core/admin/ConfirmButton/ConfirmButton";
+import {
+	FilterRow,
+	PageHeader,
+	ROW_MENU_DANGER,
+	RowMenu,
+	ViewSelect,
+} from "~/core/admin/Frame/Frame";
+import { PAGE_SIZE, Pagination } from "~/core/admin/Pagination/Pagination";
 import { formatDate, formatMoney, t } from "~/core/i18n";
 import {
 	cancelSubscription,
@@ -20,14 +32,45 @@ export const usePayments = routeLoader$(async (event) => {
 	const status = (PAYMENT_STATUSES as readonly string[]).includes(statusParam)
 		? (statusParam as PaymentStatus)
 		: undefined;
-	const rows = await paymentsService.listForAdmin({ moduleId, status });
+	const page = Math.max(
+		1,
+		parseInt(event.url.searchParams.get("page") ?? "1", 10) || 1,
+	);
+	const { rows, total } = await paymentsService.listForAdmin(
+		{ moduleId, status },
+		{ limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE },
+	);
+	/** The address with one filter changed, the other kept, back on page 1. */
+	const filterHref = (key: "module" | "status", value: string) => {
+		const params = new URLSearchParams(event.url.searchParams);
+		params.delete("page");
+		if (value) params.set(key, value);
+		else params.delete(key);
+		const qs = params.toString();
+		return qs ? `${event.url.pathname}?${qs}` : event.url.pathname;
+	};
+	const modules = await paymentsService.moduleIds();
 	const urls = await resolveRefs(
 		rows.flatMap((r) => (r.subjectRef ? [r.subjectRef] : [])),
 	);
 	return assertNoPrivateFields({
-		filter: { moduleId: moduleId ?? "", status: status ?? "" },
-		modules: await paymentsService.moduleIds(),
-		statuses: [...PAYMENT_STATUSES],
+		page,
+		total,
+		pageSize: PAGE_SIZE,
+		moduleOptions: ["", ...modules].map((m) => ({
+			value: m,
+			label: m || t("admin.payments.allModules"),
+			href: filterHref("module", m),
+		})),
+		moduleHref: filterHref("module", moduleId ?? ""),
+		statusOptions: ["", ...PAYMENT_STATUSES].map((st) => ({
+			value: st,
+			label: st
+				? statusLabel(st as PaymentStatus)
+				: t("admin.payments.allStatuses"),
+			href: filterHref("status", st),
+		})),
+		statusHref: filterHref("status", status ?? ""),
 		payments: rows.map((r) => ({
 			id: r.id,
 			moduleId: r.moduleId,
@@ -82,173 +125,167 @@ export const useCancelSubscription = routeAction$(
 const formatDateTime = (iso: string | null) =>
 	iso ? formatDate(iso, "dateTime") : "—";
 
-const STATUS_CLASS: Record<string, string> = {
-	paid: "bg-green-100 text-green-800",
-	active: "bg-green-100 text-green-800",
-	pending: "bg-yellow-100 text-yellow-800",
-	past_due: "bg-yellow-100 text-yellow-800",
+type BadgeVariant = "default" | "success" | "warning" | "error" | "info";
+
+const STATUS_VARIANT: Partial<Record<PaymentStatus, BadgeVariant>> = {
+	paid: "success",
+	active: "success",
+	pending: "warning",
+	past_due: "warning",
+	failed: "error",
 };
+
+const STATUS_LABEL: Record<PaymentStatus, () => string> = {
+	pending: () => t("admin.payments.statusLabel.pending"),
+	paid: () => t("admin.payments.statusLabel.paid"),
+	failed: () => t("admin.payments.statusLabel.failed"),
+	expired: () => t("admin.payments.statusLabel.expired"),
+	refunded: () => t("admin.payments.statusLabel.refunded"),
+	active: () => t("admin.payments.statusLabel.active"),
+	past_due: () => t("admin.payments.statusLabel.past_due"),
+	canceled: () => t("admin.payments.statusLabel.canceled"),
+};
+
+function statusLabel(status: PaymentStatus): string {
+	return STATUS_LABEL[status]();
+}
 
 export default component$(() => {
 	const data = usePayments();
 	const refund = useRefundPayment();
 	const cancel = useCancelSubscription();
-	const { filter, payments } = data.value;
+	const { payments } = data.value;
 	const error = refund.value?.message ?? cancel.value?.message;
 
 	return (
 		<div>
-			<div class="flex items-center justify-between mb-6">
-				<h2 class="text-2xl font-bold text-gray-800">
-					{t("admin.payments.payments")}
-				</h2>
-			</div>
-			<p class="text-sm text-gray-500 mb-6">
-				{t("admin.payments.paymentsCreatedByModulesTheir")}
-			</p>
+			<PageHeader
+				title={t("admin.payments.payments")}
+				intro={t("admin.payments.paymentsCreatedByModulesTheir")}
+			/>
 
-			<form method="get" class="flex flex-wrap gap-3 items-end mb-4">
-				<label class="text-sm">
-					<span class="block text-gray-600 mb-1">
-						{t("admin.payments.module")}
-					</span>
-					<select name="module" class="border rounded px-2 py-1">
-						<option value="">{t("admin.payments.all")}</option>
-						{data.value.modules.map((m) => (
-							<option key={m} value={m} selected={m === filter.moduleId}>
-								{m}
-							</option>
-						))}
-					</select>
-				</label>
-				<label class="text-sm">
-					<span class="block text-gray-600 mb-1">
-						{t("admin.payments.status")}
-					</span>
-					<select name="status" class="border rounded px-2 py-1">
-						<option value="">{t("admin.payments.all")}</option>
-						{data.value.statuses.map((s) => (
-							<option key={s} value={s} selected={s === filter.status}>
-								{s}
-							</option>
-						))}
-					</select>
-				</label>
-				<button
-					type="submit"
-					class="px-3 py-1.5 bg-blue-600 text-white rounded text-sm"
-				>
-					{t("admin.payments.filter")}
-				</button>
-			</form>
+			<FilterRow>
+				<ViewSelect
+					label={t("admin.payments.module")}
+					options={data.value.moduleOptions.map((o) => ({
+						href: o.href,
+						label: o.label,
+					}))}
+					current={data.value.moduleHref}
+					testId="payments-module"
+				/>
+				<ViewSelect
+					label={t("admin.payments.status")}
+					options={data.value.statusOptions.map((o) => ({
+						href: o.href,
+						label: o.label,
+					}))}
+					current={data.value.statusHref}
+					testId="payments-status"
+				/>
+			</FilterRow>
 
 			{error && (
-				<div class="mb-4 p-3 rounded bg-red-50 text-red-700 text-sm">
+				<Alert variant="error" class="mb-4">
 					{error}
-				</div>
+				</Alert>
 			)}
 
-			<div
-				class="bg-white rounded-lg shadow-sm overflow-x-auto"
-				data-testid="payments-list"
+			<AdminTable
+				testId="payments-list"
+				columns={[
+					{ label: t("admin.payments.col.status") },
+					{ label: t("admin.payments.col.module") },
+					{ label: t("admin.payments.col.item") },
+					{ label: t("admin.payments.col.payer") },
+					{ label: t("admin.payments.col.amount") },
+					{ label: t("admin.payments.col.created") },
+					{ label: t("admin.payments.col.paid") },
+					{ label: t("admin.payments.col.providerRef") },
+					{ label: t("admin.frame.actions"), srOnly: true },
+				]}
+				empty={payments.length === 0 ? t("admin.payments.noPayments") : null}
 			>
-				{payments.length === 0 ? (
-					<div class="px-5 py-8 text-center text-gray-400 text-sm">
-						{t("admin.payments.noPayments")}
-					</div>
-				) : (
-					<table class="min-w-full divide-y divide-gray-200 text-sm">
-						<thead class="bg-gray-50">
-							<tr>
-								{[
-									t("admin.payments.col.status"),
-									t("admin.payments.col.module"),
-									t("admin.payments.col.item"),
-									t("admin.payments.col.payer"),
-									t("admin.payments.col.amount"),
-									t("admin.payments.col.created"),
-									t("admin.payments.col.paid"),
-									t("admin.payments.col.providerRef"),
-									"",
-								].map((label) => (
-									<th
-										key={label}
-										class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+				<tbody>
+					{payments.map((p) => (
+						<tr key={p.id} data-payment-id={p.id}>
+							<td>
+								<Badge variant={STATUS_VARIANT[p.status] ?? "default"}>
+									{statusLabel(p.status)}
+								</Badge>
+							</td>
+							<td class="font-mono text-xs">
+								{p.moduleId}.{p.kind}
+							</td>
+							<td>
+								{p.subjectUrl ? (
+									<a
+										href={p.subjectUrl}
+										class="text-blue-600 hover:text-blue-800"
 									>
-										{label}
-									</th>
-								))}
-							</tr>
-						</thead>
-						<tbody class="divide-y divide-gray-200">
-							{payments.map((p) => (
-								<tr key={p.id} data-payment-id={p.id}>
-									<td class="px-4 py-3">
-										<span
-											class={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${
-												STATUS_CLASS[p.status] ?? "bg-gray-100 text-gray-700"
-											}`}
-										>
-											{p.status}
-										</span>
-									</td>
-									<td class="px-4 py-3 font-mono text-xs">
-										{p.moduleId}.{p.kind}
-									</td>
-									<td class="px-4 py-3">
-										{p.subjectUrl ? (
-											<a
-												href={p.subjectUrl}
-												class="text-blue-600 hover:text-blue-800"
-											>
-												{p.subjectRef}
-											</a>
-										) : (
-											<span class="text-gray-500">{p.subjectRef ?? "—"}</span>
-										)}
-									</td>
-									<td class="px-4 py-3">{p.payer}</td>
-									<td class="px-4 py-3 whitespace-nowrap">{p.amount}</td>
-									<td class="px-4 py-3 whitespace-nowrap">
-										{formatDateTime(p.createdAt)}
-									</td>
-									<td class="px-4 py-3 whitespace-nowrap">
-										{formatDateTime(p.paidAt)}
-									</td>
-									<td class="px-4 py-3 font-mono text-xs">
-										{p.provider}: {p.providerRef ?? "—"}
-									</td>
-									<td class="px-4 py-3">
-										{p.mode === "payment" && p.status === "paid" && (
+										{p.subjectRef}
+									</a>
+								) : (
+									<span class="text-gray-500">{p.subjectRef ?? "—"}</span>
+								)}
+							</td>
+							<td>{p.payer}</td>
+							<td class="whitespace-nowrap">{p.amount}</td>
+							<td class="whitespace-nowrap">{formatDateTime(p.createdAt)}</td>
+							<td class="whitespace-nowrap">{formatDateTime(p.paidAt)}</td>
+							<td class="font-mono text-xs">
+								{p.provider}: {p.providerRef ?? "—"}
+							</td>
+							<td>
+								{((p.mode === "payment" && p.status === "paid") ||
+									(p.mode === "subscription" &&
+										(p.status === "active" || p.status === "past_due"))) && (
+									<RowMenu name={p.payer} testId="payment-menu">
+										{p.mode === "payment" ? (
 											<Form action={refund}>
 												<input type="hidden" name="id" value={p.id} />
-												<button
-													type="submit"
-													class="text-red-600 hover:text-red-800 font-medium"
+												<ConfirmButton
+													question={t("admin.payments.confirmRefund", {
+														amount: p.amount,
+														payer: p.payer,
+													})}
+													details={t("admin.payments.refundDetails")}
+													label={t("admin.payments.refund")}
+													class={ROW_MENU_DANGER}
 												>
 													{t("admin.payments.refund")}
-												</button>
+												</ConfirmButton>
+											</Form>
+										) : (
+											<Form action={cancel}>
+												<input type="hidden" name="id" value={p.id} />
+												<ConfirmButton
+													question={t("admin.payments.confirmCancel", {
+														payer: p.payer,
+													})}
+													details={t("admin.payments.cancelDetails")}
+													label={t("admin.payments.cancel")}
+													class={ROW_MENU_DANGER}
+												>
+													{t("admin.payments.cancel")}
+												</ConfirmButton>
 											</Form>
 										)}
-										{p.mode === "subscription" &&
-											(p.status === "active" || p.status === "past_due") && (
-												<Form action={cancel}>
-													<input type="hidden" name="id" value={p.id} />
-													<button
-														type="submit"
-														class="text-red-600 hover:text-red-800 font-medium"
-													>
-														{t("admin.payments.cancel")}
-													</button>
-												</Form>
-											)}
-									</td>
-								</tr>
-							))}
-						</tbody>
-					</table>
-				)}
-			</div>
+									</RowMenu>
+								)}
+							</td>
+						</tr>
+					))}
+				</tbody>
+				<div q:slot="footer">
+					<Pagination
+						page={data.value.page}
+						totalPages={Math.ceil(data.value.total / data.value.pageSize)}
+						total={data.value.total}
+						pageSize={data.value.pageSize}
+					/>
+				</div>
+			</AdminTable>
 		</div>
 	);
 });

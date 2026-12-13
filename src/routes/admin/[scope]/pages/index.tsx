@@ -1,6 +1,14 @@
 import { $, component$ } from "@qwik.dev/core";
 import { Form, routeAction$, routeLoader$, z, zod$ } from "@qwik.dev/router";
+import { AdminTable } from "~/components/ui/AdminTable/AdminTable";
 import { Button } from "~/components/ui/Button";
+import { ConfirmButton } from "~/core/admin/ConfirmButton/ConfirmButton";
+import {
+	PageHeader,
+	ROW_MENU_DANGER,
+	ROW_MENU_ITEM,
+	RowMenu,
+} from "~/core/admin/Frame/Frame";
 import { MenuTable } from "~/core/content/admin/MenuTable/MenuTable";
 import { menuItemsService } from "~/core/content/menu-items.service";
 import { pagesService } from "~/core/content/pages.service";
@@ -26,6 +34,8 @@ import { scopesService } from "~/core/scopes/scopes.service";
  */
 export const usePagesAdmin = routeLoader$(async (event) => {
 	const { scope } = await requireScopeRole(event, ADMIN_ACCESS);
+	// Pages belong to the organisation only (no chapter pages, 2026-12).
+	if (scope.parentId !== null) throw event.error(404, "Not found");
 	const pages = await pagesService.listByScope(scope.id);
 	return {
 		isRoot: scope.parentId === null,
@@ -43,6 +53,8 @@ export const usePagesAdmin = routeLoader$(async (event) => {
 export const useDeletePage = routeAction$(
 	async (data, event) => {
 		const { scope } = await requireScopeRole(event, ADMIN_ACCESS);
+		// Pages belong to the organisation only (no chapter pages, 2026-12).
+		if (scope.parentId !== null) throw event.error(404, "Not found");
 		const page = await pagesService.getById(data.pageId);
 		await requireWithinScope(event, scope, page);
 		await pagesService.delete(data.pageId);
@@ -53,6 +65,8 @@ export const useDeletePage = routeAction$(
 
 export const useMenuItems = routeLoader$(async (event) => {
 	const { scope } = await requireScopeRole(event, ADMIN_ACCESS);
+	// Pages belong to the organisation only (no chapter pages, 2026-12).
+	if (scope.parentId !== null) throw event.error(404, "Not found");
 	if (scope.parentId !== null)
 		return {
 			main: [],
@@ -532,77 +546,76 @@ export default component$(() => {
 
 	return (
 		<div>
-			<div class="flex justify-between items-center mb-6">
-				<h2 class="text-2xl font-bold">{t("admin.pages.managePages")}</h2>
-				<Button href={`${admin.value.adminBase}/pages/new`} variant="primary">
+			<PageHeader title={t("admin.pages.managePages")}>
+				<Button
+					q:slot="actions"
+					href={`${admin.value.adminBase}/pages/new`}
+					variant="primary"
+				>
 					{t("admin.pages.createNewPage")}
 				</Button>
-			</div>
+			</PageHeader>
 
 			{!admin.value.isRoot && (
-				<div class="bg-white rounded-lg shadow-sm overflow-x-auto">
-					<table class="min-w-full divide-y divide-gray-200">
-						<thead class="bg-gray-50">
-							<tr>
-								<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-									{t("admin.pages.title")}
-								</th>
-								<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-									{t("admin.pages.edit.url")}
-								</th>
-								<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-									{t("admin.pages.status")}
-								</th>
-								<th class="px-6 py-3" />
-							</tr>
-						</thead>
-						<tbody class="divide-y divide-gray-200">
-							{admin.value.pages.map((p) => (
-								<tr key={p.id}>
-									<td class="px-6 py-4 text-sm font-medium text-gray-900">
-										{p.title}
-									</td>
-									<td class="px-6 py-4 text-sm text-gray-500">
-										<a href={p.url} class="hover:underline">
-											{p.url}
-										</a>
-									</td>
-									<td class="px-6 py-4 text-sm text-gray-500 capitalize">
-										{p.status}
-									</td>
-									<td class="px-6 py-4 text-sm text-right space-x-3">
-										<a
-											href={`${admin.value.adminBase}/pages/${p.id}/edit`}
-											class="text-blue-600 hover:text-blue-900"
-										>
-											{t("admin.pages.settings")}
-										</a>
+				<AdminTable
+					testId="pages-table"
+					columns={[
+						{ label: t("admin.pages.title") },
+						{ label: t("admin.pages.edit.url") },
+						{ label: t("admin.pages.status") },
+						{ label: t("admin.frame.actions"), srOnly: true },
+					]}
+					empty={
+						admin.value.pages.length === 0
+							? t("admin.pages.noPagesInThisGroup")
+							: null
+					}
+				>
+					<tbody>
+						{admin.value.pages.map((p) => (
+							<tr key={p.id}>
+								<td class="font-medium text-gray-900">{p.title}</td>
+								<td class="text-gray-500">
+									<a href={p.url} class="hover:underline">
+										{p.url}
+									</a>
+								</td>
+								<td class="text-gray-500 capitalize">{p.status}</td>
+								<td class="whitespace-nowrap font-medium">
+									<div class="flex items-center justify-end gap-4">
 										<a
 											href={`${admin.value.adminBase}/pages/${p.id}/builder`}
 											class="text-blue-600 hover:text-blue-900"
 										>
 											{t("admin.pages.editContent")}
 										</a>
-										<Form action={deletePageAction} class="inline">
-											<input type="hidden" name="pageId" value={p.id} />
-											<button
-												type="submit"
-												class="text-red-600 hover:text-red-900"
+										<RowMenu name={p.title} testId="page-menu">
+											<a
+												href={`${admin.value.adminBase}/pages/${p.id}/edit`}
+												class={ROW_MENU_ITEM}
 											>
-												{t("admin.pages.delete")}
-											</button>
-										</Form>
-									</td>
-								</tr>
-							))}
-						</tbody>
-					</table>
-					{admin.value.pages.length === 0 && (
-						<p class="px-6 py-8 text-center text-gray-500">
-							{t("admin.pages.noPagesInThisGroup")}
-						</p>
-					)}
-				</div>
+												{t("admin.pages.settings")}
+											</a>
+											<Form action={deletePageAction}>
+												<input type="hidden" name="pageId" value={p.id} />
+												<ConfirmButton
+													question={t("admin.pages.confirmDelete", {
+														title: p.title,
+													})}
+													details={t("admin.pages.deleteDetails")}
+													label={t("admin.pages.delete")}
+													class={ROW_MENU_DANGER}
+												>
+													{t("admin.pages.delete")}
+												</ConfirmButton>
+											</Form>
+										</RowMenu>
+									</div>
+								</td>
+							</tr>
+						))}
+					</tbody>
+				</AdminTable>
 			)}
 
 			{admin.value.isRoot && (

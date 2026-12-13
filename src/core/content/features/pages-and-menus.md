@@ -10,16 +10,17 @@ tags: [foundation, content]
 ---
 # Pages and menus
 
-Every scope can have its own pages, built from blocks in a visual editor, and the site has two menus.
+The organisation has pages, built from blocks in a visual editor, and the site has two menus. Pages are made in the organisation's admin only; chapters have none of their own.
 
 ## Pages
-- A page belongs to a scope and has a short address under it: `/germany/berlin/about`. Only one level deep.
+- A page has a short address: `/about`. Only one level deep. Pages are managed in the organisation's admin; a chapter's admin has no Pages entry.
 - **Draft** or **published**, and a [[visibility]]: public, members or representatives. A page someone may not open answers "not found" to them.
 - Only public pages are in the sitemap.
 - Built from **blocks**: title, text, image, video, embed, quote, callout, accordion, button, hero, feature, spacer, plus live blocks (latest posts, upcoming and past events, deals, scopes list, a survey form). Modules add their own blocks; a switched-off module's blocks disappear.
 - A scope's home page is generated (its posts, events, members); pages are extra.
 - Page addresses never collide with sub-scope names. Renaming a page keeps the old address working ([[urls-and-pages]]).
 - Content is cleaned on saving: unsafe HTML and script links are removed.
+- Deleting a page, a block or a menu entry asks first; in the lists it sits in the row's ⋯ menu, not next to Edit.
 
 ## Menus
 - The site has a **main** and a **footer** menu, managed by platform admins.
@@ -27,5 +28,7 @@ Every scope can have its own pages, built from blocks in a visual editor, and th
 - A link to a members-only page is shown only to people who may open it.
 
 ## Decisions
-- One page builder for all scopes, so chapters can make their own pages without help.
+- One page builder for all scopes, so chapters can make their own pages without help (replaced 2026-12, below).
 - 2026-11: pages got a visibility like posts and events, so a chapter can keep a page for its members.
+- 2026-12: deleting asks first everywhere in the admin, and in lists it moved into each row's ⋯ menu, so one stray click can no longer delete anything; until then the pages list deleted a page without asking.
+- 2026-12: pages are the organisation's only: a chapter's admin has no Pages entry, and the chapter's admin pages for pages answer "not found". Chapter pages were never agreed; a chapter has its generated home page. The data still allows a page under a chapter (older ones keep working at their address), so this can be reopened without a migration.

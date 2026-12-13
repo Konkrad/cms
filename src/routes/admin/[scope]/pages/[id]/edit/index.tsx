@@ -25,6 +25,8 @@ import { VISIBILITIES } from "~/core/scopes/visibility";
 /** The page must belong to the URL's scope or one below it (managers of the scope). */
 export const usePage = routeLoader$(async (event) => {
 	const { user, scope } = await requireScopeRole(event, ADMIN_ACCESS);
+	// Pages belong to the organisation only (no chapter pages, 2026-12).
+	if (scope.parentId !== null) throw event.error(404, "Not found");
 	const page = await pagesService.getById(event.params.id);
 	await requireWithinScope(event, scope, page);
 	return {
@@ -38,6 +40,8 @@ export const usePage = routeLoader$(async (event) => {
 export const useUpdatePage = routeAction$(
 	async (data, event) => {
 		const { user, scope } = await requireScopeRole(event, ADMIN_ACCESS);
+		// Pages belong to the organisation only (no chapter pages, 2026-12).
+		if (scope.parentId !== null) throw event.error(404, "Not found");
 		const page = await pagesService.getById(event.params.id);
 		await requireWithinScope(event, scope, page);
 		const slug = slugFromPath(data.url);
@@ -100,7 +104,7 @@ export default component$(() => {
 		"hidden";
 
 	return (
-		<div class="max-w-2xl mx-auto px-4 py-8">
+		<div>
 			<h1 class="text-3xl font-bold text-gray-900 mb-8">
 				{t("admin.pages.edit.editPageInfo")}
 			</h1>

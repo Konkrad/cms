@@ -3,6 +3,11 @@
 import { DragDropProvider, useDraggable, useDroppable } from "@dnd-kit/react";
 import type React from "react";
 import { useCallback, useRef, useState } from "react";
+import {
+	ROW_MENU_DANGER,
+	ROW_MENU_PANEL,
+	ROW_MENU_SUMMARY,
+} from "~/core/admin/Frame/row-menu";
 import { sanitizeSvg } from "~/core/content/svg-sanitize";
 import { t } from "~/core/i18n";
 
@@ -107,6 +112,27 @@ interface SortableRowProps {
 	baseStyle?: React.CSSProperties;
 	className?: string;
 	children: React.ReactNode;
+}
+
+/** A row's ⋯ menu, the React twin of the admin's `RowMenu`. */
+function RowMenu({
+	name,
+	children,
+}: {
+	name: string;
+	children: React.ReactNode;
+}) {
+	return (
+		<details className="relative inline-block text-left">
+			<summary
+				className={ROW_MENU_SUMMARY}
+				aria-label={t("admin.frame.moreFor", { name })}
+			>
+				⋯
+			</summary>
+			<div className={`${ROW_MENU_PANEL} w-52`}>{children}</div>
+		</details>
+	);
 }
 
 function SortableRow({
@@ -220,6 +246,8 @@ export const MenuTable = (props: MenuTableProps) => {
 	const [updateError, setUpdateError] = useState<string | null>(null);
 	const [addError, setAddError] = useState<string | null>(null);
 	const [deleteError, setDeleteError] = useState<string | null>(null);
+	// The item whose removal waits for the dialog's answer.
+	const [confirming, setConfirming] = useState<MenuItem | null>(null);
 	const [dropInfo, setDropInfoState] = useState<DropInfo | null>(null);
 	const dropInfoRef = useRef<DropInfo | null>(null);
 	const setDropInfo = useCallback((info: DropInfo | null) => {
@@ -402,11 +430,10 @@ export const MenuTable = (props: MenuTableProps) => {
 		if (iconField) iconField.value = text;
 	};
 
-	const handleDelete = async (item: MenuItem) => {
-		if (
-			!confirm(t("admin.menuTableReact.confirmRemove", { title: item.title }))
-		)
-			return;
+	const handleDelete = (item: MenuItem) => setConfirming(item);
+
+	const confirmDelete = async (item: MenuItem) => {
+		setConfirming(null);
 		setDeleteError(null);
 		const result = await onDelete({ menuItemId: item.id });
 		if (!result.success)
@@ -538,13 +565,15 @@ export const MenuTable = (props: MenuTableProps) => {
 														{t("admin.menuTableReact.edit")}
 													</button>
 												)}
-												<button
-													type="button"
-													className="text-red-600 hover:text-red-900"
-													onClick={() => handleDelete(item)}
-												>
-													{t("admin.menuTableReact.delete")}
-												</button>
+												<RowMenu name={item.title}>
+													<button
+														type="button"
+														className={ROW_MENU_DANGER}
+														onClick={() => handleDelete(item)}
+													>
+														{t("admin.menuTableReact.delete")}
+													</button>
+												</RowMenu>
 											</div>
 										)}
 									</td>
@@ -620,13 +649,15 @@ export const MenuTable = (props: MenuTableProps) => {
 														{t("admin.menuTableReact.edit")}
 													</button>
 												)}
-												<button
-													type="button"
-													className="text-red-500 hover:text-red-700"
-													onClick={() => handleDelete(item)}
-												>
-													{t("admin.menuTableReact.delete")}
-												</button>
+												<RowMenu name={item.title}>
+													<button
+														type="button"
+														className={ROW_MENU_DANGER}
+														onClick={() => handleDelete(item)}
+													>
+														{t("admin.menuTableReact.delete")}
+													</button>
+												</RowMenu>
 											</div>
 										)}
 									</td>
@@ -779,13 +810,15 @@ export const MenuTable = (props: MenuTableProps) => {
 											>
 												{t("admin.menuTableReact.edit")}
 											</button>
-											<button
-												type="button"
-												className="text-red-600 hover:text-red-900"
-												onClick={() => handleDelete(item)}
-											>
-												{t("admin.menuTableReact.delete")}
-											</button>
+											<RowMenu name={item.title}>
+												<button
+													type="button"
+													className={ROW_MENU_DANGER}
+													onClick={() => handleDelete(item)}
+												>
+													{t("admin.menuTableReact.delete")}
+												</button>
+											</RowMenu>
 										</div>
 									</td>
 								</SortableRow>
@@ -853,6 +886,53 @@ export const MenuTable = (props: MenuTableProps) => {
 						</form>
 					))}
 			</div>
+			{confirming && (
+				// Same look as the admin's confirm dialog (ConfirmButton + Modal).
+				// biome-ignore lint/a11y/noStaticElementInteractions: the backdrop closes on click and Escape, like the Modal
+				<div
+					className="fixed inset-0 z-100 flex items-center justify-center bg-black/60 px-4"
+					onClick={(e) => {
+						if (e.target === e.currentTarget) setConfirming(null);
+					}}
+					onKeyDown={(e) => {
+						if (e.key === "Escape") setConfirming(null);
+					}}
+				>
+					<div
+						role="dialog"
+						aria-modal="true"
+						aria-labelledby="menu-confirm-title"
+						className="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6 space-y-4"
+					>
+						<h2
+							id="menu-confirm-title"
+							className="font-semibold text-xl text-text"
+						>
+							{t("admin.menuTableReact.confirmRemove", {
+								title: confirming.title,
+							})}
+						</h2>
+						<div className="flex justify-end gap-3">
+							<button
+								type="button"
+								// biome-ignore lint/a11y/noAutofocus: focus Cancel so Enter never deletes by accident
+								autoFocus
+								className="inline-flex items-center justify-center rounded-lg font-semibold px-3 py-1.5 text-sm bg-gray-200 hover:bg-gray-300 text-gray-800"
+								onClick={() => setConfirming(null)}
+							>
+								{t("core.ui.confirm.cancel")}
+							</button>
+							<button
+								type="button"
+								className="inline-flex items-center justify-center rounded-lg font-semibold px-3 py-1.5 text-sm bg-danger hover:bg-danger-dark text-white"
+								onClick={() => confirmDelete(confirming)}
+							>
+								{t("admin.menuTableReact.delete")}
+							</button>
+						</div>
+					</div>
+				</div>
+			)}
 		</DragDropProvider>
 	);
 };

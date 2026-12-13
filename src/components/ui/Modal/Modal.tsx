@@ -31,6 +31,9 @@ export const Modal = component$<ModalProps>(
 				}}
 			>
 				<div
+					role="dialog"
+					aria-modal="true"
+					aria-label={title}
 					class={`bg-white rounded-2xl shadow-2xl w-full ${sizeClasses[size]} max-h-[90vh] flex flex-col overflow-hidden`}
 					onClick$={(e) => e.stopPropagation()}
 				>

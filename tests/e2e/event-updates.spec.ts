@@ -1,7 +1,7 @@
 /**
  * The event page is the hub (spec 5.2): updates about the event (core notes and articles with
  * the event as subject) show underneath it, merged newest first. Organisers write them on the
- * event's admin Updates tab ("Write note", "Write article").
+ * event's admin Updates tab ("Write note", "Write article" open a page under the event).
  */
 import type { Browser } from "@playwright/test";
 import {
@@ -87,16 +87,15 @@ async function pageAs(
 
 const eventUrl = () => `/${CHAPTER}/events/bbq-${suffix}`;
 
-/** Opens a form with its button; retried, as a click can get lost while the page still loads. */
+/** Follows a "Write …" link of the Updates tab to its page, which shows the form. */
 async function openForm(
 	page: import("@playwright/test").Page,
-	button: string,
+	link: string,
 	form: string,
 ) {
-	await expect(async () => {
-		await page.getByRole("button", { name: button }).click();
-		await expect(page.getByTestId(form)).toBeVisible({ timeout: 3_000 });
-	}).toPass({ timeout: 20_000 });
+	await page.getByRole("link", { name: link }).click();
+	await expect(page).toHaveURL(/\/updates\/new\?type=/);
+	await expect(page.getByTestId(form)).toBeVisible({ timeout: 10_000 });
 }
 
 async function typeBody(page: import("@playwright/test").Page, text: string) {
@@ -127,6 +126,8 @@ test("an organiser writes a note and an article about the event; both show under
 			page.locator('input[name="visibility"][value="public"]'),
 		).toBeChecked();
 		await page.getByRole("button", { name: "Publish note" }).click();
+		// Back on the Updates tab, which lists it.
+		await expect(page).toHaveURL(/\/updates$/);
 		await expect(page.getByTestId("event-admin-updates")).toContainText(text, {
 			timeout: 10_000,
 		});
@@ -135,6 +136,7 @@ test("an organiser writes a note and an article about the event; both show under
 		await page.locator('input[name="title"]').fill(title);
 		await typeBody(page, `The recap of ${title}`);
 		await page.getByRole("button", { name: "Publish article" }).click();
+		await expect(page).toHaveURL(/\/updates$/);
 		await expect(page.getByTestId("event-admin-updates")).toContainText(title, {
 			timeout: 15_000,
 		});

@@ -85,15 +85,11 @@ export const ProfileTickets = component$<Props>(({ dashboard }) => {
 	const qrBust = useStore<Record<string, string>>({});
 
 	return (
-		<div class="max-w-2xl mx-auto px-4 py-8">
-			<div class="mb-8">
-				<h1 class="text-3xl font-bold mb-2">
-					{t("events.profileTickets.myTicketsPurchases")}
-				</h1>
-				<p class="text-gray-600">
-					{t("events.profileTickets.viewYourTicketsAndManage")}
-				</p>
-			</div>
+		// Inside the personal pages' frame (heading and tabs come from the route).
+		<div class="max-w-3xl">
+			<p class="mb-8 text-gray-600">
+				{t("events.profileTickets.viewYourTicketsAndManage")}
+			</p>
 
 			<div class="space-y-8">
 				<QrTicketWall

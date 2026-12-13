@@ -10,6 +10,7 @@ import {
 	itemUrl,
 	matchPath,
 	publicImageUrlFromKey,
+	renderRichHtml,
 	requireCanonicalUrl,
 	requirements,
 	reviews,
@@ -293,7 +294,8 @@ export async function loadEventPage(
 		checkoutUrl: `${url}/checkout`,
 		photosUrl: `${url}/photos`,
 		title: event.title,
-		body: event.body,
+		// Cleaned on saving; links stored as references are resolved here.
+		body: await renderRichHtml(event.body),
 		startDate: event.startDate,
 		endDate: event.endDate,
 		locationType: event.locationType,

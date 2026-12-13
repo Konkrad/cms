@@ -56,8 +56,12 @@ const toFieldId = (value: string): string => {
 };
 
 export const formValidationService = {
-	parseSimpleFields(raw: unknown): SimpleField[] {
-		const arr = z.array(simpleFieldSchema).min(1).parse(raw);
+	/** `allowEmpty`: a workflow form may have no questions (its step is then skipped). */
+	parseSimpleFields(raw: unknown, { allowEmpty = false } = {}): SimpleField[] {
+		const arr = z
+			.array(simpleFieldSchema)
+			.min(allowEmpty ? 0 : 1)
+			.parse(raw);
 
 		for (const field of arr) {
 			if (
@@ -114,7 +118,11 @@ export const formValidationService = {
 		};
 	},
 
-	validateSurveyJson(raw: unknown): Record<string, any> {
+	/** `allowEmpty`: a workflow form may have no questions (its step is then skipped). */
+	validateSurveyJson(
+		raw: unknown,
+		{ allowEmpty = false } = {},
+	): Record<string, any> {
 		const parsed = baseSurveySchema.passthrough().parse(raw);
 
 		const model = new Model(parsed as any);
@@ -123,7 +131,7 @@ export const formValidationService = {
 		}
 
 		const questions = model.getAllQuestions();
-		if (!questions || questions.length === 0) {
+		if (!allowEmpty && (!questions || questions.length === 0)) {
 			throw new Error("Survey must have at least one question.");
 		}
 
@@ -131,7 +139,7 @@ export const formValidationService = {
 	},
 
 	extractSimpleFieldsFromSurvey(raw: unknown): SimpleField[] {
-		const survey = this.validateSurveyJson(raw);
+		const survey = this.validateSurveyJson(raw, { allowEmpty: true });
 		const firstPage = Array.isArray(survey.pages) ? survey.pages[0] : undefined;
 		const elements = Array.isArray(firstPage?.elements)
 			? firstPage.elements

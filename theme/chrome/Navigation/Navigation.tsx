@@ -156,6 +156,17 @@ export const Navigation = component$<{
 											</span>
 										)}
 										{user.displayName}
+										{user.waiting > 0 && (
+											<span
+												class="ml-1 rounded-full bg-primary px-1.5 text-xs font-semibold text-white"
+												data-testid="profile-menu-waiting"
+												title={t("theme.navigation.waitingForYou", {
+													count: user.waiting,
+												})}
+											>
+												{user.waiting}
+											</span>
+										)}
 										<svg
 											aria-hidden="true"
 											class="ml-2 h-4 w-4"
@@ -176,9 +187,20 @@ export const Navigation = component$<{
 										<div class="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg py-1 z-50">
 											<Link
 												href="/profile"
-												class="block px-4 py-2 text-text-secondary hover:bg-bg-muted"
+												class="flex items-center justify-between px-4 py-2 text-text-secondary hover:bg-bg-muted"
 											>
 												{t("theme.navigation.myProfile")}
+												{user.waiting > 0 && (
+													<span class="rounded-full bg-primary px-1.5 text-xs font-semibold text-white">
+														{user.waiting}
+													</span>
+												)}
+											</Link>
+											<Link
+												href="/profile/settings"
+												class="block px-4 py-2 text-text-secondary hover:bg-bg-muted"
+											>
+												{t("theme.navigation.settings")}
 											</Link>
 											{user.links.map((link) => (
 												<Link
@@ -290,6 +312,16 @@ export const Navigation = component$<{
 										</span>
 									)}
 									<span class="font-medium text-text">{user.displayName}</span>
+									{user.waiting > 0 && (
+										<span
+											class="rounded-full bg-primary px-1.5 text-xs font-semibold text-white"
+											title={t("theme.navigation.waitingForYou", {
+												count: user.waiting,
+											})}
+										>
+											{user.waiting}
+										</span>
+									)}
 								</div>
 								<Chevron open={openMobileSubmenu.value === "user"} />
 							</button>
@@ -300,6 +332,12 @@ export const Navigation = component$<{
 										class="block px-4 py-3 text-text-secondary hover:bg-bg-muted"
 									>
 										{t("theme.navigation.myProfile")}
+									</a>
+									<a
+										href="/profile/settings"
+										class="block px-4 py-3 text-text-secondary hover:bg-bg-muted"
+									>
+										{t("theme.navigation.settings")}
 									</a>
 									{user.links.map((link) => (
 										<a

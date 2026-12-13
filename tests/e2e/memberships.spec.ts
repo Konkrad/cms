@@ -10,6 +10,7 @@ import {
 	createUserSession,
 	expect,
 	openDb,
+	openRowMenu,
 	test,
 } from "../fixtures";
 
@@ -31,10 +32,15 @@ test("admin can set a user membership tier to associated", async ({
 	guestPage: page,
 }) => {
 	const admin = createUserSession("admin");
-	const member = createUserSession("user");
+	// A name of its own, so the paged users list finds the row by search.
+	const family = `Tier${Date.now()}`;
+	const member = createUserSession("user", "e2e", {
+		name: "Member",
+		familyName: family,
+	});
 	try {
 		await loginAs(page, admin.sessionToken);
-		await page.goto("/admin/root/users");
+		await page.goto(`/admin/root/users?search=${family}`);
 
 		// Find the member's row by their profile link (unique per user ID)
 		const row = page.locator("tr", {
@@ -42,11 +48,10 @@ test("admin can set a user membership tier to associated", async ({
 		});
 		await expect(row).toBeVisible({ timeout: 10_000 });
 
-		// Open the ⋮ actions menu
-		await row.locator("button").last().click();
+		await openRowMenu(row);
 
 		// Click "Set: Associated member" in the dropdown
-		await page.locator("button:has-text('Set: Associated member')").click();
+		await row.locator("button:has-text('Set: Associated member')").click();
 		await page.waitForLoadState("networkidle");
 
 		const db = openDb();
@@ -70,22 +75,26 @@ test("admin can upgrade a user from associated to full", async ({
 	guestPage: page,
 }) => {
 	const admin = createUserSession("admin");
-	const member = createUserSession("user");
+	// A name of its own, so the paged users list finds the row by search.
+	const family = `Tier${Date.now()}`;
+	const member = createUserSession("user", "e2e", {
+		name: "Member",
+		familyName: family,
+	});
 	const { cleanup: mc } = createMembershipInDb(member.userId, "associated");
 	try {
 		await loginAs(page, admin.sessionToken);
-		await page.goto("/admin/root/users");
+		await page.goto(`/admin/root/users?search=${family}`);
 
 		const row = page.locator("tr", {
 			has: page.locator(`a[href="/users/${member.userId}"]`),
 		});
 		await expect(row).toBeVisible({ timeout: 10_000 });
 
-		// Open the ⋮ actions menu
-		await row.locator("button").last().click();
+		await openRowMenu(row);
 
 		// Click "Set: Full member" in the dropdown
-		await page.locator("button:has-text('Set: Full member')").click();
+		await row.locator("button:has-text('Set: Full member')").click();
 		await page.waitForLoadState("networkidle");
 
 		const db = openDb();

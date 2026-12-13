@@ -1,6 +1,6 @@
 import { component$, type QRL, useStore } from "@qwik.dev/core";
 import { t } from "~/contracts/i18n";
-import type { SearchUserResult } from "~theme/routes/events/checkout/types";
+import { useUserSearch } from "~/core/users/useUserSearch";
 
 export type ParticipantFormSlot = {
 	name: string;
@@ -27,20 +27,13 @@ export const ParticipantForm = component$<ParticipantFormProps>(
 			manualMode: boolean;
 			manualName: string;
 			manualEmail: string;
-			searchQuery: string;
-			searchResults: SearchUserResult[];
-			searchLoading: boolean;
-			searchError: string;
 		}>({
 			focused: false,
 			manualMode: false,
 			manualName: "",
 			manualEmail: "",
-			searchQuery: "",
-			searchResults: [],
-			searchLoading: false,
-			searchError: "",
 		});
+		const { state: found, search$, clear$ } = useUserSearch();
 
 		const assignedCount = slots.filter(
 			(s) => s.name || s.existingUserId,
@@ -184,7 +177,7 @@ export const ParticipantForm = component$<ParticipantFormProps>(
 							<div>
 								<input
 									type="text"
-									value={ui.searchQuery}
+									value={found.query}
 									class="w-full px-3 py-2 border rounded-lg text-sm"
 									placeholder={t(
 										"theme.participantForm.searchParticipantByName",
@@ -195,65 +188,23 @@ export const ParticipantForm = component$<ParticipantFormProps>(
 									onBlur$={() => {
 										ui.focused = false;
 									}}
-									onInput$={async (_, el) => {
-										const q = el.value;
-										ui.searchQuery = q;
-
-										if (q.trim().length < 2) {
-											ui.searchResults = [];
-											ui.searchLoading = false;
-											ui.searchError = "";
-											return;
-										}
-
-										ui.searchLoading = true;
-										ui.searchError = "";
-
-										try {
-											const resp = await fetch(
-												`/api/users/search?q=${encodeURIComponent(q.trim())}`,
-												{
-													method: "GET",
-													credentials: "same-origin",
-													headers: { Accept: "application/json" },
-												},
-											);
-
-											if (!resp.ok) {
-												ui.searchResults = [];
-												ui.searchError =
-													resp.status === 401
-														? t("theme.participantForm.pleaseLogInAgainTo")
-														: t(
-																"theme.participantForm.userSearchFailedPleaseTry",
-															);
-												return;
-											}
-
-											const payload = await resp.json();
-											ui.searchResults = (payload?.users ||
-												[]) as SearchUserResult[];
-										} catch {
-											ui.searchResults = [];
-											ui.searchError = t(
-												"theme.participantForm.userSearchFailedPleaseTry",
-											);
-										} finally {
-											ui.searchLoading = false;
-										}
-									}}
+									onInput$={(_, el) => search$(el.value)}
 								/>
 
-								{ui.searchLoading && (
+								{found.loading && (
 									<p class="text-xs text-text-muted mt-1">
 										{t("theme.participantForm.searching")}
 									</p>
 								)}
-								{!ui.searchLoading && ui.searchError && (
-									<p class="text-xs text-error mt-1">{ui.searchError}</p>
+								{!found.loading && found.error && (
+									<p class="text-xs text-error mt-1">
+										{found.error === "login"
+											? t("theme.participantForm.pleaseLogInAgainTo")
+											: t("theme.participantForm.userSearchFailedPleaseTry")}
+									</p>
 								)}
 
-								{(ui.focused || ui.searchResults.length > 0) && (
+								{(ui.focused || found.results.length > 0) && (
 									<div class="border rounded-lg overflow-hidden mt-1">
 										{/* Manual entry — always first */}
 										<button
@@ -265,8 +216,7 @@ export const ParticipantForm = component$<ParticipantFormProps>(
 											onClick$={() => {
 												ui.manualMode = true;
 												ui.focused = false;
-												ui.searchQuery = "";
-												ui.searchResults = [];
+												clear$();
 											}}
 										>
 											<div class="w-8 h-8 rounded-full bg-bg-muted flex items-center justify-center flex-shrink-0 text-text-muted text-lg leading-none">
@@ -283,7 +233,7 @@ export const ParticipantForm = component$<ParticipantFormProps>(
 										</button>
 
 										{/* Search results */}
-										{ui.searchResults.map((user) => (
+										{found.results.map((user) => (
 											<button
 												key={user.id}
 												type="button"
@@ -314,8 +264,7 @@ export const ParticipantForm = component$<ParticipantFormProps>(
 														};
 													});
 													onSlotsChange$(next);
-													ui.searchQuery = "";
-													ui.searchResults = [];
+													clear$();
 													ui.focused = false;
 												}}
 											>
@@ -339,7 +288,7 @@ export const ParticipantForm = component$<ParticipantFormProps>(
 										))}
 
 										{/* Previously added quick-picks (shown only when no search results) */}
-										{ui.searchResults.length === 0 &&
+										{found.results.length === 0 &&
 											previouslyAdded.length > 0 && (
 												<>
 													<p class="px-3 py-1.5 text-xs font-semibold text-text-muted uppercase tracking-wide bg-bg">

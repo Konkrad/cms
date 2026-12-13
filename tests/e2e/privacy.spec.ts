@@ -55,18 +55,14 @@ test.describe("Privacy — page payloads", () => {
 		try {
 			await loginAs(page, admin.sessionToken);
 			for (const sub of [
+				"overview",
 				"details",
-				"edit",
-				"tickets",
-				"attendance",
-				"transactions",
-				"participation",
-				"products",
-				"comp-tickets",
+				"signup",
+				"people",
+				"orders",
+				"updates",
+				"photos",
 				"scan",
-				"statistics",
-				"who-came",
-				"organizers",
 			]) {
 				const res = await page.goto(`/admin/root/events/${ev.eventId}/${sub}`);
 				expect(res?.status(), sub).toBeLessThan(400);

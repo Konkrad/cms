@@ -3,12 +3,14 @@
  * status, linked to the item, with a refund through the provider (stripe-mock).
  */
 import {
+	confirmInDialog,
 	createPendingTicketPaymentInDb,
 	createTestEventWithProduct,
 	createUserSession,
 	expect,
 	getPaymentById,
 	getTransactionStatus,
+	openRowMenu,
 	requireModules,
 	test,
 } from "../fixtures";
@@ -38,8 +40,12 @@ test.describe("Admin payments", () => {
 		const row = page.locator(`tr[data-payment-id="${pending.paymentId}"]`);
 		try {
 			await page.goto("/admin/root/payments");
-			await expect(page.locator("h2", { hasText: "Payments" })).toBeVisible();
-			await expect(row).toContainText("pending");
+			await expect(
+				page
+					.getByTestId("page-header")
+					.getByRole("heading", { name: "Payments" }),
+			).toBeVisible();
+			await expect(row).toContainText("Waiting for payment");
 			await expect(row).toContainText("events.tickets");
 			await expect(row).toContainText("Paula Payer");
 			await expect(row).toContainText("€9.00");
@@ -64,7 +70,9 @@ test.describe("Admin payments", () => {
 				})
 				.toBe("paid");
 			await page.goto("/admin/root/payments?status=paid");
+			await openRowMenu(row);
 			await row.getByRole("button", { name: "Refund" }).click();
+			await confirmInDialog(page);
 			await expect
 				.poll(() => getPaymentById(pending.paymentId)?.status)
 				.toBe("refunded");

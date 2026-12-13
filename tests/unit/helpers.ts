@@ -4,10 +4,10 @@
  * a cleanup() function — call it in afterEach / afterAll.
  */
 
+import crypto from "node:crypto";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import Database from "better-sqlite3";
-import crypto from "crypto";
-import path from "path";
-import { fileURLToPath } from "url";
 
 const ROOT = path.resolve(
 	path.dirname(fileURLToPath(import.meta.url)),
@@ -64,7 +64,7 @@ export function createTestUser(overrides: Record<string, unknown> = {}): {
 				.prepare("DELETE FROM user_qualifications WHERE user_id = ?")
 				.run(userId);
 			db2.prepare("DELETE FROM user_memberships WHERE user_id = ?").run(userId);
-			db2.prepare("DELETE FROM user_tags WHERE user_id = ?").run(userId);
+			db2.prepare("DELETE FROM user_badges WHERE user_id = ?").run(userId);
 			db2
 				.prepare("DELETE FROM participation_status WHERE user_id = ?")
 				.run(userId);
@@ -206,36 +206,6 @@ export function createTestMembership(
 			db2
 				.prepare("DELETE FROM user_memberships WHERE id = ?")
 				.run(membershipId);
-			db2.close();
-		},
-	};
-}
-
-export function createTestTag(
-	userId: string,
-	slug: string,
-	overrides: Record<string, unknown> = {},
-): { tagId: string; cleanup: () => void } {
-	const db = openDb();
-	const tagId = crypto.randomUUID();
-	db.prepare(
-		`INSERT INTO user_tags (id, user_id, slug, label, category, source_type, granted_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
-	).run(
-		tagId,
-		userId,
-		slug,
-		(overrides.label as string) ?? "Test Tag",
-		(overrides.category as string) ?? "custom",
-		(overrides.sourceType as string) ?? "manual",
-		new Date().toISOString(),
-	);
-	db.close();
-	return {
-		tagId,
-		cleanup() {
-			const db2 = openDb();
-			db2.prepare("DELETE FROM user_tags WHERE id = ?").run(tagId);
 			db2.close();
 		},
 	};
@@ -435,6 +405,21 @@ export interface EmailMessage {
 	text: string;
 }
 
+/**
+ * GETs a mailpit API path as JSON. Mailpit can list a message a moment before it serves it
+ * (404 in between), so a failed answer is retried for a few seconds.
+ */
+export async function mailpitJson<T>(apiPath: string): Promise<T> {
+	const apiUrl = process.env.MAILPIT_API_URL ?? "http://localhost:8025";
+	for (let attempt = 0; ; attempt++) {
+		const res = await fetch(`${apiUrl}${apiPath}`);
+		if (res.ok) return (await res.json()) as T;
+		if (attempt >= 20)
+			throw new Error(`mailpit ${apiPath}: ${res.status} ${await res.text()}`);
+		await new Promise((r) => setTimeout(r, 150));
+	}
+}
+
 /** Poll mailpit until an email arrives for `recipient`. Timeout in ms. */
 export async function waitForEmail(
 	recipient: string,
@@ -453,8 +438,9 @@ export async function waitForEmail(
 		);
 
 		if (found) {
-			const full = await fetch(`${apiUrl}/api/v1/message/${found.ID}`);
-			const msg = (await full.json()) as { HTML?: string; Text?: string };
+			const msg = await mailpitJson<{ HTML?: string; Text?: string }>(
+				`/api/v1/message/${found.ID}`,
+			);
 			return { html: msg.HTML ?? "", text: msg.Text ?? "" };
 		}
 
@@ -464,8 +450,68 @@ export async function waitForEmail(
 	throw new Error(`No email for ${recipient} after ${timeout}ms`);
 }
 
-/** Delete all mailpit messages (call before tests that check for emails). */
-export async function clearMailpit(): Promise<void> {
+/**
+ * Deletes the mailpit messages to `recipient`. Only those: test files run in parallel and
+ * share the one mailpit, so deleting everything would remove other files' emails.
+ */
+export async function clearMailpit(recipient: string): Promise<void> {
 	const apiUrl = process.env.MAILPIT_API_URL ?? "http://localhost:8025";
-	await fetch(`${apiUrl}/api/v1/messages`, { method: "DELETE" });
+	await fetch(
+		`${apiUrl}/api/v1/search?query=${encodeURIComponent(`to:"${recipient}"`)}`,
+		{ method: "DELETE" },
+	);
+}
+
+/**
+ * Makes a new form with these questions the organisation's form of `purpose` for a test, or
+ * leaves the workflow without one (`null`: its step is skipped). The forms it replaces are set
+ * aside and come back with `restore`.
+ */
+export function setWorkflowForm(
+	purpose: string,
+	schema: Record<string, unknown> | null,
+): { formId: string | null; restore: () => void } {
+	const rootId = ensureRootScope();
+	const db = openDb();
+	const aside = `${purpose}.aside-${crypto.randomUUID().slice(0, 8)}`;
+	const hidden = db
+		.prepare("SELECT id FROM forms WHERE purpose = ?")
+		.all(purpose) as Array<{ id: string }>;
+	db.prepare("UPDATE forms SET purpose = ? WHERE purpose = ?").run(
+		aside,
+		purpose,
+	);
+	let formId: string | null = null;
+	if (schema) {
+		formId = crypto.randomUUID();
+		const now = new Date().toISOString();
+		db.prepare(
+			"INSERT INTO forms (id, scope_id, title, slug, schema, purpose, visibility, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 'private', ?, ?)",
+		).run(
+			formId,
+			rootId,
+			`Workflow ${purpose}`,
+			`workflow-${formId.slice(0, 8)}`,
+			JSON.stringify(schema),
+			purpose,
+			now,
+			now,
+		);
+	}
+	db.close();
+	return {
+		formId,
+		restore() {
+			const db2 = openDb();
+			if (formId) {
+				db2.prepare("DELETE FROM form_results WHERE form_id = ?").run(formId);
+				db2.prepare("DELETE FROM forms WHERE id = ?").run(formId);
+			}
+			for (const { id } of hidden)
+				db2
+					.prepare("UPDATE forms SET purpose = ? WHERE id = ?")
+					.run(purpose, id);
+			db2.close();
+		},
+	};
 }

@@ -169,12 +169,7 @@ export const StepsEditor = component$<StepsEditorProps>(
 				))}
 
 				<div>
-					<Button
-						type="button"
-						variant="secondary"
-						size="sm"
-						onClick$={addStep$}
-					>
+					<Button type="button" variant="secondary" onClick$={addStep$}>
 						{t("deals.admin.stepsEditor.addStep")}
 					</Button>
 				</div>

@@ -25,8 +25,11 @@ export async function loadAdminQualifications(event: RequestEventLoader) {
 			const now = new Date().toISOString();
 			const activeTokens = tokens.filter((tok) => tok.expiresAt > now);
 			const withQr = await Promise.all(
+				// Only what the dialog shows: the code's address is the token itself, so admins
+				// share it as the QR image and its link, never as a separate field.
 				activeTokens.map(async (tok) => ({
-					...tok,
+					id: tok.id,
+					expiresAt: tok.expiresAt,
 					qrDataUrl: await QRCode.toDataURL(
 						`${baseUrl}/qualifications/verify/${tok.token}`,
 						{ width: 280, margin: 2, errorCorrectionLevel: "H" },

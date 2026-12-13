@@ -8,14 +8,16 @@ export const dealsModule = defineModule({
 	id: "deals",
 	schema: dealsSchema,
 	pages: dealsPages,
-	// Deals are owned by a scope; each scope's admin manages its own and its subtree's.
+	// Deals are owned by a scope but managed in the organisation's admin only.
 	admin: {
 		sections: [
 			{
 				path: "deals",
 				label: t("deals.module.deals"),
-				order: 100,
-				scopes: "all",
+				group: "more",
+				order: 30,
+				// The organisation's admin only, not every chapter's (2026-12).
+				scopes: "root",
 			},
 		],
 	},

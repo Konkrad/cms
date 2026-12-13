@@ -772,11 +772,16 @@ async function seedDemo(ctx: SeedContext): Promise<void> {
 				.map((l) => [l.id, l.email]),
 		);
 
-		function pickBuyers(n: number): string[] {
-			return [...bulkUserPool].sort(() => Math.random() - 0.5).slice(0, n);
+		function pickBuyers(
+			n: number,
+			pool: readonly string[] = bulkUserPool,
+		): string[] {
+			return [...pool].sort(() => Math.random() - 0.5).slice(0, n);
 		}
 
 		function seedHistoricalEvent(opts: {
+			/** Who created (organises) it; the admin when left out. */
+			organiserId?: string;
 			title: string;
 			body: string;
 			groupSlug: string | null;
@@ -789,6 +794,8 @@ async function seedDemo(ctx: SeedContext): Promise<void> {
 			longitude: string;
 			locationType: "in-person" | "online";
 			onlineUrl?: string;
+			/** Who bought the tickets (default: anyone); only seeded bulk users. */
+			buyers?: readonly string[];
 			products: Array<{
 				name: string;
 				price: number;
@@ -831,7 +838,7 @@ async function seedDemo(ctx: SeedContext): Promise<void> {
 					longitude: opts.longitude,
 					latitude: opts.latitude,
 					onlineUrl: opts.onlineUrl ?? null,
-					userId: adminUser.id,
+					userId: opts.organiserId ?? adminUser.id,
 					scopeId: opts.groupSlug ? groupIds[opts.groupSlug] : rootScope.id,
 					visibility: "public",
 					createdAt,
@@ -876,7 +883,10 @@ async function seedDemo(ctx: SeedContext): Promise<void> {
 					})
 					.run();
 
-				for (const buyerId of pickBuyers(product.attendees)) {
+				for (const buyerId of pickBuyers(
+					product.attendees,
+					opts.buyers?.filter((id) => bulkUserById.has(id)),
+				)) {
 					const buyer = bulkUserById.get(buyerId)!;
 					const buyerEmail = buyer.loginId
 						? (loginEmailById.get(buyer.loginId) ?? null)
@@ -1263,6 +1273,157 @@ async function seedDemo(ctx: SeedContext): Promise<void> {
 				{ name: "Workshop Ticket", price: 12, capacity: 30, attendees: 27 },
 			],
 		});
+
+		// ── A calendar for every chapter and region ──────────────────────────────
+		// Each chapter and region gets events of its own: four in the last twelve months that
+		// its members came to (tickets scanned at the door) and two coming up that its members
+		// answered, so every scope's admin, event list and statistics have something to show.
+		{
+			const allScopes = db.select().from(schema.scopes).all();
+			const nameById = new Map(allScopes.map((s) => [s.id, s.name]));
+			const membersStmt = sqlite.prepare(
+				"SELECT DISTINCT m.user_id AS id FROM scope_memberships m JOIN scopes s ON s.id = m.scope_id WHERE s.id = ? OR s.parent_id = ?",
+			);
+			// A scope's events are organised by its first representative (the admin when it has
+			// none), so the admin sees chapter events as a manager, not as their organiser.
+			const representativeStmt = sqlite.prepare(
+				"SELECT user_id AS id FROM scope_roles WHERE scope_id = ? AND role = 'representative' ORDER BY created_at LIMIT 1",
+			);
+			const pastTemplates = [
+				{ title: "Monthly Meetup", hours: 3, price: 0 },
+				{ title: "Skills Workshop", hours: 4, price: 10 },
+				{ title: "Members Dinner", hours: 3, price: 25 },
+				{ title: "Pub Quiz", hours: 3, price: 0 },
+			];
+			const regionPast = [
+				{ title: "Regional Assembly", hours: 5, price: 0 },
+				{ title: "Regional Summer Festival", hours: 8, price: 15 },
+				{ title: "Regional Leadership Day", hours: 6, price: 0 },
+				{ title: "Regional Winter Gathering", hours: 4, price: 10 },
+			];
+			const upcomingTemplates = [
+				{ title: "Monthly Meetup", hours: 3, visibility: "public" as const },
+				{ title: "Welcome Evening", hours: 2, visibility: "members" as const },
+			];
+			const regionUpcoming = [
+				{
+					title: "Regional Assembly",
+					hours: 5,
+					visibility: "members" as const,
+				},
+				{
+					title: "Regional Hackathon",
+					hours: 8,
+					visibility: "public" as const,
+				},
+			];
+			let calendarEvents = 0;
+			let calendarAnswers = 0;
+			const scopesBelow = allScopes
+				.filter((s) => s.parentId !== null)
+				.sort((a, b) => a.path.localeCompare(b.path));
+			for (const [i, scope] of scopesBelow.entries()) {
+				const isRegion = scope.kind === "region";
+				const members = (
+					membersStmt.all(scope.id, scope.id) as Array<{ id: string }>
+				).map((r) => r.id);
+				if (members.length === 0) continue;
+				const country = isRegion
+					? scope.name
+					: (nameById.get(scope.parentId ?? "") ?? "");
+				const place = {
+					city: scope.name,
+					country,
+					address: `Community Centre, ${scope.name}`,
+					latitude: "50.1109",
+					longitude: "8.6821",
+				};
+				// Spread the dates so the scopes do not all meet on the same day.
+				const shift = (i * 7) % 24;
+				const organiserId =
+					(representativeStmt.get(scope.id) as { id: string } | undefined)
+						?.id ?? adminUser.id;
+
+				for (const [k, tpl] of (isRegion
+					? regionPast
+					: pastTemplates
+				).entries()) {
+					const startDate = daysFromNow(-(330 - k * 95 - shift));
+					const attendees = Math.max(
+						3,
+						Math.round(members.length * (0.12 + Math.random() * 0.2)),
+					);
+					seedHistoricalEvent({
+						organiserId,
+						title: `${scope.name}: ${tpl.title} ${startDate.slice(0, 7)}`,
+						body: p(faker.lorem.paragraph()),
+						groupSlug: scope.slug,
+						startDate,
+						durationHours: tpl.hours,
+						...place,
+						locationType: "in-person",
+						buyers: members,
+						products: [
+							{
+								name: tpl.price > 0 ? "Ticket" : "Free ticket",
+								price: tpl.price,
+								capacity: attendees + 10,
+								attendees,
+							},
+						],
+					});
+					calendarEvents++;
+				}
+
+				for (const [k, tpl] of (isRegion
+					? regionUpcoming
+					: upcomingTemplates
+				).entries()) {
+					const startDate = daysFromNow(9 + k * 28 + (shift % 14));
+					const title = `${scope.name}: ${tpl.title}`;
+					const eventId = uuid();
+					db.insert(schema.events)
+						.values({
+							id: eventId,
+							title,
+							slug: seedEventSlug(scope.id, title),
+							body: p(faker.lorem.paragraph()),
+							startDate,
+							endDate: new Date(
+								new Date(startDate).getTime() + tpl.hours * 3_600_000,
+							).toISOString(),
+							locationType: "in-person",
+							...place,
+							onlineUrl: null,
+							userId: organiserId,
+							scopeId: scope.id,
+							visibility: tpl.visibility,
+							createdAt: daysFromNow(-20),
+							updatedAt: daysFromNow(-20),
+						})
+						.run();
+					calendarEvents++;
+					// About a quarter of the members answer: mostly yes, some maybe or no.
+					for (const userId of members) {
+						const r = Math.random();
+						if (r > 0.25) continue;
+						db.insert(schema.participationStatus)
+							.values({
+								id: uuid(),
+								userId,
+								eventId,
+								status: r < 0.16 ? "yes" : r < 0.21 ? "maybe" : "no",
+								updatedAt: daysFromNow(-Math.ceil(Math.random() * 14)),
+							})
+							.run();
+						calendarAnswers++;
+					}
+				}
+			}
+			console.log(
+				`  chapter and region calendars seeded (${calendarEvents} events, ${calendarAnswers} answers)`,
+			);
+		}
 
 		const pastCount = db
 			.select()

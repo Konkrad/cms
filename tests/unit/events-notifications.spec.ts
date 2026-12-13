@@ -16,7 +16,12 @@ import {
 	startTelegramMock,
 	stopTelegramMock,
 } from "../utils/telegram-mock";
-import { createTestEvent, createTestUser, openDb } from "./helpers";
+import {
+	createTestEvent,
+	createTestUser,
+	mailpitJson,
+	openDb,
+} from "./helpers";
 
 const TELEGRAM_PORT = 8097;
 // Before ~/env is loaded: route the Telegram channel to the mock server.
@@ -148,14 +153,10 @@ describe("events notifications after a paid ticket", () => {
 		]);
 
 		// Email: subject, greeting, ticket QR links (current uuids, read at send time).
-		const search = (await (
-			await fetch(
-				`${mailpit}/api/v1/search?query=${encodeURIComponent(`to:"${buyerEmail}"`)}`,
-			)
-		).json()) as { messages: Array<{ ID: string }> };
-		const message = (await (
-			await fetch(`${mailpit}/api/v1/message/${search.messages[0].ID}`)
-		).json()) as {
+		const search = await mailpitJson<{ messages: Array<{ ID: string }> }>(
+			`/api/v1/search?query=${encodeURIComponent(`to:"${buyerEmail}"`)}`,
+		);
+		const message = await mailpitJson<{
 			Subject: string;
 			HTML: string;
 			Text: string;
@@ -164,7 +165,7 @@ describe("events notifications after a paid ticket", () => {
 				ContentType: string;
 				PartID: string;
 			}>;
-		};
+		}>(`/api/v1/message/${search.messages[0].ID}`);
 		expect(message.Subject).toBe(`Your tickets for ${title}`);
 		expect(message.Text).toContain("Hello Ada!");
 		expect(message.Text).toContain("Purchase Confirmed");

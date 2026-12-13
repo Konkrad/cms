@@ -10,7 +10,13 @@
  * and removes all three rows automatically after the test.
  */
 
-import { type BrowserContext, test as base, type Page } from "@playwright/test";
+import {
+	type BrowserContext,
+	test as base,
+	expect,
+	type Locator,
+	type Page,
+} from "@playwright/test";
 import Database from "better-sqlite3";
 import { execSync } from "child_process";
 import crypto from "crypto";
@@ -153,7 +159,7 @@ function deleteUserCascade(
 	db.prepare("DELETE FROM election_applications WHERE user_id = ?").run(userId);
 	db.prepare("DELETE FROM user_qualifications WHERE user_id = ?").run(userId);
 	db.prepare("DELETE FROM user_memberships WHERE user_id = ?").run(userId);
-	db.prepare("DELETE FROM user_tags WHERE user_id = ?").run(userId);
+	db.prepare("DELETE FROM user_badges WHERE user_id = ?").run(userId);
 	db.prepare("DELETE FROM notification_outbox WHERE recipient_user_id = ?").run(
 		userId,
 	);
@@ -338,26 +344,29 @@ export function setRequirementVersion(
 }
 
 /**
- * Sets (or clears, with null) the root's active onboarding form (`core.onboarding`); returns
- * the previously active form id so the test can restore it.
+ * Empties the organisation's onboarding form (`core.onboarding`), so its step is skipped;
+ * returns a function that puts its questions back.
  */
-export function setActiveOnboardingForm(formId: string | null): string | null {
+export function emptyOnboardingForm(): () => void {
 	const db = openDb();
-	const rootId = rootScopeId(db);
-	const previous = db
+	const form = db
 		.prepare(
-			"SELECT form_id AS formId FROM form_assignments WHERE purpose = 'core.onboarding' AND scope_id = ?",
+			"SELECT id, schema FROM forms WHERE purpose = 'core.onboarding' AND scope_id = ? ORDER BY created_at LIMIT 1",
 		)
-		.get(rootId) as { formId: string } | undefined;
-	db.prepare(
-		"DELETE FROM form_assignments WHERE purpose = 'core.onboarding' AND scope_id = ?",
-	).run(rootId);
-	if (formId)
-		db.prepare(
-			"INSERT INTO form_assignments (purpose, scope_id, form_id, updated_at) VALUES ('core.onboarding', ?, ?, ?)",
-		).run(rootId, formId, new Date().toISOString());
+		.get(rootScopeId(db)) as { id: string; schema: string } | undefined;
+	if (!form) throw new Error("no onboarding form: run npm run db:seed:test");
+	db.prepare("UPDATE forms SET schema = ? WHERE id = ?").run(
+		JSON.stringify({ pages: [{ name: "page1", elements: [] }] }),
+		form.id,
+	);
 	db.close();
-	return previous?.formId ?? null;
+	return () => {
+		const db2 = openDb();
+		db2
+			.prepare("UPDATE forms SET schema = ? WHERE id = ?")
+			.run(form.schema, form.id);
+		db2.close();
+	};
 }
 
 export { REQUIREMENT_VERSIONS };
@@ -369,6 +378,37 @@ export type ScopeRole =
 	| "moderator"
 	| "coordinator"
 	| "representative";
+
+/** Opens a table row's ⋯ menu (`RowMenu`), where its removals live. */
+export async function openRowMenu(row: Locator): Promise<void> {
+	await row.locator("summary").click();
+}
+
+/** Answers an admin confirm dialog with its action button (the last one; Cancel is first). */
+export async function confirmInDialog(page: Page): Promise<void> {
+	await page.getByRole("dialog").getByRole("button").last().click();
+}
+
+/**
+ * Opens an "Add …" people dialog (`PersonPicker`, its button's test id), searches `name` and
+ * picks the first person whose name contains it; returns the dialog, where the page's forms are.
+ */
+export async function pickPerson(
+	page: Page,
+	buttonTestId: string,
+	name: string,
+): Promise<Locator> {
+	await page.getByTestId(buttonTestId).click();
+	const dialog = page.getByTestId("person-picker");
+	await dialog.getByRole("searchbox").fill(name);
+	await dialog
+		.getByTestId("person-results")
+		.getByRole("button", { name })
+		.first()
+		.click();
+	await expect(dialog.getByTestId("picked-person")).toContainText(name);
+	return dialog;
+}
 
 /** The `[scope]` segment of an admin URL: "/" -> "root", "/a/b/" -> "a.b". */
 export function adminSegmentOf(path: string): string {
@@ -816,7 +856,11 @@ export async function decideInReviewQueue(
 	await page.goto(`${adminBase}/reviews`);
 	const item = page.getByTestId("review-queue").locator(`[data-ref="${ref}"]`);
 	await item.first().waitFor({ timeout: 15_000 });
-	if (comment) await item.locator('textarea[name="comment"]').fill(comment);
+	if (decision === "reject") {
+		// Rejecting asks why first.
+		await item.getByTestId("reject-open").click();
+		await item.locator('textarea[name="comment"]').fill(comment ?? "Not now");
+	}
 	await item.locator(`button[name="decision"][value="${decision}"]`).click();
 	await item.first().waitFor({ state: "detached", timeout: 15_000 });
 }
@@ -2013,7 +2057,6 @@ export function createFormInDb(opts: {
 		formId,
 		cleanup() {
 			const db2 = openDb();
-			db2.prepare("DELETE FROM form_assignments WHERE form_id = ?").run(formId);
 			db2.prepare("DELETE FROM form_results WHERE form_id = ?").run(formId);
 			db2.prepare("DELETE FROM forms WHERE id = ?").run(formId);
 			db2.close();
@@ -2058,7 +2101,6 @@ export function deleteFormsByTitle(title: string): void {
 	for (const { id } of db
 		.prepare("SELECT id FROM forms WHERE title = ?")
 		.all(title) as Array<{ id: string }>) {
-		db.prepare("DELETE FROM form_assignments WHERE form_id = ?").run(id);
 		db.prepare("DELETE FROM form_results WHERE form_id = ?").run(id);
 		db.prepare("DELETE FROM forms WHERE id = ?").run(id);
 	}
@@ -2182,4 +2224,35 @@ export function getTransactionStatus(paymentId: string): string | undefined {
 		.get(paymentId) as { status: string } | undefined;
 	db.close();
 	return row?.status;
+}
+
+/** Stores an update for a user ("Updates" on their profile), as `notify` does for a notification with a site line. */
+export function createUserUpdateInDb(
+	userId: string,
+	notificationId: string,
+	data: Record<string, unknown>,
+): string {
+	const db = openDb();
+	const id = crypto.randomUUID();
+	db.prepare(
+		"INSERT INTO user_updates (id, user_id, notification_id, data, created_at) VALUES (?, ?, ?, ?, ?)",
+	).run(
+		id,
+		userId,
+		notificationId,
+		JSON.stringify(data),
+		new Date().toISOString(),
+	);
+	db.close();
+	return id;
+}
+
+/** Whether a user's update was read. */
+export function isUserUpdateRead(id: string): boolean {
+	const db = openDb();
+	const row = db
+		.prepare("SELECT read_at FROM user_updates WHERE id = ?")
+		.get(id) as { read_at: string | null } | undefined;
+	db.close();
+	return !!row?.read_at;
 }

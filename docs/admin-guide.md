@@ -1,29 +1,33 @@
 # Admin guide
 
 A tour of everything manageable in the admin area. See [Roles &
-Permissions](./roles-and-permissions.md) for who can see what. Every group
-has its own admin area (`/admin/<group>`, e.g. `/admin/germany.berlin`;
-`/admin/root` for the whole site); `/admin` opens the highest group you
-manage, and the "Switch group" menu jumps between the groups you manage.
+Permissions](./roles-and-permissions.md) for who can see what. The
+organisation and every chapter have their own admin area (`/admin/root` for
+the organisation, `/admin/<chapter>`, e.g. `/admin/germany.berlin`); `/admin`
+opens the highest one you manage. On a site with chapters, the chapter's name
+at the left of the top bar is a menu to the others you manage.
 
 The admin area deliberately looks the same on every deployment of this
 platform, regardless of the public site's branding, so this guide applies
 no matter which community or organization you're managing.
 
 ![Admin dashboard nav](./images/admin-event-create.png)
-*The admin menu of the whole site: Dashboard, Users, Reviews, Notes, Articles,
-Events, Forms, Pages, Groups, Deals, Jobs, Elections, Qualifications, Payments
-(every payment with its status, filtered by module and status, linked to its item,
-with Refund) and Notifications (failed messages, scheduled jobs and handlers). A chapter's admin
-shows Dashboard, Members, Reviews, Notes, Articles, Events, Forms, Pages, Deals,
-Jobs, Elections and Group settings, limited to that chapter and the groups below
-it.*
+*The admin menu is one bar across the top: Overview (what is waiting for you
+and the headline figures) and Reviews, then the daily work (Events,
+Notes, Articles, Members), then three menus: More (Pages, Elections, Deals,
+Jobs, Forms), Setup (Badges, Qualifications, Organisation or Chapter settings)
+and, for the organisation only, System (Payments: every payment with its
+status, filtered by module and status, linked to its item, with Refund; System
+health: failed messages, scheduled jobs and handlers). A line above every page
+shows where you are (Overview › Setup › Badges). A chapter's admin has no
+Badges and no System menu, and is limited to that chapter and the chapters
+below it.*
 
 ## Content
 
 - **Notes** — short news of the site or a group ("Doors open at 18:00"): text and
-  links only, at most 1000 characters, no title and no image. Write one in the quick
-  form at the top of the Notes list. Anything longer is an article.
+  links only, at most 1000 characters, no title and no image. Write one with
+  **New note** on the Notes list. Anything longer is an article.
 - **Articles** — long-form news with a title, an optional featured image (shown on
   the article, its card and the hero block, and when the article is shared) and full
   formatted text. Create them under Articles → New article.
@@ -32,20 +36,19 @@ it.*
   show notes only (a "short stream") or articles only; the archive has
   `/archive/notes` and `/archive/articles`. Both can be *about* an item (pick it
   under "About" when editing), such as an event: they then also show under it.
-- **Event updates** — on an event's admin page, the **Updates** tab has *Write note*
+- **Event updates** — on an event's admin page, the *Updates* tab has *Write note*
   (e.g. "Doors open at 18:00") and *Write article* (the announcement, the recap).
   They show under the event on its page, newest first.
 - **Pages** — full pages (like the homepage, "About Us," or a community's
   landing page) built with a visual, drag-and-drop page builder out of
   reusable content blocks (a hero banner, an events list, a text section,
-  and so on). Every group has its own pages, served under its address
-  (`/germany/berlin/about`); listing blocks on them show that group's
-  content. The site menus are managed on the top level only.
+  and so on). Pages and the site menus are managed on the top level only;
+  a chapter has no Pages entry.
 - **Links and addresses** — every event, note, article, job, deal and election has one
   address under the group that owns it (`/germany/berlin/events/summer-bbq`);
   the same item opened under another address is forwarded there. Links you
-  pick in a menu, a page block's link field or the "Link the selected text"
-  search above the text editor point at the item itself, not at its address:
+  pick in a menu or a page block's link field, and links to this site pasted
+  into a text, point at the item itself, not at its address:
   renaming or moving a group, or renaming a page, never breaks them, and a
   link to something that was deleted simply disappears (its text stays). In a
   menu's URL field you can also type a group as `root/germany/berlin` or its
@@ -56,9 +59,10 @@ it.*
   after review (see Reviews below). A group's pages list its own items, those of the
   groups above it (labelled with their source) and the public items of the
   groups below it.
-- **Deals** — member discounts and perks listings.
+- **Deals** — member discounts and perks listings, managed on the top level only.
 - **Jobs** — the job board. Members can submit listings from the public
-  site; they show up here as pending until an admin approves them.
+  site; they are approved in Reviews. The job board is managed on the top
+  level only; a chapter has no Jobs entry.
 
 ## Reviews
 
@@ -88,25 +92,41 @@ reviewer's comment. Coordinators see only this section. See
 
 The full event lifecycle — see [Event & Ticketing
 Flow](./event-ticketing-flow.md) for a detailed, illustrated walkthrough.
-Once an event exists, its management page has tabs for:
+The events list has a **Statistics** tab; a row opens the event. The event's
+date and status (draft, in review, published) stay under its title. Its tabs:
 
-- **Details / Edit** — title, description, date & time, location, visibility
-- **Review** — the event's state (draft, in review, published) and the
-  reviewer's comment. A representative's new public event starts as a draft:
-  fill in the proposal (the active *Event proposal* form) and submit it for
-  review; "Post an announcement note" (on by default) adds a note about the event
-  once it is approved. After the event, the organiser is asked by email (once,
-  and reminded a week later) to fill in the *Event debrief* here; the reviewer is
-  told when it is in. The proposal and debrief answers are shown here only.
-  The events list shows overdue debriefs (asked a week ago or more).
-- **Products** — ticket types and how many are available (see the
-  ticketing doc for how this works)
-- **Participation** — who's RSVP'd (separate from paid ticket sales), with each person's food preference and photo consent
-- **Tickets / Scan** — issued tickets, and the QR check-in scanner for the door
-- **Comp Tickets** — issue free tickets directly, without going through checkout
-- **Transactions** — the event's orders (paid, pending, canceled, refunded);
-  the payments themselves are under **Payments** in the site admin
-- **Photos** — the event's photo gallery
+- **Overview** — at the top a row of steps (Prepare, Approval, Sign-up,
+  Event, Photos, Debrief) shows where the event stands and links to what is
+  due now. Then what needs you: for a draft, *Submit for review* (a chapter
+  event also fills in the *Event proposal* form; "Post an announcement note" adds a
+  note once it is approved), the reviewer's comment if it was sent back, and after
+  a chapter event the *Event debrief* (asked by email once, and reminded a week
+  later; the reviewer is told when it is in). Then the figures: sign-ups, sales and
+  who came. The events list shows overdue debriefs (asked a week ago or more).
+- **Details** — what the event is, in three parts: *Content* (title, description,
+  images), *When and where*, *Visibility*; and deleting the event
+- **Sign-up** — how people sign up, one choice: **RSVP** (say "going", no limit,
+  no ticket), **Tickets** (limited places and a ticket each, free or paid), **By
+  applying** (the organisers pick; with ticket groups accepted people get a
+  ticket), or **On the organiser's own site** (a link). With tickets,
+  the ticket groups and their products follow (see the ticketing doc): each group
+  with its places taken, whether it issues QR tickets and when it is on sale
+  (**Edit** changes these), its products with sold, team tickets and places left.
+  Picking RSVP removes unsold ticket groups after Save asks to confirm; once
+  anything was sold or handed out the event stays with tickets. Organiser's site: no tickets here.
+- **People** — the applications waiting (events that take applications), then
+  one table: the **Team** (creator, organisers, volunteers, speakers, crew) above everyone signed up, with
+  whether they came, food preference and photo consent. Search, a came /
+  not yet filter, CSV export, **Scan tickets** (the QR scanner for the door) and
+  **Add to team** (a dialog: find a member as you type, pick a role and
+  optionally a free team ticket); a row's ⋯ menu changes someone's role or
+  removes them
+- **Updates** — notes and articles about the event
+- **Photos** — always there; uploads open when the event starts (until then
+  the tab says from when): upload photos; only the people who came
+  (were checked in) see them
+- **Orders** — only when the event sells tickets: paid, pending, canceled and
+  refunded orders (the payments themselves are under **System › Payments**)
 
 ## Governance
 

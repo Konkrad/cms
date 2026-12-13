@@ -1,10 +1,10 @@
 import { component$ } from "@qwik.dev/core";
 import { Form, routeAction$, z, zod$ } from "@qwik.dev/router";
 import { FormAnswerError, forms, notify, ReviewError, reviews } from "~/core";
-import { Button, FormRenderer, formatDate, t } from "~/core/ui";
-import { DEBRIEF_PURPOSE } from "../debrief";
+import { Alert, Button, FormRenderer, formatDate, t } from "~/core/ui";
+import { DEBRIEF_PURPOSE, isChapterEvent } from "../debrief";
 import { eventsService } from "../services/events";
-import { requireAdminEvent } from "./event-guards";
+import { requireEventOrganiser } from "./event-guards";
 import type { AdminEventReviewData } from "./review-data";
 
 const answersSchema = z
@@ -12,23 +12,24 @@ const answersSchema = z
 	.optional();
 
 /**
- * Submits a draft event with the active proposal form's answers (spec 5.2). Core decides
+ * Submits a draft event, a chapter event with the proposal form's answers (spec 5.2). Core decides
  * whether a review is needed: if so the event waits in review (the coordinators above are
  * emailed), otherwise it is published at once.
  */
 export const useSubmitProposal = routeAction$(
 	async (data, requestEvent) => {
-		const { user, event } = await requireAdminEvent(requestEvent);
+		// The organisers submit their event; managers who are not organisers only see it.
+		const { user, event } = await requireEventOrganiser(requestEvent);
 		if (event.status !== "draft")
 			return requestEvent.fail(400, {
 				message: t("events.admin.review.onlyADraftEventCan"),
 				fieldErrors: {} as Record<string, string>,
 			});
 		const ref = `events:event:${event.id}`;
-		const form = await forms.active(
-			{ scopeId: event.scopeId },
-			"events.proposal",
-		);
+		// Only chapter events answer the proposal form.
+		const form = (await isChapterEvent(event))
+			? await forms.active("events.proposal")
+			: null;
 		await eventsService.setAnnounceOnApproval(event.id, data.announce === "on");
 		let required: boolean;
 		try {
@@ -62,12 +63,11 @@ export const useSubmitProposal = routeAction$(
 /** Stores the organiser's debrief (the active `events.debrief` form) and tells the reviewer. */
 export const useSubmitDebrief = routeAction$(
 	async (data, requestEvent) => {
-		const { user, event } = await requireAdminEvent(requestEvent);
+		const { user, event } = await requireEventOrganiser(requestEvent);
 		const ref = `events:event:${event.id}`;
-		const form = await forms.active(
-			{ scopeId: event.scopeId },
-			DEBRIEF_PURPOSE,
-		);
+		const form = (await isChapterEvent(event))
+			? await forms.active(DEBRIEF_PURPOSE)
+			: null;
 		if (
 			!form ||
 			event.status !== "published" ||
@@ -102,53 +102,41 @@ export const useSubmitDebrief = routeAction$(
 	zod$({ answers: answersSchema }),
 );
 
-const STATUS_TEXT: Record<string, string> = {
-	draft: t("events.admin.review.draftNotVisiblePublicly"),
-	in_review: t("events.admin.review.inReviewTheCoordinatorsAbove"),
-	published: t("events.admin.review.published"),
-};
-
 type Props = { data: AdminEventReviewData };
 
+/**
+ * The top of an event's Overview: only what needs the viewer (submitting a draft, the reviewer's
+ * comment on a rejected one, the debrief of a chapter event that ended) and the answers given
+ * so far. The status itself is in the page header.
+ */
 export const AdminEventReview = component$<Props>(({ data }) => {
 	const submit = useSubmitProposal();
 	const debrief = useSubmitDebrief();
 	const debriefFailed = debrief.value?.failed ? debrief.value : null;
 	const failed = submit.value?.failed ? submit.value : null;
 	return (
-		<div class="space-y-6">
-			<section
-				class="bg-white rounded-lg shadow-sm p-6"
-				data-testid="event-review-status"
-			>
-				<h3 class="text-lg font-semibold mb-2">
-					{t("events.admin.review.status")}
-				</h3>
-				<p class="text-sm text-gray-700" data-event-status={data.event.status}>
-					{STATUS_TEXT[data.event.status]}
+		<div class="space-y-6" data-event-status={data.event.status}>
+			{submit.value?.success && (
+				<output class="block text-sm text-green-700">
+					{submit.value.inReview
+						? t("events.admin.review.sentForReview")
+						: t("events.admin.review.published")}
+				</output>
+			)}
+			{data.event.status === "draft" && !data.isOrganiser && (
+				<p
+					class="rounded-lg bg-white p-5 text-sm text-gray-600 shadow-sm"
+					data-testid="event-proposal-waiting"
+				>
+					{data.review?.status === "rejected"
+						? t("events.admin.review.organisersChangeAndResubmit")
+						: t("events.admin.review.organisersSubmit")}
 				</p>
-				{data.review?.status === "rejected" && data.review.comment && (
-					<div class="mt-3 p-3 rounded-sm bg-red-50 border border-red-200 text-sm text-red-800">
-						<p class="font-medium">
-							{t("events.admin.review.notApprovedTheReviewerWrote")}
-						</p>
-						<p class="whitespace-pre-wrap" data-testid="review-comment">
-							{data.review.comment}
-						</p>
-					</div>
-				)}
-				{submit.value?.success && (
-					<output class="block mt-3 text-sm text-green-700">
-						{submit.value.inReview
-							? t("events.admin.review.sentForReview")
-							: t("events.admin.review.published")}
-					</output>
-				)}
-			</section>
-
-			{data.event.status === "draft" && (
+			)}
+			{data.event.status === "draft" && data.isOrganiser && (
 				<section
 					class="bg-white rounded-lg shadow-sm p-6"
+					id="event-proposal"
 					data-testid="event-proposal"
 				>
 					<h3 class="text-lg font-semibold mb-1">
@@ -157,8 +145,18 @@ export const AdminEventReview = component$<Props>(({ data }) => {
 					</h3>
 					{data.proposalForm?.description && (
 						<p class="text-sm text-gray-500 mb-4">
-							{data.proposalForm.description}
+							{data.proposalForm?.description}
 						</p>
+					)}
+					{data.review?.status === "rejected" && data.review.comment && (
+						<Alert variant="error">
+							<p class="font-medium">
+								{t("events.admin.review.notApprovedTheReviewerWrote")}
+							</p>
+							<p class="whitespace-pre-wrap" data-testid="review-comment">
+								{data.review.comment}
+							</p>
+						</Alert>
 					)}
 					{failed?.message && (
 						<p class="mb-4 text-sm text-red-700" role="alert">
@@ -168,7 +166,7 @@ export const AdminEventReview = component$<Props>(({ data }) => {
 					<Form action={submit} class="space-y-5">
 						{data.proposalForm && (
 							<FormRenderer
-								questions={data.proposalForm.questions}
+								questions={data.proposalForm?.questions ?? []}
 								errors={
 									failed?.fieldErrors as Record<string, string> | undefined
 								}
@@ -189,15 +187,33 @@ export const AdminEventReview = component$<Props>(({ data }) => {
 				</section>
 			)}
 
+			{data.debriefDue && !data.isOrganiser && data.debriefOverdue && (
+				<div data-testid="event-debrief-overdue">
+					<Alert variant="warning">
+						{t("events.admin.review.debriefOverdue", {
+							date: formatDate(data.event.debriefRequestedAt ?? ""),
+						})}
+					</Alert>
+				</div>
+			)}
+			{data.debriefDue && !data.isOrganiser && !data.debriefOverdue && (
+				<p
+					class="rounded-lg bg-white p-5 text-sm text-gray-600 shadow-sm"
+					data-testid="event-debrief-waiting"
+				>
+					{t("events.admin.review.waitingForTheDebrief")}
+				</p>
+			)}
 			{data.debriefForm && !debrief.value?.success && (
 				<section
 					class="bg-white rounded-lg shadow-sm p-6"
+					id="event-debrief"
 					data-testid="event-debrief"
 				>
-					<h3 class="text-lg font-semibold mb-1">{data.debriefForm.title}</h3>
-					{data.debriefForm.description && (
+					<h3 class="text-lg font-semibold mb-1">{data.debriefForm?.title}</h3>
+					{data.debriefForm?.description && (
 						<p class="text-sm text-gray-500 mb-4">
-							{data.debriefForm.description}
+							{data.debriefForm?.description}
 						</p>
 					)}
 					{debriefFailed?.message && (
@@ -207,7 +223,7 @@ export const AdminEventReview = component$<Props>(({ data }) => {
 					)}
 					<Form action={debrief} class="space-y-5">
 						<FormRenderer
-							questions={data.debriefForm.questions}
+							questions={data.debriefForm?.questions ?? []}
 							errors={
 								debriefFailed?.fieldErrors as Record<string, string> | undefined
 							}
@@ -224,18 +240,14 @@ export const AdminEventReview = component$<Props>(({ data }) => {
 				</output>
 			)}
 
-			<section
-				class="bg-white rounded-lg shadow-sm p-6"
-				data-testid="event-form-results"
-			>
-				<h3 class="text-lg font-semibold mb-3">
-					{t("events.admin.review.proposalAndDebrief")}
-				</h3>
-				{data.results.length === 0 ? (
-					<p class="text-sm text-gray-400">
-						{t("events.admin.review.noAnswersYet")}
-					</p>
-				) : (
+			{data.results.length > 0 && (
+				<section
+					class="bg-white rounded-lg shadow-sm p-6"
+					data-testid="event-form-results"
+				>
+					<h3 class="text-lg font-semibold mb-3">
+						{t("events.admin.review.proposalAndDebrief")}
+					</h3>
 					<div class="space-y-6">
 						{data.results.map((r) => (
 							<div key={r.id} data-purpose={r.purpose ?? ""}>
@@ -257,8 +269,8 @@ export const AdminEventReview = component$<Props>(({ data }) => {
 							</div>
 						))}
 					</div>
-				)}
-			</section>
+				</section>
+			)}
 		</div>
 	);
 });

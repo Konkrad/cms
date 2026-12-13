@@ -41,7 +41,7 @@ sequenceDiagram
 - Other people only ever see a person's **public profile**: name, public thumbnail picture, badges ([[badges]]). Logged-in members also see the city and country the person lives in; guests never do. Email address, exact location, birth period, gender, food preference, photo consent and the full-size picture are private.
 - Lists of who takes part (an event's participants, a scope's members) are shown to logged-in members only; guests see just the number.
 - The member search in pickers returns names and thumbnails only, so the member list can't be harvested for email addresses.
-- Platform admins see email addresses in the users list; scope managers see members of their own scopes only.
+- Platform admins can search the users list by email address, but the list shows no addresses; scope managers see members of their own scopes only.
 
 ## Decisions
 - Email login instead of passwords: nothing to leak or reset, and every account has a verified address.

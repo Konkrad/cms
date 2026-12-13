@@ -21,7 +21,7 @@ only within one community.
 ## 2. Setting up tickets
 
 Pricing and how many spots are available are configured separately, on the
-event's Products tab, using two ideas:
+event's Sign-up tab, using two ideas:
 
 - A **ticket group** is a pool of spots — a name, a maximum capacity, an
   optional window of dates during which it can be purchased, and a switch
@@ -88,13 +88,16 @@ payment under **Payments** in the site admin, and failed handlers under
 Members can see all their tickets, grouped by event, under "My Tickets" on
 their own profile — each one shows as a QR code.
 
-At the door, an admin or community representative opens the event's Scan
-page and uses a phone or tablet camera to scan each attendee's QR code,
+At the door, an admin or community representative opens **Scan tickets** on
+the event's People tab and uses a phone or tablet camera to scan each attendee's QR code,
 which checks them in and prevents the same ticket being used twice. The
-Attendance tab shows the full check-in list.
+People tab shows everyone signed up and who came.
 
-## 6. Issuing free tickets directly
+## 6. Team tickets
 
-The Comp Tickets tab lets an admin issue a free ticket straight to
-someone's email address without them going through checkout at all — handy
-for guests, speakers, or press.
+Volunteers, speakers and crew get their tickets through the team: on the
+People tab, **Add to team** finds a member, gives them a role and, if picked,
+a free ticket of one ticket type. A team ticket uses one of that type's places
+like a sale, and is refused when none are left. Taking someone off the team
+gives an unused team ticket back. People without an account cannot be added
+yet.

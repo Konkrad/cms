@@ -34,10 +34,10 @@ export const usePublicProfile = routeLoader$(
 			? await usersService.getOwnPrivateDetails(user.id)
 			: null;
 
-		const { userTagsService } = await import("~/core/tags/user-tags.service");
-		const [groups, tags, submittedFormRows] = await Promise.all([
+		const { badgesService } = await import("~/core/badges/badges.service");
+		const [groups, badges, submittedFormRows] = await Promise.all([
 			scopesService.listUserScopes(user.id),
-			userTagsService.getByUser(user.id),
+			badgesService.getByUser(user.id),
 			formResultsService.getByUser(user.id),
 		]);
 
@@ -72,7 +72,7 @@ export const usePublicProfile = routeLoader$(
 				city: user.city,
 				country: user.country,
 				profilePictureUrl: user.profilePictureSmallUrl,
-				tags: tags.map((t) => ({ id: t.id, label: t.label })),
+				badges: badges.map((b) => ({ id: b.id, label: b.label })),
 				communities: groups.map((g) => ({
 					name: g.name,
 					url: scopeUrl(g.path),

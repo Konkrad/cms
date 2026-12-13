@@ -1,8 +1,8 @@
 import { component$ } from "@qwik.dev/core";
 import { routeAction$, routeLoader$, zod$ } from "@qwik.dev/router";
-import { Button } from "~/components/ui/Button";
 import { ArticleForm } from "~/core/admin/ContentForms/ArticleForm";
 import type { ContentFormResult } from "~/core/admin/ContentForms/form-result";
+import { FormCard, PageHeader } from "~/core/admin/Frame/Frame";
 import { articlesService } from "~/core/content/articles.service";
 import {
 	articleFormSchema,
@@ -82,15 +82,8 @@ export default component$(() => {
 	const updateArticle = useUpdateArticle();
 	return (
 		<div>
-			<div class="flex items-center justify-between mb-6">
-				<h2 class="text-2xl font-bold text-gray-800">
-					{t("admin.articles.edit.editArticle")}
-				</h2>
-				<Button href={`${data.value.base}/articles`} variant="secondary">
-					{t("admin.articles.edit.backToArticles")}
-				</Button>
-			</div>
-			<div class="bg-white rounded-lg shadow-sm p-6">
+			<PageHeader title={t("admin.articles.edit.editArticle")} />
+			<FormCard>
 				<ArticleForm
 					action={updateArticle}
 					visibilities={data.value.visibilities}
@@ -100,7 +93,7 @@ export default component$(() => {
 					cancelHref={`${data.value.base}/articles`}
 					successMessage={t("admin.articles.edit.articleUpdated")}
 				/>
-			</div>
+			</FormCard>
 		</div>
 	);
 });

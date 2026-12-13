@@ -6,7 +6,16 @@ import {
 	requireModuleAdmin,
 	requireWithinScope,
 } from "~/core";
-import { Button, ImageUploader, Input, TextArea, t } from "~/core/ui";
+import {
+	Alert,
+	Button,
+	FormCard,
+	ImageUploader,
+	Input,
+	PageHeader,
+	TextArea,
+	t,
+} from "~/core/ui";
 import { dealsService } from "../service";
 import { AccessFields } from "./AccessFields";
 import type { AdminDealData } from "./edit-data";
@@ -84,16 +93,9 @@ export const AdminDealEdit = component$<{ data: AdminDealData }>(
 
 		return (
 			<div>
-				<div class="flex items-center justify-between mb-6">
-					<h2 class="text-2xl font-bold text-gray-800">
-						{t("deals.admin.edit.editDeal")}
-					</h2>
-					<Button href={`${loaded.adminBase}/deals`} variant="secondary">
-						{t("deals.admin.edit.backToDeals")}
-					</Button>
-				</div>
+				<PageHeader title={t("deals.admin.edit.editDeal")} />
 
-				<div class="bg-white rounded-lg shadow-sm p-6">
+				<FormCard>
 					<form
 						preventdefault:submit
 						onSubmit$={handleSubmit}
@@ -170,9 +172,9 @@ export const AdminDealEdit = component$<{ data: AdminDealData }>(
 						</div>
 
 						{updateAction.value?.failed && (
-							<div class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-sm">
+							<Alert variant="error">
 								{t("deals.admin.edit.failedToUpdateDealPlease")}
-							</div>
+							</Alert>
 						)}
 
 						<div class="flex gap-4">
@@ -183,7 +185,7 @@ export const AdminDealEdit = component$<{ data: AdminDealData }>(
 							</Button>
 						</div>
 					</form>
-				</div>
+				</FormCard>
 			</div>
 		);
 	},

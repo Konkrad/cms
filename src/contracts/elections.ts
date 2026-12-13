@@ -7,7 +7,6 @@ import type { useSubmitApplication } from "~/modules/elections/actions";
 import type {
 	electionApplyPage,
 	electionsListPage,
-	myApplicationsPage,
 } from "~/modules/elections/pages";
 import type { ElectionCycleWithPositions } from "~/modules/elections/service";
 
@@ -15,7 +14,6 @@ type PageData<P extends { load: (...args: never[]) => Promise<unknown> }> =
 	Awaited<ReturnType<P["load"]>>;
 
 export type ElectionsViewData = PageData<typeof electionsListPage>;
-export type MyApplicationsViewData = PageData<typeof myApplicationsPage>;
 /** An approved candidate as other members see them: motivation and public identity only. */
 export type ElectionCandidate = {
 	id: string;

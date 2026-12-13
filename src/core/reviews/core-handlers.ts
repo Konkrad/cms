@@ -1,3 +1,4 @@
+import { t } from "~/core/i18n";
 import type { ReviewHandlers } from "~/core/reviews/define";
 
 /**
@@ -7,6 +8,7 @@ import type { ReviewHandlers } from "~/core/reviews/define";
  */
 export const coreReviewHandlers: Record<string, ReviewHandlers> = {
 	note: {
+		label: t("core.reviews.kind.note"),
 		async onApproved(_ctx, { id }) {
 			const { notesService } = await import("~/core/content/notes.service");
 			await notesService.publish(id);
@@ -14,6 +16,7 @@ export const coreReviewHandlers: Record<string, ReviewHandlers> = {
 		async onRejected() {},
 	},
 	article: {
+		label: t("core.reviews.kind.article"),
 		async onApproved(_ctx, { id }) {
 			const { articlesService } = await import(
 				"~/core/content/articles.service"

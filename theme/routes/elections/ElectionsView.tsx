@@ -3,7 +3,7 @@ import { Link } from "@qwik.dev/router";
 import type { ElectionsViewData } from "~/contracts/elections";
 import { t } from "~/contracts/i18n";
 
-/** Themed view for the public elections list (`/elections`). */
+/** Themed view for the public elections list (`/elections`): every open or voting election. */
 export const ElectionsView = component$<{ data: ElectionsViewData }>(
 	({ data }) => {
 		return (
@@ -13,7 +13,7 @@ export const ElectionsView = component$<{ data: ElectionsViewData }>(
 						{t("theme.elections.boardElections")}
 					</h1>
 					<Link
-						href="/elections/mine"
+						href="/profile#elections"
 						class="text-sm text-primary hover:text-primary"
 					>
 						{t("theme.elections.myApplications")}
@@ -41,8 +41,15 @@ export const ElectionsView = component$<{ data: ElectionsViewData }>(
 									<div>
 										<div class="flex items-center gap-2 mb-1">
 											<span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium bg-success-bg text-success">
-												{t("theme.elections.applicationsOpen")}
+												{cycle.status === "voting"
+													? t("theme.elections.votingNow")
+													: t("theme.elections.applicationsOpen")}
 											</span>
+											{cycle.source && (
+												<span class="text-xs text-text-muted">
+													{cycle.source}
+												</span>
+											)}
 										</div>
 										<h2 class="text-lg font-semibold text-text-heading">
 											{cycle.title}
@@ -63,7 +70,9 @@ export const ElectionsView = component$<{ data: ElectionsViewData }>(
 										)}
 									</div>
 									<span class="text-sm text-primary font-medium ml-4 shrink-0">
-										{t("theme.elections.viewApply")}
+										{cycle.status === "voting"
+											? t("theme.elections.view")
+											: t("theme.elections.viewApply")}
 									</span>
 								</div>
 							</Link>

@@ -302,7 +302,7 @@ describe("qualification claims", () => {
 		const claim = createTestQualification(u.member, type.typeId);
 		cleanups.push(() => {
 			const db = openDb();
-			db.prepare("DELETE FROM user_tags WHERE user_id = ?").run(u.member);
+			db.prepare("DELETE FROM user_badges WHERE user_id = ?").run(u.member);
 			db.prepare("DELETE FROM user_memberships WHERE user_id = ?").run(
 				u.member,
 			);
@@ -328,7 +328,7 @@ describe("qualification claims", () => {
 			.prepare("SELECT status FROM user_qualifications WHERE id = ?")
 			.get(claim.qualId) as { status: string };
 		const badge = db
-			.prepare("SELECT 1 FROM user_tags WHERE user_id = ? AND source_id = ?")
+			.prepare("SELECT 1 FROM user_badges WHERE user_id = ? AND source_id = ?")
 			.get(u.member, claim.qualId);
 		db.close();
 		expect(row.status).toBe("approved");

@@ -8,6 +8,8 @@ import {
 	zod$,
 } from "@qwik.dev/router";
 import { Button } from "~/components/ui/Button";
+import { ConfirmButton } from "~/core/admin/ConfirmButton/ConfirmButton";
+import { FilterRow, PageHeader } from "~/core/admin/Frame/Frame";
 import { PAGE_SIZE, Pagination } from "~/core/admin/Pagination/Pagination";
 import { SearchBar } from "~/core/admin/SearchBar/SearchBar";
 import { articlesService } from "~/core/content/articles.service";
@@ -23,6 +25,7 @@ import {
 } from "~/core/scopes/access";
 import { scopesService } from "~/core/scopes/scopes.service";
 import { assertNoPrivateFields } from "~/core/shared/no-private-fields";
+import { AdminTable, ROW_MENU_DANGER, RowMenu } from "~/core/ui";
 
 export const useArticles = routeLoader$(async (event) => {
 	const { scope } = await requireScopeRole(event, ADMIN_ACCESS);
@@ -78,125 +81,112 @@ export default component$(() => {
 
 	return (
 		<div>
-			<div class="flex items-center justify-between mb-6">
-				<h2 class="text-2xl font-bold text-gray-800">
-					{data.value.isRoot
+			<PageHeader
+				title={
+					data.value.isRoot
 						? t("admin.articles.allArticles")
-						: t("admin.articles.groupArticles")}
-				</h2>
-				<Button href={`${data.value.base}/articles/new`}>
+						: t("admin.articles.groupArticles")
+				}
+			>
+				<Button q:slot="actions" href={`${data.value.base}/articles/new`}>
 					{t("admin.articles.newArticle")}
 				</Button>
-			</div>
+			</PageHeader>
+			<FilterRow>
+				<SearchBar
+					value={data.value.search}
+					placeholder={t("admin.articles.searchArticles")}
+				/>
+			</FilterRow>
 
-			<SearchBar
-				value={data.value.search}
-				placeholder={t("admin.articles.searchArticles")}
-			/>
-
-			<div class="bg-white rounded-lg shadow-sm overflow-x-auto">
-				<table class="min-w-full divide-y divide-gray-200">
-					<thead class="bg-gray-50">
-						<tr>
-							<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-								{t("admin.articles.article")}
-							</th>
-							<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-								{t("admin.articles.author")}
-							</th>
-							<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-								{t("admin.articles.published")}
-							</th>
-							<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-								{t("admin.articles.actions")}
-							</th>
-						</tr>
-					</thead>
-					<tbody class="bg-white divide-y divide-gray-200">
-						{data.value.articles.map((article) => (
-							<tr key={article.id} class="hover:bg-gray-50">
-								<td class="px-6 py-4">
-									<div class="flex items-center gap-3">
-										{article.imageUrl && (
-											<img
-												src={article.imageUrl}
-												alt=""
-												width={40}
-												height={40}
-												class="w-10 h-10 object-cover rounded-sm shrink-0"
-											/>
-										)}
-										<div class="min-w-0">
-											<div class="text-sm font-medium text-gray-900">
-												{article.title}
-											</div>
-											<div class="text-sm text-gray-500 line-clamp-1">
-												{article.excerpt}
-											</div>
+			<AdminTable
+				empty={
+					data.value.articles.length === 0
+						? data.value.search
+							? t("admin.articles.noArticlesMatching", {
+									search: data.value.search,
+								})
+							: t("admin.articles.noArticlesYetWriteThe")
+						: null
+				}
+				columns={[
+					{ label: t("admin.articles.article") },
+					{ label: t("admin.articles.author") },
+					{ label: t("admin.articles.published") },
+					{ label: t("admin.articles.actions") },
+				]}
+			>
+				<tbody>
+					{data.value.articles.map((article) => (
+						<tr key={article.id} class="hover:bg-gray-50">
+							<td>
+								<div class="flex items-center gap-3">
+									{article.imageUrl && (
+										<img
+											src={article.imageUrl}
+											alt=""
+											width={40}
+											height={40}
+											class="w-10 h-10 object-cover rounded-sm shrink-0"
+										/>
+									)}
+									<div class="min-w-0">
+										<div class="text-sm font-medium text-gray-900">
+											{article.title}
+										</div>
+										<div class="text-sm text-gray-500 line-clamp-1">
+											{article.excerpt}
 										</div>
 									</div>
-								</td>
-								<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-									{article.author.name} {article.author.familyName}
-								</td>
-								<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-									{article.publishedAt ? (
-										formatDate(article.publishedAt)
-									) : (
-										<ReviewStatusBadge review={article.review} />
-									)}
-								</td>
-								<td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
-									<div class="flex items-center gap-4">
-										<Link
-											href={`${data.value.base}/articles/${article.id}/edit`}
-											class="text-blue-600 hover:text-blue-900"
-										>
-											{t("admin.articles.edit")}
-										</Link>
+								</div>
+							</td>
+							<td class="whitespace-nowrap text-gray-900">
+								{article.author.name} {article.author.familyName}
+							</td>
+							<td class="whitespace-nowrap text-gray-500">
+								{article.publishedAt ? (
+									formatDate(article.publishedAt)
+								) : (
+									<ReviewStatusBadge review={article.review} />
+								)}
+							</td>
+							<td class="whitespace-nowrap font-medium">
+								<div class="flex items-center gap-4">
+									<Link
+										href={`${data.value.base}/articles/${article.id}/edit`}
+										class="text-blue-600 hover:text-blue-900"
+									>
+										{t("admin.articles.edit")}
+									</Link>
+									<RowMenu name={article.title}>
 										<Form action={deleteArticle}>
 											<input
 												type="hidden"
 												name="articleId"
 												value={article.id}
 											/>
-											<button
-												type="submit"
-												preventdefault:click
-												class="text-red-600 hover:text-red-900"
-												onClick$={(e) => {
-													if (!confirm(t("admin.articles.confirmDelete")))
-														return;
-													(e.target as HTMLElement)
-														.closest("form")
-														?.requestSubmit();
-												}}
+											<ConfirmButton
+												question={t("admin.articles.confirmDelete")}
+												label={t("admin.articles.delete")}
+												class={ROW_MENU_DANGER}
 											>
 												{t("admin.articles.delete")}
-											</button>
+											</ConfirmButton>
 										</Form>
-									</div>
-								</td>
-							</tr>
-						))}
-					</tbody>
-				</table>
-				{data.value.articles.length === 0 && (
-					<div class="text-center py-12 text-gray-500">
-						{data.value.search
-							? t("admin.articles.noArticlesMatching", {
-									search: data.value.search,
-								})
-							: t("admin.articles.noArticlesYetWriteThe")}
-					</div>
-				)}
+									</RowMenu>
+								</div>
+							</td>
+						</tr>
+					))}
+				</tbody>
 				<Pagination
+					q:slot="footer"
 					page={data.value.page}
 					totalPages={totalPages}
 					total={data.value.total}
 					pageSize={data.value.pageSize}
 				/>
-			</div>
+			</AdminTable>
 		</div>
 	);
 });

@@ -1,4 +1,5 @@
 import type { RequestHandler } from "@qwik.dev/router";
+import type { FoundUser } from "~/contracts/users";
 import { getServerSession } from "~/core/auth/server-auth";
 import { usersService } from "~/core/users/users.service";
 
@@ -19,7 +20,7 @@ export const onGet: RequestHandler = async (event) => {
 	// Public fields only (see usersService.searchPublic): the participant's real email
 	// is resolved server-side from `id` at checkout time.
 	const rows = await usersService.searchPublic(query, 8);
-	const payload = rows.map((row) => ({
+	const payload: FoundUser[] = rows.map((row) => ({
 		id: row.id,
 		displayName: [row.name, row.familyName].filter(Boolean).join(" ").trim(),
 		avatarUrl: row.profilePictureSmallUrl,

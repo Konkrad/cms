@@ -146,7 +146,7 @@ test.describe("Notifications — optional notifications and preferences", () => 
 		const session = createUserSession("user", "notify-toggle");
 		const { context, page } = await loggedInPage(browser, session.sessionToken);
 		try {
-			await page.goto("/profile");
+			await page.goto("/profile/settings");
 			const item = page.locator(
 				'#notification-settings li[data-notification="jobs.approved"][data-channel="email"]',
 			);
@@ -188,7 +188,9 @@ test.describe("Notifications — admin failure view", () => {
 		try {
 			await page.goto("/admin/root/notifications");
 			await expect(
-				page.locator("nav a", { hasText: "Notifications" }),
+				page.getByTestId("page-header").getByRole("heading", {
+					name: "Notifications",
+				}),
 			).toBeVisible();
 			const tr = page.locator(`tr[data-outbox-id="${row.id}"]`);
 			await expect(tr).toContainText("failed");

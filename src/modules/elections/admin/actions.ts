@@ -28,7 +28,7 @@ export const useCreateCycle = routeAction$(
 
 export const useCreatePosition = routeAction$(
 	async (data, event) => {
-		const { scope, adminBase } = await requireModuleAdmin(event, ELECTIONS);
+		const { scope } = await requireModuleAdmin(event, ELECTIONS);
 		await requireWithinScope(
 			event,
 			scope,
@@ -48,7 +48,8 @@ export const useCreatePosition = routeAction$(
 			description: data.description || undefined,
 			maxCandidates: data.maxCandidates || undefined,
 		});
-		throw event.redirect(302, `${adminBase}/elections/${data.cycleId}`);
+		// Added from the Positions tab's dialog: the new position shows there.
+		return { success: true };
 	},
 	zod$({
 		cycleId: z.string().uuid(),

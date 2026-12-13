@@ -5,6 +5,7 @@ import {
 	useSignal,
 	useTask$,
 } from "@qwik.dev/core";
+import { ConfirmButton } from "~/core/admin/ConfirmButton/ConfirmButton";
 import { componentLoaderService } from "~/core/content/component-loader.service";
 import type { BlockData, BlockDefinition } from "~/core/db/schema";
 import { t } from "~/core/i18n";
@@ -69,7 +70,9 @@ export const BlockWrapper = component$<BlockWrapperProps>((props) => {
 		>
 			<div
 				class={`absolute top-2 left-2 right-2 flex items-center justify-between bg-gray-900 bg-opacity-90 text-white px-3 py-2 rounded text-xs font-medium transition-opacity ${
-					props.isSelected ? "opacity-100" : "opacity-0 group-hover:opacity-100"
+					props.isSelected
+						? "opacity-100"
+						: "opacity-0 group-hover:opacity-100 has-[[role=dialog]]:opacity-100"
 				}`}
 			>
 				<div class="flex items-center gap-2">
@@ -114,19 +117,15 @@ export const BlockWrapper = component$<BlockWrapperProps>((props) => {
 					>
 						📋
 					</button>
-					<button
-						type="button"
+					<ConfirmButton
+						question={t("admin.blockWrapper.confirmDelete")}
+						label={t("admin.blockWrapper.delete")}
+						onConfirm$={props.onDelete}
 						class="px-2 py-1 hover:bg-red-600 rounded-sm transition-colors"
-						onClick$={(e) => {
-							e.stopPropagation();
-							if (confirm(t("admin.blockWrapper.confirmDelete"))) {
-								props.onDelete();
-							}
-						}}
 						title={t("admin.blockWrapper.delete")}
 					>
 						🗑️
-					</button>
+					</ConfirmButton>
 				</div>
 			</div>
 

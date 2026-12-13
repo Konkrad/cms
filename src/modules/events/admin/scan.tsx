@@ -41,13 +41,12 @@ export const AdminEventScan = component$<Props>(({ event }) => {
 	const location = useLocation();
 	const parts = location.url.pathname.split("/");
 	const scopeSegment = parts[2] || "root";
-	const attendanceUrl = `/admin/${scopeSegment}/events/${event.id}/attendance`;
+	const peopleUrl = `/admin/${scopeSegment}/events/${event.id}/people`;
 
 	return (
-		<div class="container mx-auto px-4 py-8 max-w-4xl">
+		<div>
 			<div class="mb-6">
-				<h1 class="text-3xl font-bold text-gray-900">{event.title}</h1>
-				<p class="mt-2 text-gray-600">
+				<p class="text-gray-600">
 					{t("events.admin.scan.scanTicketsForAttendanceVerification")}
 				</p>
 			</div>
@@ -76,7 +75,7 @@ export const AdminEventScan = component$<Props>(({ event }) => {
 
 			<div class="mt-8">
 				<Link
-					href={attendanceUrl}
+					href={peopleUrl}
 					class="inline-flex items-center text-blue-600 hover:text-blue-700 font-medium"
 				>
 					<svg
@@ -93,7 +92,7 @@ export const AdminEventScan = component$<Props>(({ event }) => {
 							d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
 						/>
 					</svg>
-					{t("events.admin.scan.viewAttendanceReport")}
+					{t("events.admin.scan.backToPeople")}
 				</Link>
 			</div>
 		</div>

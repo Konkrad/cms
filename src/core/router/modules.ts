@@ -1,6 +1,8 @@
 import type { Component } from "@qwik.dev/core";
 import type { ZodObject } from "zod";
+import type { MyThing, PersonalTodo } from "~/contracts/notifications";
 import type { SlotComponents, SlotName, SlotProps } from "~/contracts/slots";
+import type { AdminNavGroup } from "~/core/admin/nav";
 import type { ModuleSeed } from "~/core/db/seed";
 import type { FormPurpose } from "~/core/forms/purposes";
 import type { NotificationDefinition } from "~/core/notifications/define";
@@ -15,6 +17,12 @@ export interface AdminSection {
 	/** Path relative to the admin base path, e.g. "jobs" -> /admin/root/jobs. */
 	path: string;
 	label: string;
+	/**
+	 * Where the section sits in the admin top bar: `daily` (a link in the bar), or the `more`,
+	 * `setup` or `system` drop-down (`.claude/skills/admin-ui/SKILL.md`).
+	 */
+	group: AdminNavGroup;
+	/** Sort key within the group (default: last); core uses tens (notes 20, members 40). */
 	order?: number;
 	/**
 	 * Which scopes' admin has the section (spec 4.8): the root only ("root", default), every
@@ -208,7 +216,7 @@ export interface ModuleDefinition {
 	refs?: Record<string, RefTypeDefinition>;
 	/**
 	 * Form purposes this module uses (spec 4.10), e.g. `{ purpose: "events.proposal", label }`.
-	 * Admins pick the active form per purpose and scope; read it with `forms.active(ctx, purpose)`.
+	 * One form per purpose for the organisation (empty = the step is skipped); read it with `forms.active(purpose)`.
 	 */
 	forms?: FormPurpose[];
 	/**
@@ -250,7 +258,49 @@ export interface ModuleDefinition {
 	 * the members of a scope, grouped by something the module knows. Used only while active.
 	 */
 	statistics?: PeopleBreakdown[];
+	/**
+	 * Entries for the "To do" list on a scope's admin Overview (and the organisation's): things
+	 * the people who manage the scope should know about, such as overdue debriefs. Called with
+	 * the scope and its subtree; return only what lies in it, with a link into the admin.
+	 * Used only while active. Server-only.
+	 */
+	adminTodos?: (ctx: AdminTodoContext) => Promise<AdminTodo[]>;
+	/**
+	 * Entries for a person's own "To do" on their profile (and the count on the user menu):
+	 * what waits for them as the owner or organiser of something, such as a debrief to fill in.
+	 * Worked out on every page load for a logged-in user, so keep it to a few cheap queries.
+	 * Used only while active. Server-only.
+	 */
+	userTodos?: (user: { id: string }) => Promise<PersonalTodo[]>;
+	/**
+	 * The person's own things as cards for "My things" on their profile (events they organise or
+	 * go to, their job listings, …), every one with its `ref`. Core adds the matching to-dos
+	 * (`userTodos` with the same `ref`) and the latest update about it. Only on the profile, not
+	 * on every page. Used only while active. Server-only.
+	 */
+	userThings?: (user: {
+		id: string;
+	}) => Promise<Omit<MyThing, "action" | "update">[]>;
 }
+
+/** What `adminTodos` is called with. */
+export type AdminTodoContext = {
+	scopeId: string;
+	/** The scope and every scope below it. */
+	subtreeIds: string[];
+	/** The scope's admin base path (`/admin/germany.berlin`). */
+	adminBase: string;
+};
+
+/** One entry of the Overview's "To do" list. */
+export type AdminTodo = {
+	/** `<module>.<name>`, also the entry's test id. */
+	id: string;
+	label: string;
+	/** The link's text: "Open events". */
+	action: string;
+	href: string;
+};
 
 export function defineModule(module: ModuleDefinition): ModuleDefinition {
 	return module;

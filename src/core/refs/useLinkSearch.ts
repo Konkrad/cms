@@ -25,8 +25,8 @@ const searchLinks = server$(async function (
 });
 
 /**
- * Headless composable behind the admin link picker (page-builder link fields, the rich text
- * editor): `search$(query)` fills `results` with internal targets as `ref:` links.
+ * Headless composable behind the admin link pickers (page-builder link fields, the "About" field
+ * of notes and articles): `search$(query)` fills `results` with internal targets as `ref:` links.
  */
 export function useLinkSearch() {
 	const results = useSignal<LinkSearchResult[]>([]);

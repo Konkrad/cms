@@ -98,7 +98,7 @@ export async function seedQualifications(ctx: SeedContext): Promise<void> {
 
 	const existingQuals = db.select().from(schema.userQualifications).all();
 	const existingMembershipRows = db.select().from(schema.userMemberships).all();
-	const existingTagRows = db.select().from(schema.userTags).all();
+	const existingBadgeRows = db.select().from(schema.userBadges).all();
 
 	// Tier hierarchy for upgrade-only logic
 	const tierRank: Record<string, number> = { associated: 1, full: 2 };
@@ -203,25 +203,24 @@ export async function seedQualifications(ctx: SeedContext): Promise<void> {
 			});
 		}
 
-		// Tag — upsert on (userId, slug)
-		const tagExists =
-			existingTagRows.find(
+		// Badge — upsert on (userId, slug)
+		const badgeExists =
+			existingBadgeRows.find(
 				(t) => t.userId === userId && t.slug === plan.typeSlug,
 			) ??
 			db
 				.select()
-				.from(schema.userTags)
+				.from(schema.userBadges)
 				.all()
 				.find((t) => t.userId === userId && t.slug === plan.typeSlug);
-		if (!tagExists) {
-			db.insert(schema.userTags)
+		if (!badgeExists) {
+			db.insert(schema.userBadges)
 				.values({
 					id: uuid(),
 					userId,
 					slug: plan.typeSlug,
 					label: qualType.label,
-					category: "qualification",
-					sourceType: "qualification",
+					source: "qualification",
 					sourceId: qualId,
 					grantedBy: adminUser.id,
 					grantedAt: now(),
@@ -232,8 +231,8 @@ export async function seedQualifications(ctx: SeedContext): Promise<void> {
 
 	const qualCount = db.select().from(schema.userQualifications).all().length;
 	const membershipCount = db.select().from(schema.userMemberships).all().length;
-	const tagCount = db.select().from(schema.userTags).all().length;
+	const badgeCount = db.select().from(schema.userBadges).all().length;
 	console.log(`  user qualifications seeded (${qualCount})`);
 	console.log(`  user memberships seeded (${membershipCount})`);
-	console.log(`  user tags seeded (${tagCount})`);
+	console.log(`  user badges seeded (${badgeCount})`);
 }

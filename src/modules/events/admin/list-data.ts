@@ -2,8 +2,8 @@ import type { RequestEventLoader } from "@qwik.dev/router";
 import { getSubtreeIds, requireModuleAdmin } from "~/core";
 import { PAGE_SIZE } from "~/core/ui";
 import { listOverdueDebriefs } from "../debrief";
+import { attendanceService } from "../services/attendance";
 import { eventsService } from "../services/events";
-import { participationService } from "../services/participation";
 
 /** Server-only: import from route loaders only, never from components. */
 export async function loadAdminEvents(event: RequestEventLoader) {
@@ -27,11 +27,19 @@ export async function loadAdminEvents(event: RequestEventLoader) {
 		offset,
 	});
 
-	const eventsWithParticipation = await Promise.all(
-		items.map(async (e) => ({
-			...e,
-			participationCounts: await participationService.getSummary(e.id),
-		})),
+	// The same people as each event's People tab: everyone signed up (a ticket or a "yes"),
+	// and of them who came (scanned, joined online or marked by hand); counts only.
+	const now = new Date().toISOString();
+	const eventsWithPeople = await Promise.all(
+		items.map(async (e) => {
+			const people = await attendanceService.signedUp(e.id);
+			return {
+				...e,
+				ended: e.endDate < now,
+				signedUp: people.length,
+				came: people.filter((p) => p.cameVia).length,
+			};
+		}),
 	);
 
 	// Debriefs asked for a week ago or more and still missing (spec 5.2); nothing is blocked.
@@ -43,7 +51,7 @@ export async function loadAdminEvents(event: RequestEventLoader) {
 	}));
 
 	return {
-		events: eventsWithParticipation,
+		events: eventsWithPeople,
 		overdueDebriefs,
 		total,
 		page,

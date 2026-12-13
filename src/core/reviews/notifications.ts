@@ -10,6 +10,14 @@ import NoticeEmail from "~theme/emails/Notice";
  * renderer loads the item's current title and URLs at send time.
  */
 
+/** The review's context for an in-site update: null once the review or its item is gone. */
+async function siteContext(reviewId: string) {
+	const { reviewsService } = await import("~/core/reviews/reviews.service");
+	if (!(await reviewsService.getById(reviewId))) return null;
+	const c = await reviewContext(reviewId);
+	return c.title === c.review.ref ? null : c;
+}
+
 async function reviewContext(reviewId: string) {
 	// Lazy: the registry imports every module manifest.
 	const [
@@ -49,6 +57,16 @@ export const reviewRequestedNotification = defineNotification<{
 	label: t("core.reviews.requested.label"),
 	channels: ["email"],
 	optional: false,
+	site: async (data) => {
+		const c = await siteContext(data.reviewId);
+		return c
+			? {
+					text: t("core.reviews.requested.subject", { title: c.title }),
+					href: c.queueUrl,
+					ref: c.review.ref,
+				}
+			: null;
+	},
 	render: {
 		email: async (data, ctx) => {
 			const c = await reviewContext(data.reviewId);
@@ -82,6 +100,18 @@ export const reviewDecidedNotification = defineNotification<{
 	label: t("core.reviews.decided.label"),
 	channels: ["email"],
 	optional: false,
+	site: async (data) => {
+		const c = await siteContext(data.reviewId);
+		if (!c) return null;
+		const approved = c.review.status === "approved";
+		return {
+			text: approved
+				? t("core.reviews.decided.approvedSubject", { title: c.title })
+				: t("core.reviews.decided.rejectedSubject", { title: c.title }),
+			href: (approved && c.itemUrl) || c.queueUrl,
+			ref: c.review.ref,
+		};
+	},
 	render: {
 		email: async (data, ctx) => {
 			const c = await reviewContext(data.reviewId);

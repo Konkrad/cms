@@ -20,7 +20,7 @@ export const AdminEventTransactions = component$<Props>(({ data }) => {
 	return (
 		<div class="space-y-6">
 			<div>
-				<h2 class="text-2xl font-bold mb-2">
+				<h2 class="text-lg font-semibold text-gray-900">
 					{t("events.admin.transactions.transactions")}
 				</h2>
 				<p class="text-gray-600">

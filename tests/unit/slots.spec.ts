@@ -52,9 +52,9 @@ describe("slot registry", () => {
 			});
 			expect(activeSlotComponents(name)).toEqual(expected);
 		}
+		// Events show on the personal home as cards, not as a section.
 		expect(activeSlotComponents("profile.sections")).toEqual([
 			moduleSlots.elections["profile.sections"],
-			moduleSlots.events["profile.sections"],
 		]);
 	});
 });

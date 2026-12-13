@@ -444,7 +444,6 @@ export const TileEditor = component$<TileEditorProps>((props) => {
 				<Button
 					type="button"
 					variant="secondary"
-					size="sm"
 					class="flex-1 flex items-center justify-center gap-1.5"
 					onClick$={() => handleAddTile("stat")}
 				>
@@ -454,7 +453,6 @@ export const TileEditor = component$<TileEditorProps>((props) => {
 				<Button
 					type="button"
 					variant="secondary"
-					size="sm"
 					class="flex-1 flex items-center justify-center gap-1.5"
 					onClick$={() => handleAddTile("image")}
 				>

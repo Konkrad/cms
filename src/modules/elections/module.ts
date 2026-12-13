@@ -14,7 +14,8 @@ export const electionsModule = defineModule({
 			{
 				path: "elections",
 				label: t("elections.module.elections"),
-				order: 200,
+				group: "more",
+				order: 20,
 				scopes: "all",
 			},
 		],

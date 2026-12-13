@@ -26,14 +26,14 @@ flowchart LR
 |---|---|---|
 | Using the site at all | Profile basics (name, birth period, gender, picture) | core |
 | Using the site at all | Location (city, country) | core |
-| Using the site at all | Onboarding survey, **only while one is set up** ([[forms]]) | core |
+| Using the site at all | Onboarding survey, **only while the onboarding form has questions** ([[forms]]) | core |
 | Buying a ticket / registering | Food preference, photo consent | [[ticket-checkout]] |
 
 ## Rules
 - People give the **period** they were born in (e.g. 1990–1994), never their year of birth. The period length is 5 or 10 years, set per site; it is optional ("prefer not to say").
 - The country of the location is taken from the address lookup and stored as the international two-letter code; anything that is not a country's code is refused.
 - A person with a missing site-wide requirement is sent to the setup page first, and back to where they wanted to go afterwards.
-- Answers are **private**. The person sees and changes their own in the profile; admins see them only where needed (organisers: the participant list of their event).
+- Answers are **private**. The person sees and changes their own in their settings; admins see them only where needed (organisers: the participant list of their event).
 - When a requirement's questions change in a way that needs new answers, it gets a new version and **everyone is asked again**.
 - A module's requirements apply only while the module is switched on.
 

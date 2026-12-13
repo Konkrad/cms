@@ -2,7 +2,10 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const ROOT = path.resolve(
+	path.dirname(fileURLToPath(import.meta.url)),
+	"../..",
+);
 
 /**
  * Runs once before the whole e2e suite.
@@ -14,6 +17,6 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
  * fresh session afterwards.
  */
 export default function globalSetup() {
-  const authFile = path.join(ROOT, "playwright/.auth/user.json");
-  if (fs.existsSync(authFile)) fs.rmSync(authFile);
+	const authFile = path.join(ROOT, "playwright/.auth/user.json");
+	if (fs.existsSync(authFile)) fs.rmSync(authFile);
 }

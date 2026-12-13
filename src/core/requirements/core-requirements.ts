@@ -1,13 +1,9 @@
 import { z } from "zod";
 import { FormAnswerError, formQuestions } from "~/core/forms/answers";
 import { formResultsService } from "~/core/forms/form-results.service";
-import {
-	formAssignmentsService,
-	formsService,
-} from "~/core/forms/forms.service";
+import { formsService, workflowFormsService } from "~/core/forms/forms.service";
 import { ONBOARDING_PURPOSE } from "~/core/forms/purposes";
 import { isCountryCode, t } from "~/core/i18n";
-import { getRootScope } from "~/core/scopes/access";
 import {
 	birthPeriodOptions,
 	birthPeriodStart,
@@ -161,12 +157,9 @@ export const locationRequirement = defineRequirement({
 	},
 });
 
-/** The active onboarding form of the root (`core.onboarding`), if an admin picked one. */
+/** The organisation's onboarding form (`core.onboarding`) while it has questions. */
 async function activeOnboardingForm() {
-	const root = await getRootScope();
-	return root
-		? await formAssignmentsService.activeFor(ONBOARDING_PURPOSE, root.id)
-		: undefined;
+	return workflowFormsService.active(ONBOARDING_PURPOSE);
 }
 
 const answersSchema = z.object({

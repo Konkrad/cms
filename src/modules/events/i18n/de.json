@@ -543,5 +543,15 @@
 	"events.admin.steps.debriefDone": "Erledigt",
 	"events.admin.steps.prepareLive": "Veröffentlicht",
 	"events.admin.photos.fromStart": "Fotos können hier ab {date} hochgeladen werden, wenn die Veranstaltung beginnt.",
-	"events.admin.photos.notYet": "Fotos können hochgeladen werden, sobald die Veranstaltung begonnen hat."
+	"events.admin.photos.notYet": "Fotos können hochgeladen werden, sobald die Veranstaltung begonnen hat.",
+	"events.admin.review.organisersSubmit": "Ein Entwurf: Die Veranstalter füllen die Angaben aus und reichen ihn ein.",
+	"events.admin.review.organisersChangeAndResubmit": "Nicht freigegeben: Die Veranstalter ändern ihn und reichen ihn erneut ein.",
+	"events.admin.review.waitingForTheDebrief": "Die Veranstaltung ist vorbei: Der Nachbericht der Veranstalter steht noch aus.",
+	"events.admin.steps.prepareByOrganisers": "Die Veranstalter füllen ihn aus und reichen ihn ein",
+	"events.admin.steps.debriefByOrganisers": "Wartet auf die Veranstalter",
+	"events.todo.overdueDebriefs_one": "{count} Nachbericht ist überfällig",
+	"events.todo.overdueDebriefs_other": "{count} Nachberichte sind überfällig",
+	"events.todo.openEvents": "Veranstaltungen öffnen",
+	"events.admin.review.debriefOverdue": "Der Nachbericht ist überfällig: Die Veranstalter wurden am {date} gefragt und eine Woche später erinnert, er fehlt noch. Nur sie können ihn ausfüllen.",
+	"events.admin.steps.debriefOverdue": "Überfällig: wartet auf die Veranstalter"
 }

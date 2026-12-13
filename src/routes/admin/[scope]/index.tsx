@@ -8,10 +8,15 @@ import { pendingReviewCount } from "~/core/reviews/reviews";
 import { adminUrl } from "~/core/router/scope-path";
 import { handlerCallsService } from "~/core/scheduler/handler-calls.service";
 import { scheduleRunsService } from "~/core/scheduler/schedule-runs.service";
-import { ADMIN_ACCESS, requireScopeRole } from "~/core/scopes/access";
+import {
+	ADMIN_ACCESS,
+	getSubtreeIds,
+	requireScopeRole,
+} from "~/core/scopes/access";
 import { assertNoPrivateFields } from "~/core/shared/no-private-fields";
 import { statisticsService } from "~/core/statistics/statistics.service";
 import { ModuleSlot } from "../../../core/registry/ModuleSlot";
+import { moduleAdminTodos } from "../../../core/registry/todos";
 
 /**
  * The start page of a scope's admin: what waits for the viewer (reviews; on the root, what the
@@ -21,7 +26,8 @@ import { ModuleSlot } from "../../../core/registry/ModuleSlot";
 export const useOverview = routeLoader$(async (event) => {
 	const { user, scope } = await requireScopeRole(event, ADMIN_ACCESS);
 	const isRoot = scope.parentId === null;
-	const [overview, pendingReviews, health] = await Promise.all([
+	const base = adminUrl(scope.path);
+	const [overview, pendingReviews, health, moduleTodos] = await Promise.all([
 		statisticsService.overview(scope),
 		pendingReviewCount(user, scope),
 		isRoot
@@ -35,6 +41,10 @@ export const useOverview = routeLoader$(async (event) => {
 					failing: schedules.length + handlers.length,
 				}))
 			: null,
+		// What the modules add (events: overdue debriefs in this scope and below).
+		getSubtreeIds(scope.id).then((subtreeIds) =>
+			moduleAdminTodos({ scopeId: scope.id, subtreeIds, adminBase: base }),
+		),
 	]);
 	const last12 = (buckets: { count: number | null }[]) =>
 		buckets.reduce((sum, b) => sum + (b.count ?? 0), 0);
@@ -42,8 +52,9 @@ export const useOverview = routeLoader$(async (event) => {
 		isRoot,
 		scopeId: scope.id,
 		scopeName: scope.name,
-		base: adminUrl(scope.path),
+		base,
 		pendingReviews,
+		moduleTodos,
 		health,
 		members: overview.members,
 		newLast30Days: overview.newLast30Days,
@@ -73,6 +84,7 @@ export default component$(() => {
 	const d = data.value;
 	const hasTodos =
 		d.pendingReviews > 0 ||
+		d.moduleTodos.length > 0 ||
 		(d.health !== null && (d.health.undelivered > 0 || d.health.failing > 0));
 
 	return (
@@ -100,6 +112,15 @@ export default component$(() => {
 						testId="overview-todo-reviews"
 					/>
 				)}
+				{d.moduleTodos.map((todo) => (
+					<TodoCard
+						key={todo.id}
+						href={todo.href}
+						label={todo.label}
+						action={todo.action}
+						testId={`overview-todo-${todo.id}`}
+					/>
+				))}
 				{d.health && d.health.undelivered > 0 && (
 					<TodoCard
 						href={`${d.base}/notifications`}

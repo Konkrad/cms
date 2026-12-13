@@ -543,5 +543,15 @@
 	"events.admin.steps.debriefDone": "Done",
 	"events.admin.steps.prepareLive": "Published",
 	"events.admin.photos.fromStart": "Photos can be uploaded here from {date}, when the event starts.",
-	"events.admin.photos.notYet": "Photos can be uploaded once the event has started."
+	"events.admin.photos.notYet": "Photos can be uploaded once the event has started.",
+	"events.admin.review.organisersSubmit": "A draft: the event's organisers fill in the details and submit it.",
+	"events.admin.review.organisersChangeAndResubmit": "Not approved: the event's organisers change it and submit it again.",
+	"events.admin.review.waitingForTheDebrief": "The event is over: waiting for the organisers' debrief.",
+	"events.admin.steps.prepareByOrganisers": "The organisers fill in and submit it",
+	"events.admin.steps.debriefByOrganisers": "Waiting for the organisers",
+	"events.todo.overdueDebriefs_one": "{count} event debrief is overdue",
+	"events.todo.overdueDebriefs_other": "{count} event debriefs are overdue",
+	"events.todo.openEvents": "Open events",
+	"events.admin.review.debriefOverdue": "The debrief is overdue: the organisers were asked on {date} and reminded a week later, and it is still missing. Only they can fill it in.",
+	"events.admin.steps.debriefOverdue": "Overdue: waiting for the organisers"
 }

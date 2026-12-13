@@ -22,10 +22,10 @@ stateDiagram-v2
 ```
 
 ## Rules
-- Only a draft can be submitted.
+- Only a draft can be submitted, and only by the event's organisers (its creator and the people added as organisers). Managers of the scope who are not organisers see the draft and a line saying the organisers submit it, never the form; the same goes for the debrief.
 - For a chapter event, if the organisation's **proposal form** has questions, the organiser fills it in when submitting (events of the organisation itself never answer it); the reviewer sees the answers.
 - On approval, the event is published and, unless the organiser unticked "Post announcement", a short note announcing it is posted in the organiser's name.
-- **Debrief:** after a chapter event (never an event of the organisation itself), the organiser is asked to fill in the organisation's debrief form, if it has questions: once by email, and once more a week later ([[notifications]]). After that it shows as overdue in the admin list. Nothing is blocked if it stays empty. Events that ended more than 30 days before this started are not asked.
+- **Debrief:** after a chapter event (never an event of the organisation itself), the organiser is asked to fill in the organisation's debrief form, if it has questions: once by email, and once more a week later ([[notifications]]). After that it is overdue: the Events list and the "To do" list on the Overview of the chapter and of every level above it say so, and managers who are not organisers see a warning on the event (only the organisers can fill it in). Nothing is blocked if it stays empty. Events that ended more than 30 days before this started are not asked.
 
 ```mermaid
 timeline
@@ -38,5 +38,7 @@ timeline
 The event itself carries its status, its organiser and whether to announce it. The review and the form answers are stored by core and point back to the event.
 
 ## Decisions
+- 2026-12: an overdue debrief is shown to the managers in several places (the event, the Events list, the Overview's To do of the chapter and the levels above), because once only organisers could fill it in, managers no longer saw it on the event.
+- 2026-12: only the event's organisers submit it and fill in the debrief; until then every manager of the scope saw both forms, so an organisation admin could answer for a chapter. Others see what the organisers still have to do and read the answers.
 - 2026-12: proposal and debrief forms are for chapter events only; the organisation's own events skip both (maintainer's decision).
 - 2026-10: proposals reuse the site-wide review flow and forms instead of an approval flow of their own (#88).

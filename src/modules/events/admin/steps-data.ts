@@ -1,8 +1,12 @@
 import type { RequestEventLoader } from "@qwik.dev/router";
 import { formatDate, forms, reviews, t } from "~/core";
-import { DEBRIEF_PURPOSE, isChapterEvent } from "../debrief";
+import {
+	DEBRIEF_PURPOSE,
+	DEBRIEF_REMINDER_MS,
+	isChapterEvent,
+} from "../debrief";
 import { applicationsService } from "../services/applications";
-import { attendanceService } from "../services/attendance";
+import { attendanceService, organizersService } from "../services/attendance";
 import { inventoryGroupsService } from "../services/inventory-groups";
 import { photosService } from "../services/photos";
 import { requireAdminEvent } from "./event-guards";
@@ -44,14 +48,17 @@ export async function loadAdminEventSteps(event: RequestEventLoader) {
 			applicationsService.countByStatus(e.id),
 			photosService.countByEventId(e.id),
 		]);
-	const [debriefForm, debriefDone, needsApproval] = await Promise.all([
-		chapter ? forms.active(DEBRIEF_PURPOSE) : null,
-		forms.hasResult(ref, DEBRIEF_PURPOSE),
-		// Asked only while it can still matter: a draft that was never submitted.
-		e.status === "draft" && !review
-			? reviews.isRequired({ userId: user.id }, ref)
-			: false,
-	]);
+	const [debriefForm, debriefDone, needsApproval, isOrganiser] =
+		await Promise.all([
+			chapter ? forms.active(DEBRIEF_PURPOSE) : null,
+			forms.hasResult(ref, DEBRIEF_PURPOSE),
+			// Asked only while it can still matter: a draft that was never submitted.
+			e.status === "draft" && !review
+				? reviews.isRequired({ userId: user.id }, ref)
+				: false,
+			// Submitting and the debrief are the organisers' to do; others are told who does it.
+			organizersService.isOrganizer(e.id, user.id),
+		]);
 
 	const steps: EventStep[] = [];
 	const later = (s: boolean): EventStepState => (s ? "later" : "now");
@@ -62,11 +69,16 @@ export async function loadAdminEventSteps(event: RequestEventLoader) {
 		state: e.status === "draft" ? "now" : "done",
 		detail:
 			e.status === "draft"
-				? t("events.admin.steps.prepareNow")
+				? isOrganiser
+					? t("events.admin.steps.prepareNow")
+					: t("events.admin.steps.prepareByOrganisers")
 				: e.status === "in_review"
 					? t("events.admin.steps.prepareDone")
 					: t("events.admin.steps.prepareLive"),
-		href: e.status === "draft" ? `${base}/overview#event-proposal` : undefined,
+		href:
+			e.status === "draft" && isOrganiser
+				? `${base}/overview#event-proposal`
+				: undefined,
 	});
 
 	if (review || needsApproval || e.status === "in_review") {
@@ -92,7 +104,8 @@ export async function loadAdminEventSteps(event: RequestEventLoader) {
 									})
 								: t("events.admin.steps.approvalNotNeeded")
 							: t("events.admin.steps.approvalLater"),
-			href: rejected ? `${base}/overview#event-proposal` : undefined,
+			href:
+				rejected && isOrganiser ? `${base}/overview#event-proposal` : undefined,
 		});
 	}
 
@@ -148,10 +161,16 @@ export async function loadAdminEventSteps(event: RequestEventLoader) {
 			detail: debriefDone
 				? t("events.admin.steps.debriefDone")
 				: live && ended
-					? t("events.admin.steps.debriefNow")
+					? isOrganiser
+						? t("events.admin.steps.debriefNow")
+						: e.debriefRequestedAt &&
+								new Date(e.debriefRequestedAt).getTime() <
+									now - DEBRIEF_REMINDER_MS
+							? t("events.admin.steps.debriefOverdue")
+							: t("events.admin.steps.debriefByOrganisers")
 					: t("events.admin.steps.afterTheEvent"),
 			href:
-				!debriefDone && live && ended
+				!debriefDone && live && ended && isOrganiser
 					? `${base}/overview#event-debrief`
 					: undefined,
 		});

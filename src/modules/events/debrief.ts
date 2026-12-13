@@ -1,4 +1,4 @@
-import { forms, getRootScope, notify } from "~/core";
+import { forms, getRootScope, notify, t } from "~/core";
 import { eventsService } from "./services/events";
 
 /**
@@ -57,6 +57,26 @@ export async function runDebriefRequests({ now }: { now: Date }): Promise<{
 		(reminder ? result.reminded : result.requested).push(event.id);
 	}
 	return result;
+}
+
+/**
+ * The Overview's "To do" entry: chapter events in this scope or below whose debrief is overdue.
+ * The organisers fill it in; the people who manage the scope should know it is missing.
+ */
+export async function overdueDebriefTodos(ctx: {
+	subtreeIds: string[];
+	adminBase: string;
+}) {
+	const overdue = await listOverdueDebriefs(ctx.subtreeIds);
+	if (overdue.length === 0) return [];
+	return [
+		{
+			id: "events.overdue-debriefs",
+			label: t("events.todo.overdueDebriefs", { count: overdue.length }),
+			action: t("events.todo.openEvents"),
+			href: `${ctx.adminBase}/events`,
+		},
+	];
 }
 
 /** Events in these scopes (null = all) whose debrief was asked for a week ago and is still missing. */

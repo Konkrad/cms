@@ -4,7 +4,7 @@ import { FormAnswerError, forms, notify, ReviewError, reviews } from "~/core";
 import { Alert, Button, FormRenderer, formatDate, t } from "~/core/ui";
 import { DEBRIEF_PURPOSE, isChapterEvent } from "../debrief";
 import { eventsService } from "../services/events";
-import { requireAdminEvent } from "./event-guards";
+import { requireEventOrganiser } from "./event-guards";
 import type { AdminEventReviewData } from "./review-data";
 
 const answersSchema = z
@@ -18,7 +18,8 @@ const answersSchema = z
  */
 export const useSubmitProposal = routeAction$(
 	async (data, requestEvent) => {
-		const { user, event } = await requireAdminEvent(requestEvent);
+		// The organisers submit their event; managers who are not organisers only see it.
+		const { user, event } = await requireEventOrganiser(requestEvent);
 		if (event.status !== "draft")
 			return requestEvent.fail(400, {
 				message: t("events.admin.review.onlyADraftEventCan"),
@@ -62,7 +63,7 @@ export const useSubmitProposal = routeAction$(
 /** Stores the organiser's debrief (the active `events.debrief` form) and tells the reviewer. */
 export const useSubmitDebrief = routeAction$(
 	async (data, requestEvent) => {
-		const { user, event } = await requireAdminEvent(requestEvent);
+		const { user, event } = await requireEventOrganiser(requestEvent);
 		const ref = `events:event:${event.id}`;
 		const form = (await isChapterEvent(event))
 			? await forms.active(DEBRIEF_PURPOSE)
@@ -122,7 +123,17 @@ export const AdminEventReview = component$<Props>(({ data }) => {
 						: t("events.admin.review.published")}
 				</output>
 			)}
-			{data.event.status === "draft" && (
+			{data.event.status === "draft" && !data.isOrganiser && (
+				<p
+					class="rounded-lg bg-white p-5 text-sm text-gray-600 shadow-sm"
+					data-testid="event-proposal-waiting"
+				>
+					{data.review?.status === "rejected"
+						? t("events.admin.review.organisersChangeAndResubmit")
+						: t("events.admin.review.organisersSubmit")}
+				</p>
+			)}
+			{data.event.status === "draft" && data.isOrganiser && (
 				<section
 					class="bg-white rounded-lg shadow-sm p-6"
 					id="event-proposal"
@@ -176,6 +187,23 @@ export const AdminEventReview = component$<Props>(({ data }) => {
 				</section>
 			)}
 
+			{data.debriefDue && !data.isOrganiser && data.debriefOverdue && (
+				<div data-testid="event-debrief-overdue">
+					<Alert variant="warning">
+						{t("events.admin.review.debriefOverdue", {
+							date: formatDate(data.event.debriefRequestedAt ?? ""),
+						})}
+					</Alert>
+				</div>
+			)}
+			{data.debriefDue && !data.isOrganiser && !data.debriefOverdue && (
+				<p
+					class="rounded-lg bg-white p-5 text-sm text-gray-600 shadow-sm"
+					data-testid="event-debrief-waiting"
+				>
+					{t("events.admin.review.waitingForTheDebrief")}
+				</p>
+			)}
 			{data.debriefForm && !debrief.value?.success && (
 				<section
 					class="bg-white rounded-lg shadow-sm p-6"

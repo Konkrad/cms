@@ -260,10 +260,27 @@ test("a public event of a coordinator-level manager (region admin) is published 
 	// A region admin's draft (a manager at the coordinator level) skips review on submit.
 	const admin = createUserSession("user", "rv-admin");
 	grantScopeRole(admin.userId, region.id, "admin");
+	const own = createScopeEventInDb({
+		organizerId: admin.userId,
+		title: `Region admin event ${suffix}`,
+		slug: `radmin-${suffix}`,
+		scopeId: chapter.id,
+		status: "draft",
+	});
+	events.push(own);
 	const adminPage = await pageAs(browser, admin);
 	try {
+		// The coordinator's draft is theirs to submit: the region admin sees no form.
 		await adminPage.page.goto(
 			`${regionAdmin()}.city/events/${event.eventId}/overview`,
+		);
+		await expect(
+			adminPage.page.getByTestId("event-proposal-waiting"),
+		).toBeVisible({ timeout: 15_000 });
+		await expect(adminPage.page.getByTestId("event-proposal")).toHaveCount(0);
+
+		await adminPage.page.goto(
+			`${regionAdmin()}.city/events/${own.eventId}/overview`,
 		);
 		const form = adminPage.page.getByTestId("event-proposal");
 		await expect(form).toBeVisible({ timeout: 15_000 });
@@ -279,8 +296,8 @@ test("a public event of a coordinator-level manager (region admin) is published 
 		).toBeVisible({
 			timeout: 15_000,
 		});
-		expect(getEventStatus(event.eventId)).toBe("published");
-		expect(getLatestReview(`events:event:${event.eventId}`)).toBeUndefined();
+		expect(getEventStatus(own.eventId)).toBe("published");
+		expect(getLatestReview(`events:event:${own.eventId}`)).toBeUndefined();
 	} finally {
 		await adminPage.ctx.close();
 		admin.cleanup();

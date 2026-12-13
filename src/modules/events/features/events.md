@@ -44,12 +44,12 @@ One row at the top of every event's Overview shows where the event stands, for i
 
 | Step | Shown | Says |
 |---|---|---|
-| Prepare | always | fill in and submit (a draft), submitted (in review), published |
+| Prepare | always | fill in and submit (a draft; to anyone else: the organisers submit it), submitted (in review), published |
 | Approval | when the event needs or had one ([[event-proposals]]) | after you submit, waiting for the coordinators above, not approved (change and submit again), approved on a date |
 | Sign-up | always | people signed up or going, applications to decide, a ticket group still missing, or the organiser's own site |
 | Event | always | its date; done once it has ended |
 | Photos | always | after the event, then upload photos or how many there are (always links to the Photos tab) |
-| Debrief | chapter events while the organisation's debrief form has questions | after the event, then fill in the debrief, then done |
+| Debrief | chapter events while the organisation's debrief form has questions | after the event, then fill in the debrief (to anyone else: waiting for the organisers, or overdue), then done |
 
 Each step is done (a check), due now (highlighted, with its link) or later (grey).
 

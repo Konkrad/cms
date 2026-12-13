@@ -121,6 +121,22 @@ test("the organiser fills in the debrief of an event that ended; the reviewer is
 	setEventDebriefRequested(event.eventId);
 	const ref = `events:event:${event.eventId}`;
 
+	// An admin who is not an organiser sees that the debrief is due, but no form.
+	const admin = createUserSession("admin");
+	const adminView = await pageAs(browser, admin);
+	try {
+		await adminView.page.goto(
+			`/admin/${region.segment}.town/events/${event.eventId}/overview`,
+		);
+		await expect(
+			adminView.page.getByTestId("event-debrief-waiting"),
+		).toBeVisible({ timeout: 15_000 });
+		await expect(adminView.page.getByTestId("event-debrief")).toHaveCount(0);
+	} finally {
+		await adminView.ctx.close();
+		admin.cleanup();
+	}
+
 	const { ctx, page } = await pageAs(browser, rep);
 	try {
 		await page.goto(
@@ -155,4 +171,51 @@ test("the organiser fills in the debrief of an event that ended; the reviewer is
 				}).length,
 		)
 		.toBe(1);
+});
+
+test("an overdue debrief is flagged to the managers who cannot fill it in: on the event and in To do", async ({
+	browser,
+}) => {
+	requireModules("events");
+	const event = createScopeEventInDb({
+		organizerId: rep.userId,
+		title: `Overdue meetup ${suffix}`,
+		slug: `overdue-${suffix}`,
+		scopeId: chapter.id,
+		past: true,
+	});
+	cleanups.push(event.cleanup);
+	// Asked eight days ago: the reminder has gone out, the debrief is overdue.
+	setEventDebriefRequested(event.eventId, 8);
+
+	const admin = createUserSession("user", "fm-region-admin");
+	grantScopeRole(admin.userId, region.id, "admin");
+	const { ctx, page } = await pageAs(browser, admin);
+	try {
+		await page.goto(
+			`/admin/${region.segment}.town/events/${event.eventId}/overview`,
+		);
+		await expect(page.getByTestId("event-debrief-overdue")).toContainText(
+			"Only they can fill it in",
+			{ timeout: 15_000 },
+		);
+		await expect(page.getByTestId("event-debrief")).toHaveCount(0);
+		await expect(
+			page.getByTestId("event-steps").locator('[data-step="debrief"]'),
+		).toContainText("Overdue");
+
+		// The region's and the chapter's Overview list it under To do.
+		for (const base of [
+			`/admin/${region.segment}`,
+			`/admin/${region.segment}.town`,
+		]) {
+			await page.goto(base);
+			await expect(
+				page.getByTestId("overview-todo-events.overdue-debriefs"),
+			).toContainText("debrief is overdue", { timeout: 15_000 });
+		}
+	} finally {
+		await ctx.close();
+		admin.cleanup();
+	}
 });

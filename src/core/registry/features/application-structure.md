@@ -57,6 +57,7 @@ mindmap
     Pages
       public pages
       admin sections
+      to-dos on the admin overview
       page-builder blocks
     Data
       own tables

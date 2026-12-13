@@ -257,7 +257,33 @@ export interface ModuleDefinition {
 	 * the members of a scope, grouped by something the module knows. Used only while active.
 	 */
 	statistics?: PeopleBreakdown[];
+	/**
+	 * Entries for the "To do" list on a scope's admin Overview (and the organisation's): things
+	 * the people who manage the scope should know about, such as overdue debriefs. Called with
+	 * the scope and its subtree; return only what lies in it, with a link into the admin.
+	 * Used only while active. Server-only.
+	 */
+	adminTodos?: (ctx: AdminTodoContext) => Promise<AdminTodo[]>;
 }
+
+/** What `adminTodos` is called with. */
+export type AdminTodoContext = {
+	scopeId: string;
+	/** The scope and every scope below it. */
+	subtreeIds: string[];
+	/** The scope's admin base path (`/admin/germany.berlin`). */
+	adminBase: string;
+};
+
+/** One entry of the Overview's "To do" list. */
+export type AdminTodo = {
+	/** `<module>.<name>`, also the entry's test id. */
+	id: string;
+	label: string;
+	/** The link's text: "Open events". */
+	action: string;
+	href: string;
+};
 
 export function defineModule(module: ModuleDefinition): ModuleDefinition {
 	return module;

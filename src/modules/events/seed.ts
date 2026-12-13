@@ -780,6 +780,8 @@ async function seedDemo(ctx: SeedContext): Promise<void> {
 		}
 
 		function seedHistoricalEvent(opts: {
+			/** Who created (organises) it; the admin when left out. */
+			organiserId?: string;
 			title: string;
 			body: string;
 			groupSlug: string | null;
@@ -836,7 +838,7 @@ async function seedDemo(ctx: SeedContext): Promise<void> {
 					longitude: opts.longitude,
 					latitude: opts.latitude,
 					onlineUrl: opts.onlineUrl ?? null,
-					userId: adminUser.id,
+					userId: opts.organiserId ?? adminUser.id,
 					scopeId: opts.groupSlug ? groupIds[opts.groupSlug] : rootScope.id,
 					visibility: "public",
 					createdAt,
@@ -1282,6 +1284,11 @@ async function seedDemo(ctx: SeedContext): Promise<void> {
 			const membersStmt = sqlite.prepare(
 				"SELECT DISTINCT m.user_id AS id FROM scope_memberships m JOIN scopes s ON s.id = m.scope_id WHERE s.id = ? OR s.parent_id = ?",
 			);
+			// A scope's events are organised by its first representative (the admin when it has
+			// none), so the admin sees chapter events as a manager, not as their organiser.
+			const representativeStmt = sqlite.prepare(
+				"SELECT user_id AS id FROM scope_roles WHERE scope_id = ? AND role = 'representative' ORDER BY created_at LIMIT 1",
+			);
 			const pastTemplates = [
 				{ title: "Monthly Meetup", hours: 3, price: 0 },
 				{ title: "Skills Workshop", hours: 4, price: 10 },
@@ -1333,6 +1340,9 @@ async function seedDemo(ctx: SeedContext): Promise<void> {
 				};
 				// Spread the dates so the scopes do not all meet on the same day.
 				const shift = (i * 7) % 24;
+				const organiserId =
+					(representativeStmt.get(scope.id) as { id: string } | undefined)
+						?.id ?? adminUser.id;
 
 				for (const [k, tpl] of (isRegion
 					? regionPast
@@ -1344,6 +1354,7 @@ async function seedDemo(ctx: SeedContext): Promise<void> {
 						Math.round(members.length * (0.12 + Math.random() * 0.2)),
 					);
 					seedHistoricalEvent({
+						organiserId,
 						title: `${scope.name}: ${tpl.title} ${startDate.slice(0, 7)}`,
 						body: p(faker.lorem.paragraph()),
 						groupSlug: scope.slug,
@@ -1384,7 +1395,7 @@ async function seedDemo(ctx: SeedContext): Promise<void> {
 							locationType: "in-person",
 							...place,
 							onlineUrl: null,
-							userId: adminUser.id,
+							userId: organiserId,
 							scopeId: scope.id,
 							visibility: tpl.visibility,
 							createdAt: daysFromNow(-20),

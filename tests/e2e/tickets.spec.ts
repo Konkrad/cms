@@ -243,6 +243,10 @@ test.describe("Tickets", () => {
 		await page.click('button:has-text("Continue to Participants")');
 		await page.click('button:has-text("Continue to Payment")');
 		await expect(page.locator('h2:has-text("Order Summary")')).toBeVisible();
+		// A paid order offers a donation, prefilled with the suggested 5 € (#72).
+		await expect(
+			page.getByTestId("checkout-donation").locator('input[name="donation"]'),
+		).toHaveValue("5");
 
 		// Complete Payment creates the payment and sends the buyer to the provider.
 		await page.click('button:has-text("Complete Payment")');
@@ -254,8 +258,8 @@ test.describe("Tickets", () => {
 			kind: "tickets",
 			user_id: sharedUserId,
 			status: "pending",
-			// From the product's DB price, in cents.
-			amount: 1250,
+			// From the product's DB price plus the suggested donation, in cents.
+			amount: 1250 + 500,
 			currency: "eur",
 		});
 		expect(payment.provider_ref).toBeTruthy();

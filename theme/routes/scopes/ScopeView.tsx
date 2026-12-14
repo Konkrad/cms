@@ -116,7 +116,7 @@ export const ScopeView = component$<{
 
 			<div class="max-w-6xl mx-auto px-4 py-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px] items-start">
 				{/* ── Main column: what happens here ── */}
-				<main class="flex flex-col gap-10 min-w-0">
+				<div class="flex flex-col gap-10 min-w-0">
 					{/* Sections of active modules (upcoming events, …) */}
 					<Slot name="sections" />
 
@@ -130,7 +130,7 @@ export const ScopeView = component$<{
 							</p>
 						)}
 					</section>
-				</main>
+				</div>
 
 				{/* ── Side column: who is part of it ── */}
 				<aside class="flex flex-col gap-4">

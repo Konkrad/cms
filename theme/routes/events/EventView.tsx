@@ -424,7 +424,7 @@ export const EventView = component$<{
 					</aside>
 
 					{/* ── Main column: read ── */}
-					<main class="order-2 flex flex-col gap-10 min-w-0 lg:col-start-1 lg:row-start-1 lg:row-span-3">
+					<div class="order-2 flex flex-col gap-10 min-w-0 lg:col-start-1 lg:row-start-1 lg:row-span-3">
 						{event.body && (
 							<section>
 								<h2 class={SECTION_TITLE}>{t("theme.event.aboutThisEvent")}</h2>
@@ -522,7 +522,7 @@ export const EventView = component$<{
 								</div>
 							</section>
 						)}
-					</main>
+					</div>
 				</div>
 
 				{showParticipantsModal.value && (

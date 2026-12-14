@@ -4,9 +4,20 @@ import { sessions } from "~/core/auth/schema/sessions";
 import { badgesService } from "~/core/badges/badges.service";
 import { db } from "~/core/db/connection";
 import { formatCountry } from "~/core/i18n";
-import { userMemberships } from "~/core/memberships/schema";
+import { isMembershipActive } from "~/core/memberships/memberships.service";
+import {
+	type UserMembership,
+	userMemberships,
+} from "~/core/memberships/schema";
 import { scopeRoles, scopes } from "~/core/scopes/schema/scopes";
 import { users } from "~/core/users/schema";
+
+/** A membership with whether it still counts (its end date has not passed). */
+function withActive(membership: UserMembership | undefined) {
+	return membership
+		? { ...membership, active: isMembershipActive(membership) }
+		: null;
+}
 
 /** Admin user management (`/admin/root/users`, root only). */
 export const adminUsersService = {
@@ -107,7 +118,7 @@ export const adminUsersService = {
 			users: rows.map(({ countryCode, ...u }) => ({
 				...u,
 				country: formatCountry(countryCode),
-				membership: membershipMap.get(u.id) ?? null,
+				membership: withActive(membershipMap.get(u.id)),
 				badges: badgesByUser.get(u.id) ?? [],
 				lastLogin: lastLoginMap.get(u.id) ?? null,
 				/** The user's role on the root scope (a platform admin), if any. */

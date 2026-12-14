@@ -139,9 +139,16 @@ describe("profiles in the word index", () => {
 		cleanups.push(tier.cleanup);
 		await searchIndexService.indexPending();
 		expect(found(`bert srch${tag}`)).toEqual([people.Bert]);
-		tier.cleanup();
+		// An ended membership counts as none.
+		const db = openDb();
+		db.prepare("UPDATE user_memberships SET expires_at = ? WHERE id = ?").run(
+			"2020-01-01",
+			tier.membershipId,
+		);
+		db.close();
 		await searchIndexService.indexPending();
 		expect(found(`bert srch${tag}`)).toEqual([]);
+		tier.cleanup();
 	});
 
 	it("is one more criterion of the member directory", async () => {

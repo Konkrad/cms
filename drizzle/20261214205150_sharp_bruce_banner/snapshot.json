@@ -1,9 +1,9 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "6da7c736-bf0b-4b6c-a354-f6a770bdea89",
+  "id": "6a2dde86-3467-4204-b0c2-a9898461a0d9",
   "prevIds": [
-    "f235aab8-1539-4a34-8a5d-068f8f461a39"
+    "e4043b39-a28f-4945-863a-35c226ea3211"
   ],
   "ddl": [
     {
@@ -48,14 +48,6 @@
     },
     {
       "name": "forms",
-      "entityType": "tables"
-    },
-    {
-      "name": "profile_value_sources",
-      "entityType": "tables"
-    },
-    {
-      "name": "profile_values",
       "entityType": "tables"
     },
     {
@@ -1175,156 +1167,6 @@
       "name": "updated_at",
       "entityType": "columns",
       "table": "forms"
-    },
-    {
-      "type": "text",
-      "notNull": false,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "name": "result_id",
-      "entityType": "columns",
-      "table": "profile_value_sources"
-    },
-    {
-      "type": "text",
-      "notNull": true,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "name": "result_at",
-      "entityType": "columns",
-      "table": "profile_value_sources"
-    },
-    {
-      "type": "text",
-      "notNull": true,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "name": "form_updated_at",
-      "entityType": "columns",
-      "table": "profile_value_sources"
-    },
-    {
-      "type": "text",
-      "notNull": false,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "name": "id",
-      "entityType": "columns",
-      "table": "profile_values"
-    },
-    {
-      "type": "text",
-      "notNull": true,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "name": "user_id",
-      "entityType": "columns",
-      "table": "profile_values"
-    },
-    {
-      "type": "text",
-      "notNull": true,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "name": "form_id",
-      "entityType": "columns",
-      "table": "profile_values"
-    },
-    {
-      "type": "text",
-      "notNull": true,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "name": "result_id",
-      "entityType": "columns",
-      "table": "profile_values"
-    },
-    {
-      "type": "text",
-      "notNull": true,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "name": "key",
-      "entityType": "columns",
-      "table": "profile_values"
-    },
-    {
-      "type": "text",
-      "notNull": true,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "name": "value",
-      "entityType": "columns",
-      "table": "profile_values"
-    },
-    {
-      "type": "text",
-      "notNull": true,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "name": "label",
-      "entityType": "columns",
-      "table": "profile_values"
-    },
-    {
-      "type": "text",
-      "notNull": true,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "name": "question",
-      "entityType": "columns",
-      "table": "profile_values"
-    },
-    {
-      "type": "text",
-      "notNull": true,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "name": "visibility",
-      "entityType": "columns",
-      "table": "profile_values"
-    },
-    {
-      "type": "integer",
-      "notNull": true,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "name": "position",
-      "entityType": "columns",
-      "table": "profile_values"
-    },
-    {
-      "type": "text",
-      "notNull": true,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "name": "answered_at",
-      "entityType": "columns",
-      "table": "profile_values"
-    },
-    {
-      "type": "integer",
-      "notNull": true,
-      "autoincrement": false,
-      "default": "false",
-      "generated": null,
-      "name": "current",
-      "entityType": "columns",
-      "table": "profile_values"
     },
     {
       "type": "text",
@@ -3117,6 +2959,16 @@
       "table": "products"
     },
     {
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "0",
+      "generated": null,
+      "name": "held_quantity",
+      "entityType": "columns",
+      "table": "products"
+    },
+    {
       "type": "text",
       "notNull": true,
       "autoincrement": false,
@@ -3713,16 +3565,6 @@
       "default": null,
       "generated": null,
       "name": "grants_membership_tier",
-      "entityType": "columns",
-      "table": "qualification_types"
-    },
-    {
-      "type": "integer",
-      "notNull": true,
-      "autoincrement": false,
-      "default": "false",
-      "generated": null,
-      "name": "findable_by_members",
       "entityType": "columns",
       "table": "qualification_types"
     },
@@ -4780,66 +4622,6 @@
       "name": "fk_forms_created_by_users_id_fk",
       "entityType": "fks",
       "table": "forms"
-    },
-    {
-      "columns": [
-        "result_id"
-      ],
-      "tableTo": "form_results",
-      "columnsTo": [
-        "id"
-      ],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "nameExplicit": false,
-      "name": "fk_profile_value_sources_result_id_form_results_id_fk",
-      "entityType": "fks",
-      "table": "profile_value_sources"
-    },
-    {
-      "columns": [
-        "user_id"
-      ],
-      "tableTo": "users",
-      "columnsTo": [
-        "id"
-      ],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "nameExplicit": false,
-      "name": "fk_profile_values_user_id_users_id_fk",
-      "entityType": "fks",
-      "table": "profile_values"
-    },
-    {
-      "columns": [
-        "form_id"
-      ],
-      "tableTo": "forms",
-      "columnsTo": [
-        "id"
-      ],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "nameExplicit": false,
-      "name": "fk_profile_values_form_id_forms_id_fk",
-      "entityType": "fks",
-      "table": "profile_values"
-    },
-    {
-      "columns": [
-        "result_id"
-      ],
-      "tableTo": "form_results",
-      "columnsTo": [
-        "id"
-      ],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "nameExplicit": false,
-      "name": "fk_profile_values_result_id_form_results_id_fk",
-      "entityType": "fks",
-      "table": "profile_values"
     },
     {
       "columns": [
@@ -5984,24 +5766,6 @@
     },
     {
       "columns": [
-        "result_id"
-      ],
-      "nameExplicit": false,
-      "name": "profile_value_sources_pk",
-      "table": "profile_value_sources",
-      "entityType": "pks"
-    },
-    {
-      "columns": [
-        "id"
-      ],
-      "nameExplicit": false,
-      "name": "profile_values_pk",
-      "table": "profile_values",
-      "entityType": "pks"
-    },
-    {
-      "columns": [
         "id"
       ],
       "nameExplicit": false,
@@ -6461,60 +6225,6 @@
       "name": "forms_purpose_idx",
       "entityType": "indexes",
       "table": "forms"
-    },
-    {
-      "columns": [
-        {
-          "value": "user_id",
-          "isExpression": false
-        },
-        {
-          "value": "key",
-          "isExpression": false
-        }
-      ],
-      "isUnique": false,
-      "where": null,
-      "origin": "manual",
-      "name": "profile_values_user_idx",
-      "entityType": "indexes",
-      "table": "profile_values"
-    },
-    {
-      "columns": [
-        {
-          "value": "key",
-          "isExpression": false
-        },
-        {
-          "value": "current",
-          "isExpression": false
-        },
-        {
-          "value": "value",
-          "isExpression": false
-        }
-      ],
-      "isUnique": false,
-      "where": null,
-      "origin": "manual",
-      "name": "profile_values_key_idx",
-      "entityType": "indexes",
-      "table": "profile_values"
-    },
-    {
-      "columns": [
-        {
-          "value": "result_id",
-          "isExpression": false
-        }
-      ],
-      "isUnique": false,
-      "where": null,
-      "origin": "manual",
-      "name": "profile_values_result_idx",
-      "entityType": "indexes",
-      "table": "profile_values"
     },
     {
       "columns": [

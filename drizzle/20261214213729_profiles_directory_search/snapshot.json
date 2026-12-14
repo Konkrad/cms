@@ -1,9 +1,9 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "f235aab8-1539-4a34-8a5d-068f8f461a39",
+  "id": "edbb160c-ac7c-4e58-bd01-c70698648316",
   "prevIds": [
-    "e4043b39-a28f-4945-863a-35c226ea3211"
+    "6a2dde86-3467-4204-b0c2-a9898461a0d9"
   ],
   "ddl": [
     {
@@ -200,6 +200,14 @@
     },
     {
       "name": "article_search_index",
+      "entityType": "tables"
+    },
+    {
+      "name": "note_search_index",
+      "entityType": "tables"
+    },
+    {
+      "name": "person_search_index",
       "entityType": "tables"
     },
     {
@@ -3117,6 +3125,16 @@
       "table": "products"
     },
     {
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "0",
+      "generated": null,
+      "name": "held_quantity",
+      "entityType": "columns",
+      "table": "products"
+    },
+    {
       "type": "text",
       "notNull": true,
       "autoincrement": false,
@@ -3713,6 +3731,16 @@
       "default": null,
       "generated": null,
       "name": "grants_membership_tier",
+      "entityType": "columns",
+      "table": "qualification_types"
+    },
+    {
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "false",
+      "generated": null,
+      "name": "findable_by_members",
       "entityType": "columns",
       "table": "qualification_types"
     },
@@ -4435,6 +4463,46 @@
       "name": "source_updated_at",
       "entityType": "columns",
       "table": "article_search_index"
+    },
+    {
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "note_id",
+      "entityType": "columns",
+      "table": "note_search_index"
+    },
+    {
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "source_updated_at",
+      "entityType": "columns",
+      "table": "note_search_index"
+    },
+    {
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "user_id",
+      "entityType": "columns",
+      "table": "person_search_index"
+    },
+    {
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "text",
+      "entityType": "columns",
+      "table": "person_search_index"
     },
     {
       "type": "text",
@@ -5823,6 +5891,36 @@
     },
     {
       "columns": [
+        "note_id"
+      ],
+      "tableTo": "notes",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "nameExplicit": false,
+      "name": "fk_note_search_index_note_id_notes_id_fk",
+      "entityType": "fks",
+      "table": "note_search_index"
+    },
+    {
+      "columns": [
+        "user_id"
+      ],
+      "tableTo": "users",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "nameExplicit": false,
+      "name": "fk_person_search_index_user_id_users_id_fk",
+      "entityType": "fks",
+      "table": "person_search_index"
+    },
+    {
+      "columns": [
         "user_id",
         "notification_id",
         "channel"
@@ -6267,6 +6365,24 @@
       "nameExplicit": false,
       "name": "article_search_index_pk",
       "table": "article_search_index",
+      "entityType": "pks"
+    },
+    {
+      "columns": [
+        "note_id"
+      ],
+      "nameExplicit": false,
+      "name": "note_search_index_pk",
+      "table": "note_search_index",
+      "entityType": "pks"
+    },
+    {
+      "columns": [
+        "user_id"
+      ],
+      "nameExplicit": false,
+      "name": "person_search_index_pk",
+      "table": "person_search_index",
       "entityType": "pks"
     },
     {

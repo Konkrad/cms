@@ -1,7 +1,7 @@
 {
-  "id": "a503bc55-847c-4c65-b726-69d53c938665",
+  "id": "387b4fdb-d3c8-42ff-be9b-db53e5e7ab44",
   "prevIds": [
-    "24adad2d-2137-4a3a-aab9-70aef1a49290"
+    "edbb160c-ac7c-4e58-bd01-c70698648316"
   ],
   "version": "7",
   "dialect": "sqlite",
@@ -3121,6 +3121,16 @@
       "default": "0",
       "generated": null,
       "name": "sold_quantity",
+      "entityType": "columns",
+      "table": "products"
+    },
+    {
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "0",
+      "generated": null,
+      "name": "held_quantity",
       "entityType": "columns",
       "table": "products"
     },

@@ -1,6 +1,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { db, publicUserSelect } from "~/core";
 import { users } from "~/core/schema";
+import { placesTaken } from "../capacity";
 import { eventOrganizers, type TeamRole } from "../schema/event-organizers";
 import { inventoryGroups } from "../schema/inventory-groups";
 import { products } from "../schema/products";
@@ -17,13 +18,13 @@ export type TeamTicketProblem = "unknownProduct" | "full";
  * taken (sold, free and team tickets alike), and the type's own limit if it has one.
  */
 function placesLeft(
-	product: { maxQuantity: number; soldQuantity: number },
+	product: { maxQuantity: number; soldQuantity: number; heldQuantity: number },
 	group: { maxCapacity: number },
 	groupTaken: number,
 ): number {
 	const inGroup = group.maxCapacity - groupTaken;
 	return product.maxQuantity > 0
-		? Math.min(inGroup, product.maxQuantity - product.soldQuantity)
+		? Math.min(inGroup, product.maxQuantity - placesTaken(product))
 		: inGroup;
 }
 
@@ -58,6 +59,7 @@ export const teamService = {
 				name: products.name,
 				maxQuantity: products.maxQuantity,
 				soldQuantity: products.soldQuantity,
+				heldQuantity: products.heldQuantity,
 				groupId: inventoryGroups.id,
 				maxCapacity: inventoryGroups.maxCapacity,
 			})
@@ -71,7 +73,7 @@ export const teamService = {
 		for (const r of rows)
 			takenByGroup.set(
 				r.groupId,
-				(takenByGroup.get(r.groupId) ?? 0) + r.soldQuantity,
+				(takenByGroup.get(r.groupId) ?? 0) + placesTaken(r),
 			);
 		const teamTickets = await db
 			.select({ productId: tickets.productId })

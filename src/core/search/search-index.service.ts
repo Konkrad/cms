@@ -4,6 +4,7 @@ import { articles } from "~/core/content/schema/articles";
 import { notes } from "~/core/content/schema/notes";
 import { db } from "~/core/db/connection";
 import { profileValues } from "~/core/forms/schema/profile-values";
+import { activeMemberIds } from "~/core/memberships/memberships.service";
 import { userMemberships } from "~/core/memberships/schema";
 import { users } from "~/core/users/schema";
 import {
@@ -27,10 +28,7 @@ async function personTexts(
 		.where(
 			and(
 				inArray(users.id, [...userIds]),
-				inArray(
-					users.id,
-					db.select({ id: userMemberships.userId }).from(userMemberships),
-				),
+				inArray(users.id, activeMemberIds()),
 			),
 		);
 	if (people.length === 0) return out;
@@ -199,7 +197,7 @@ export const searchIndexService = {
 			sql`DELETE FROM notes_fts WHERE note_id NOT IN (SELECT id FROM notes)`,
 		);
 
-		// Profiles: everyone with a tier or in the index (tier ended), in batches.
+		// Profiles: everyone with a membership (also ended) or in the index, in batches.
 		const candidates = (
 			await db
 				.select({ id: users.id })

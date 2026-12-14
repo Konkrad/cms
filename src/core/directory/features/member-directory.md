@@ -24,7 +24,7 @@ flowchart LR
 
 ## Rules
 - The directory is for **members with a membership tier** (associated or full). It is in their user menu; anyone else who opens it reads that it is for members.
-- **Only members with a tier are listed**, on the site and in the admin alike. Accounts without a tier never appear, whatever they answered.
+- **Only members with a tier are listed**, on the site and in the admin alike. Accounts without a tier, or whose membership has ended ([[membership-tiers]]), never appear, whatever they answered.
 - **No opt-out:** every member with a tier is listed; what others see of them is decided by the marks on the onboarding form ([[profile-fields]]).
 - Filters: one per key of the profiles, with the values members may see and how many members have each; country and city; part of a name (two letters at least); and the features' filters, e.g. **Qualification** ([[qualifications]]), with only the qualifications admins marked as findable by members.
 - A member matches when they have any of the picked values of a filter, and every filter picked.

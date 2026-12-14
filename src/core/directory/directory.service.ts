@@ -12,7 +12,7 @@ import { db } from "~/core/db/connection";
 import { visibilitiesFor } from "~/core/forms/profile-values.service";
 import { profileValues } from "~/core/forms/schema/profile-values";
 import { formatCountry, t } from "~/core/i18n";
-import { userMemberships } from "~/core/memberships/schema";
+import { activeMemberIds } from "~/core/memberships/memberships.service";
 import { directoryFilters } from "~/core/registry/directory";
 import type { DirectoryLevel } from "~/core/router/modules";
 import { scopeLabels } from "~/core/scopes/access";
@@ -77,8 +77,8 @@ export const DIRECTORY_PAGE_SIZE = 24;
 /** Shortest name search. */
 export const DIRECTORY_MIN_NAME = 2;
 
-/** Users with a membership tier (associated or full). */
-const tiered = sql`${users.id} IN (SELECT ${userMemberships.userId} FROM ${userMemberships})`;
+/** Users with a membership tier (associated or full) that has not ended. */
+const tiered = () => inArray(users.id, activeMemberIds());
 
 function inScopes(scopeIds: string[] | undefined): SQL | undefined {
 	if (!scopeIds) return undefined;
@@ -147,7 +147,7 @@ export const directoryService = {
 	 */
 	async filters(viewer: DirectoryViewer): Promise<DirectoryFilterGroup[]> {
 		const visibilities = visibilitiesFor(viewer.level);
-		const people = and(tiered, inScopes(viewer.scopeIds));
+		const people = and(tiered(), inScopes(viewer.scopeIds));
 		const valueRows = await db
 			.select({
 				key: profileValues.key,
@@ -234,7 +234,10 @@ export const directoryService = {
 	): Promise<{ people: DirectoryPerson[]; total: number }> {
 		if (!hasCriterion(query)) return { people: [], total: 0 };
 		const visibilities = visibilitiesFor(viewer.level);
-		const conditions: (SQL | undefined)[] = [tiered, inScopes(viewer.scopeIds)];
+		const conditions: (SQL | undefined)[] = [
+			tiered(),
+			inScopes(viewer.scopeIds),
+		];
 		for (const [key, values] of Object.entries(query.values)) {
 			if (values.length === 0) continue;
 			conditions.push(
@@ -303,7 +306,7 @@ export const directoryService = {
 			.select(personColumns)
 			.from(users)
 			.where(
-				and(inArray(users.id, [...ids]), tiered, inScopes(viewer.scopeIds)),
+				and(inArray(users.id, [...ids]), tiered(), inScopes(viewer.scopeIds)),
 			);
 		const byId = new Map(rows.map((r) => [r.id, r]));
 		return toPeople(

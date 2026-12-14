@@ -1,6 +1,7 @@
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db, type PublicUser, publicUserColumns, usersService } from "~/core";
-import type { products } from "../schema/products";
+import { products } from "../schema/products";
+import { tickets } from "../schema/tickets";
 import { transactionItems } from "../schema/transaction-items";
 import {
 	type InsertTransaction,
@@ -24,6 +25,21 @@ export type OwnTransaction = TransactionSummary & {
 		}
 	>;
 };
+
+/** Order items a refund covers: how many of each line (by its id). */
+export type RefundItems = Array<{ itemId: string; quantity: number }>;
+
+/** A refund to apply to an order (from the payment's `onRefunded`). */
+export interface OrderRefund {
+	/** Core's refund id: each refund is applied once. */
+	id: string;
+	/** EUR. */
+	amount: number;
+	/** What was refunded; null = a refund made at the provider, or a full refund. */
+	items: RefundItems | null;
+	/** The payment is refunded in full: everything left on the order goes too. */
+	full: boolean;
+}
 
 /** Moves an order from one of `from` to `to`; true when this call made the change. */
 async function moveStatus(
@@ -132,9 +148,98 @@ export const transactionsService = {
 		return moveStatus(id, ["pending"], "canceled");
 	},
 
-	/** Paid → refunded. */
-	markRefunded(id: string): Promise<boolean> {
-		return moveStatus(id, ["paid"], "refunded");
+	/**
+	 * Applies a refund to a paid order, once per refund and all at once: the refunded items'
+	 * unused tickets are canceled (newest first), their places freed (used tickets keep theirs)
+	 * and the items' refunded quantities raised. A full refund covers everything left; the order
+	 * becomes `refunded` when nothing is left, else stays `paid` with its refunded amount. A
+	 * partial refund without items (made at the provider) only adds the amount. False when the
+	 * refund was applied before or the order is not paid.
+	 */
+	async applyRefund(id: string, refund: OrderRefund): Promise<boolean> {
+		return db.transaction((tx) => {
+			const [order] = tx
+				.select()
+				.from(transactions)
+				.where(eq(transactions.id, id))
+				.all();
+			if (!order || order.status !== "paid") return false;
+			if (order.refundIds.includes(refund.id)) return false;
+			const items = tx
+				.select()
+				.from(transactionItems)
+				.where(eq(transactionItems.transactionId, id))
+				.all();
+			const requested = new Map(
+				(refund.items ?? []).map((r) => [r.itemId, r.quantity]),
+			);
+			let left = 0;
+			for (const item of items) {
+				const open = item.quantity - item.refundedQuantity;
+				const quantity = refund.full
+					? open
+					: Math.min(open, Math.max(0, requested.get(item.id) ?? 0));
+				left += open - quantity;
+				if (quantity <= 0) continue;
+				const issued = tx
+					.select({ id: tickets.id, scannedAt: tickets.scannedAt })
+					.from(tickets)
+					.where(
+						and(
+							eq(tickets.transactionId, id),
+							eq(tickets.productId, item.productId),
+						),
+					)
+					.all();
+				let freed = quantity;
+				if (issued.length > 0) {
+					const unused = tx
+						.select({ id: tickets.id })
+						.from(tickets)
+						.where(
+							and(
+								eq(tickets.transactionId, id),
+								eq(tickets.productId, item.productId),
+								isNull(tickets.scannedAt),
+							),
+						)
+						.orderBy(desc(tickets.createdAt), desc(tickets.id))
+						.limit(quantity)
+						.all();
+					if (unused.length > 0)
+						tx.delete(tickets)
+							.where(
+								inArray(
+									tickets.id,
+									unused.map((t) => t.id),
+								),
+							)
+							.run();
+					freed = unused.length;
+				}
+				if (freed > 0)
+					tx.update(products)
+						.set({
+							soldQuantity: sql`CASE WHEN ${products.soldQuantity} > ${freed} THEN ${products.soldQuantity} - ${freed} ELSE 0 END`,
+						})
+						.where(eq(products.id, item.productId))
+						.run();
+				tx.update(transactionItems)
+					.set({ refundedQuantity: item.refundedQuantity + quantity })
+					.where(eq(transactionItems.id, item.id))
+					.run();
+			}
+			tx.update(transactions)
+				.set({
+					refundedAmount:
+						Math.round((order.refundedAmount + refund.amount) * 100) / 100,
+					refundIds: [...order.refundIds, refund.id],
+					...(refund.full || left === 0 ? { status: "refunded" as const } : {}),
+				})
+				.where(eq(transactions.id, id))
+				.run();
+			return true;
+		});
 	},
 
 	async getByEventId(eventId: string): Promise<Transaction[]> {

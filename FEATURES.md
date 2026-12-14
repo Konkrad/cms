@@ -40,6 +40,7 @@ Start page of the knowledge base: what the CMS does, why, and how it is built. E
 
 ## Other modules
 - [[jobs]]: member job board with admin approval
+- [[membership-fees]]: a recurring fee that makes someone a member
 - [[deals]]: partner offers, codes for members
 - [[elections]]: board elections, candidates, external voting
 - [[qualifications]]: verify members, raise their tier

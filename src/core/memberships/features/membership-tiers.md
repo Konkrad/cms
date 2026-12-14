@@ -21,6 +21,7 @@ flowchart LR
 ## Rules
 - Platform admins set or remove a person's tier in the users list, from the person's ⋯ menu; removing asks first.
 - An approved qualification can raise the tier automatically, never lower it ([[qualifications]]).
+- Paying the membership fee raises the tier while the subscription runs and puts it back when it ends ([[membership-fees]]).
 - "Full" includes everything "associated" allows.
 - What a tier unlocks today: standing in elections that require a tier ([[elections]]).
 

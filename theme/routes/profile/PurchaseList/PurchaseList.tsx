@@ -2,6 +2,7 @@ import { $, component$, useStore } from "@qwik.dev/core";
 import { SectionCard } from "~/components/ui/SectionCard";
 import { formatCurrency, formatDate, t } from "~/contracts/i18n";
 import type {
+	RefundOrderAction,
 	TicketWithRelations,
 	TransactionWithTickets,
 	UpdateParticipantsAction,
@@ -13,6 +14,8 @@ interface PurchaseListProps {
 	transactions: TransactionWithTickets[];
 	buyerUserId: string;
 	updateParticipantsAction: UpdateParticipantsAction;
+	/** Cancels an order with a `refundUntil` and refunds it. */
+	refundOrderAction: RefundOrderAction;
 	qrBust: Record<string, string>;
 }
 
@@ -29,12 +32,22 @@ function buildInitialSlots(ticket: TicketWithRelations): ParticipantFormSlot[] {
 }
 
 export default component$<PurchaseListProps>(
-	({ transactions, buyerUserId, updateParticipantsAction, qrBust }) => {
+	({
+		transactions,
+		buyerUserId,
+		updateParticipantsAction,
+		refundOrderAction,
+		qrBust,
+	}) => {
 		const expandedTxId = useStore<Record<string, boolean>>({});
 		const expandedTicketId = useStore<Record<string, boolean>>({});
 		const pendingSlots = useStore<Record<string, ParticipantFormSlot[]>>({});
 		const saving = useStore<Record<string, boolean>>({});
 		const saveError = useStore<Record<string, string>>({});
+		const confirmRefund = useStore<Record<string, boolean>>({});
+		const refunding = useStore<Record<string, boolean>>({});
+		const refundError = useStore<Record<string, string>>({});
+		const refundRequested = useStore<Record<string, boolean>>({});
 
 		const now = new Date();
 		const upcoming = transactions.filter(
@@ -258,6 +271,105 @@ export default component$<PurchaseListProps>(
 											</span>
 										</div>
 									</div>
+
+									{(tx.status === "refunded" || tx.refundedAmount > 0) && (
+										<p
+											class="border-t border-border px-4 py-2 text-xs text-text-muted"
+											data-testid="purchase-refunded"
+										>
+											{tx.status === "refunded"
+												? t("theme.purchaseList.refunded")
+												: t("theme.purchaseList.partlyRefunded", {
+														amount: formatCurrency(tx.refundedAmount, "EUR"),
+													})}
+										</p>
+									)}
+
+									{tx.refundUntil && !refundRequested[tx.id] && (
+										<div
+											class="border-t border-border px-4 py-3 text-xs"
+											data-testid="purchase-refund"
+										>
+											{confirmRefund[tx.id] ? (
+												<div class="space-y-2">
+													<p class="text-text">
+														{t("theme.purchaseList.refundQuestion", {
+															amount: formatCurrency(
+																tx.totalAmount - tx.refundedAmount,
+																"EUR",
+															),
+														})}
+													</p>
+													<div class="flex justify-end gap-2">
+														<button
+															type="button"
+															class="px-3 py-1.5 rounded-md border border-border hover:bg-bg transition-colors"
+															onClick$={() => {
+																confirmRefund[tx.id] = false;
+															}}
+														>
+															{t("theme.purchaseList.keepOrder")}
+														</button>
+														<button
+															type="button"
+															disabled={!!refunding[tx.id]}
+															class="px-3 py-1.5 rounded-md bg-error text-white hover:opacity-90 disabled:opacity-40 transition-colors"
+															data-testid="purchase-refund-confirm"
+															onClick$={async () => {
+																refunding[tx.id] = true;
+																refundError[tx.id] = "";
+																const result = await refundOrderAction.submit({
+																	transactionId: tx.id,
+																});
+																refunding[tx.id] = false;
+																if (result.value?.failed)
+																	refundError[tx.id] =
+																		result.value.message ??
+																		t("theme.purchaseList.refundFailed");
+																else {
+																	refundRequested[tx.id] = true;
+																	confirmRefund[tx.id] = false;
+																}
+															}}
+														>
+															{refunding[tx.id]
+																? t("theme.purchaseList.refunding")
+																: t("theme.purchaseList.refundConfirm")}
+														</button>
+													</div>
+												</div>
+											) : (
+												<div class="flex items-center justify-between gap-3">
+													<span class="text-text-muted">
+														{t("theme.purchaseList.refundUntil", {
+															date: formatDate(tx.refundUntil, "dateTime"),
+														})}
+													</span>
+													<button
+														type="button"
+														class="shrink-0 px-2.5 py-1 font-medium rounded-md border border-border text-text-secondary hover:bg-bg transition-colors"
+														data-testid="purchase-refund-start"
+														onClick$={() => {
+															confirmRefund[tx.id] = true;
+														}}
+													>
+														{t("theme.purchaseList.cancelAndRefund")}
+													</button>
+												</div>
+											)}
+											{refundError[tx.id] && (
+												<p class="text-error mt-2">{refundError[tx.id]}</p>
+											)}
+										</div>
+									)}
+									{refundRequested[tx.id] && (
+										<p
+											class="border-t border-border px-4 py-2 text-xs text-success"
+											data-testid="purchase-refund-requested"
+										>
+											{t("theme.purchaseList.refundRequested")}
+										</p>
+									)}
 
 									{/* Tickets (expanded) */}
 									{isOpen && tx.tickets.length > 0 && (

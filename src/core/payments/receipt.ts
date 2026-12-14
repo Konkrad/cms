@@ -68,3 +68,78 @@ export async function sendReceipt(payment: PaymentInfo): Promise<void> {
 		data: { paymentId: payment.id, renewal: payment.change === "renewed" },
 	});
 }
+
+/**
+ * The notice core sends the buyer for every refund, full or partial (#124): the amount that goes
+ * back and what is left paid. Required, like the receipt.
+ */
+export const paymentRefundNotification = defineNotification<{
+	paymentId: string;
+	refundId: string;
+}>({
+	id: "payments.refunded",
+	label: t("core.payments.refundNotice.label"),
+	channels: ["email"],
+	optional: false,
+	site: async (data) => {
+		const refund = await paymentsService.getRefund(data.refundId);
+		const payment = await paymentsService.getById(data.paymentId);
+		if (!refund || !payment) return null;
+		const { resolveRef } = await import("~/core/registry/refs");
+		const href = payment.subjectRef
+			? await resolveRef(payment.subjectRef)
+			: null;
+		return {
+			text: t("core.payments.refundNotice.subject", {
+				amount: formatMoney(refund.amount, payment.currency),
+			}),
+			href: href ?? "/profile",
+			ref: payment.subjectRef ?? undefined,
+		};
+	},
+	render: {
+		email: async (data, ctx) => {
+			const refund = await paymentsService.getRefund(data.refundId);
+			const payment = await paymentsService.getById(data.paymentId);
+			if (!refund || !payment)
+				throw new Error(`Refund ${data.refundId} not found`);
+			const amount = formatMoney(refund.amount, payment.currency);
+			return {
+				subject: t("core.payments.refundNotice.subject", { amount }),
+				react: createElement(PaymentReceiptEmail, {
+					baseUrl: ctx.appUrl,
+					recipientName: ctx.recipient.name ?? t("core.email.fallbackName"),
+					date: formatDate(refund.doneAt ?? refund.createdAt),
+					reference: payment.id,
+					kind: "refund",
+					lines: [
+						{
+							label: t("core.payments.refundNotice.line"),
+							quantity: 1,
+							amount,
+						},
+					],
+					total: amount,
+					note:
+						payment.refundedAmount < payment.amount
+							? t("core.payments.refundNotice.stillPaid", {
+									amount: formatMoney(
+										payment.amount - payment.refundedAmount,
+										payment.currency,
+									),
+								})
+							: null,
+				}),
+			};
+		},
+	},
+});
+
+/** Core's refund handler (queued with the module's `onRefunded`). */
+export async function sendRefundNotice(payment: PaymentInfo): Promise<void> {
+	if (!payment.refund) return;
+	await notify(paymentRefundNotification.id, {
+		to: payment.userId,
+		data: { paymentId: payment.id, refundId: payment.refund.id },
+	});
+}

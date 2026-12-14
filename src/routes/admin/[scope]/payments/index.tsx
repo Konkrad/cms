@@ -3,7 +3,9 @@ import { Form, routeAction$, routeLoader$, z, zod$ } from "@qwik.dev/router";
 import { AdminTable } from "~/components/ui/AdminTable/AdminTable";
 import { Alert } from "~/components/ui/Alert/Alert";
 import { Badge } from "~/components/ui/Badge/Badge";
+import { Input } from "~/components/ui/Input/Input";
 import { ConfirmButton } from "~/core/admin/ConfirmButton/ConfirmButton";
+import { FormDialog } from "~/core/admin/FormDialog/FormDialog";
 import {
 	FilterRow,
 	PageHeader,
@@ -81,6 +83,11 @@ export const usePayments = routeLoader$(async (event) => {
 			provider: r.provider,
 			providerRef: r.providerRef,
 			amount: formatMoney(r.amount, r.currency),
+			refunded:
+				r.refundedAmount > 0 ? formatMoney(r.refundedAmount, r.currency) : null,
+			left: formatMoney(r.amount - r.refundedAmount, r.currency),
+			currency: r.currency.toUpperCase(),
+			cancelAt: r.cancelAt,
 			payer: [r.user.name, r.user.familyName].filter(Boolean).join(" "),
 			subjectRef: r.subjectRef,
 			subjectUrl: r.subjectRef ? (urls.get(r.subjectRef) ?? null) : null,
@@ -90,12 +97,28 @@ export const usePayments = routeLoader$(async (event) => {
 	});
 });
 
-/** Refunds a paid payment in full through the provider; the module's `onRefunded` follows. */
+/** "12,50" / "12.5" (major units, as typed) → minor units; NaN when it is no amount. */
+function toMinorUnits(input: string): number {
+	const normalized = input.trim().replace(",", ".");
+	if (!/^\d+(\.\d{1,2})?$/.test(normalized)) return Number.NaN;
+	return Math.round(Number.parseFloat(normalized) * 100);
+}
+
+/**
+ * Refunds a paid payment through the provider: what is left in full, or the `amount` typed in
+ * (a partial refund, #124). The module's `onRefunded` follows with the refund.
+ */
 export const useRefundPayment = routeAction$(
 	async (data, event) => {
-		await requireSystemAdmin(event);
+		const { user } = await requireSystemAdmin(event);
+		// A partial refund names its amount; never fall back to refunding everything.
+		if (data.part && !data.amount?.trim())
+			return event.fail(400, {
+				message: t("core.payments.refundAmountMissing"),
+			});
+		const amount = data.amount ? toMinorUnits(data.amount) : undefined;
 		try {
-			await refundPayment(data.id);
+			await refundPayment(data.id, { amount, requestedBy: user.id });
 		} catch (error) {
 			if (error instanceof PaymentActionError)
 				return event.fail(400, { message: error.message });
@@ -103,7 +126,11 @@ export const useRefundPayment = routeAction$(
 		}
 		return { success: true };
 	},
-	zod$({ id: z.string().uuid() }),
+	zod$({
+		id: z.string().uuid(),
+		amount: z.string().max(20).optional(),
+		part: z.string().optional(),
+	}),
 );
 
 /** Cancels a running subscription through the provider; the module's `onCanceled` follows. */
@@ -130,6 +157,7 @@ type BadgeVariant = "default" | "success" | "warning" | "error" | "info";
 const STATUS_VARIANT: Partial<Record<PaymentStatus, BadgeVariant>> = {
 	paid: "success",
 	active: "success",
+	partially_refunded: "info",
 	pending: "warning",
 	past_due: "warning",
 	failed: "error",
@@ -140,6 +168,7 @@ const STATUS_LABEL: Record<PaymentStatus, () => string> = {
 	paid: () => t("admin.payments.statusLabel.paid"),
 	failed: () => t("admin.payments.statusLabel.failed"),
 	expired: () => t("admin.payments.statusLabel.expired"),
+	partially_refunded: () => t("admin.payments.statusLabel.partially_refunded"),
 	refunded: () => t("admin.payments.statusLabel.refunded"),
 	active: () => t("admin.payments.statusLabel.active"),
 	past_due: () => t("admin.payments.statusLabel.past_due"),
@@ -230,32 +259,78 @@ export default component$(() => {
 								)}
 							</td>
 							<td>{p.payer}</td>
-							<td class="whitespace-nowrap">{p.amount}</td>
+							<td class="whitespace-nowrap">
+								{p.amount}
+								{p.refunded && (
+									<span class="block text-xs text-text-muted">
+										{t("admin.payments.refunded", { amount: p.refunded })}
+									</span>
+								)}
+								{p.cancelAt && (
+									<span class="block text-xs text-text-muted">
+										{t("admin.payments.endsOn", {
+											date: formatDate(p.cancelAt),
+										})}
+									</span>
+								)}
+							</td>
 							<td class="whitespace-nowrap">{formatDateTime(p.createdAt)}</td>
 							<td class="whitespace-nowrap">{formatDateTime(p.paidAt)}</td>
 							<td class="font-mono text-xs">
 								{p.provider}: {p.providerRef ?? "—"}
 							</td>
 							<td>
-								{((p.mode === "payment" && p.status === "paid") ||
+								{((p.mode === "payment" &&
+									(p.status === "paid" || p.status === "partially_refunded")) ||
 									(p.mode === "subscription" &&
 										(p.status === "active" || p.status === "past_due"))) && (
 									<RowMenu name={p.payer} testId="payment-menu">
 										{p.mode === "payment" ? (
-											<Form action={refund}>
-												<input type="hidden" name="id" value={p.id} />
-												<ConfirmButton
-													question={t("admin.payments.confirmRefund", {
+											<>
+												<Form action={refund}>
+													<input type="hidden" name="id" value={p.id} />
+													<ConfirmButton
+														question={t("admin.payments.confirmRefund", {
+															amount: p.left,
+															payer: p.payer,
+														})}
+														details={t("admin.payments.refundDetails", {
+															left: p.left,
+														})}
+														label={t("admin.payments.refund")}
+														class={ROW_MENU_DANGER}
+													>
+														{t("admin.payments.refund")}
+													</ConfirmButton>
+												</Form>
+												<FormDialog
+													label={t("admin.payments.refundPart")}
+													title={t("admin.payments.confirmRefundPart", {
 														amount: p.amount,
 														payer: p.payer,
 													})}
-													details={t("admin.payments.refundDetails")}
-													label={t("admin.payments.refund")}
-													class={ROW_MENU_DANGER}
+													submitLabel={t("admin.payments.refund")}
+													action={refund}
+													variant="secondary"
+													testId="payment-refund-part"
 												>
-													{t("admin.payments.refund")}
-												</ConfirmButton>
-											</Form>
+													<input type="hidden" name="id" value={p.id} />
+													<input type="hidden" name="part" value="1" />
+													<p class="text-sm text-text-muted">
+														{t("admin.payments.refundPartDetails", {
+															currency: p.currency,
+															left: p.left,
+														})}
+													</p>
+													<Input
+														label={t("admin.payments.refundAmount")}
+														name="amount"
+														inputMode="decimal"
+														required
+														data-testid="payment-refund-amount"
+													/>
+												</FormDialog>
+											</>
 										) : (
 											<Form action={cancel}>
 												<input type="hidden" name="id" value={p.id} />

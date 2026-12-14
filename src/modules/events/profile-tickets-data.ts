@@ -1,5 +1,6 @@
 import type { RequestEventLoader } from "@qwik.dev/router";
 import { requireModuleAuth } from "~/core";
+import { orderRefundsService } from "./services/order-refunds";
 import { participantsService } from "./services/participants";
 import { ticketsService } from "./services/tickets";
 import { transactionsService } from "./services/transactions";
@@ -43,8 +44,16 @@ export async function loadUserDashboard(event: RequestEventLoader) {
 	}
 
 	const now = new Date();
+	const refundUntil = await Promise.all(
+		transactions.map((tx) => orderRefundsService.selfRefundUntil(tx, now)),
+	);
 	const transactionsWithTickets = transactions
-		.map((tx) => ({ ...tx, tickets: ticketsByTxId.get(tx.id) ?? [] }))
+		.map((tx, i) => ({
+			...tx,
+			tickets: ticketsByTxId.get(tx.id) ?? [],
+			/** Until when the buyer may cancel and refund this order themselves (null: not). */
+			refundUntil: refundUntil[i],
+		}))
 		.sort((a, b) => {
 			const aDate = new Date(a.event.startDate);
 			const bDate = new Date(b.event.startDate);

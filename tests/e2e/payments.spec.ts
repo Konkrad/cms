@@ -1,6 +1,6 @@
 /**
  * Root admin payments list (spec 4.7): every module's payments, filtered by module and
- * status, linked to the item, with a refund through the provider (stripe-mock).
+ * status, linked to the item, with partial and full refunds through the provider (stripe-mock).
  */
 import {
 	confirmInDialog,
@@ -70,8 +70,19 @@ test.describe("Admin payments", () => {
 				})
 				.toBe("paid");
 			await page.goto("/admin/root/payments?status=paid");
+			// A part first (an amount typed in the dialog), then the rest.
 			await openRowMenu(row);
-			await row.getByRole("button", { name: "Refund" }).click();
+			await row.getByTestId("payment-refund-part").click();
+			const part = row.getByTestId("payment-refund-part-form");
+			await part.getByTestId("payment-refund-amount").fill("4");
+			await part.getByRole("button", { name: "Refund" }).click();
+			await expect
+				.poll(() => getPaymentById(pending.paymentId)?.status)
+				.toBe("partially_refunded");
+			await page.goto("/admin/root/payments?status=partially_refunded");
+			await expect(row).toContainText("€4.00 refunded");
+			await openRowMenu(row);
+			await row.getByRole("button", { name: "Refund", exact: true }).click();
 			await confirmInDialog(page);
 			await expect
 				.poll(() => getPaymentById(pending.paymentId)?.status)

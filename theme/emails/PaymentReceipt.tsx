@@ -6,7 +6,7 @@ import { t } from "~/contracts/i18n";
 import { colors } from "~theme/tokens/tokens";
 import EmailLayout from "./EmailLayout";
 
-/** The generic receipt for a paid payment: lines, total, date and reference. */
+/** The generic receipt for a paid payment (or the notice of a refund): lines, total, date, reference. */
 export default function PaymentReceiptEmail({
 	baseUrl,
 	recipientName,
@@ -15,11 +15,17 @@ export default function PaymentReceiptEmail({
 	lines,
 	total,
 	note,
+	kind = "receipt",
 }: PaymentReceiptEmailProps) {
+	const refund = kind === "refund";
 	const cell = { padding: "8px 0", color: colors.text, fontSize: "14px" };
 	return (
 		<EmailLayout
-			title={t("theme.emailPaymentReceipt.paymentReceipt")}
+			title={
+				refund
+					? t("theme.emailPaymentReceipt.refund")
+					: t("theme.emailPaymentReceipt.paymentReceipt")
+			}
 			subtitle={date}
 			baseUrl={baseUrl}
 		>
@@ -29,7 +35,9 @@ export default function PaymentReceiptEmail({
 				{t("theme.emailPaymentReceipt.hello", { recipientName })}
 			</Text>
 			<Text style={{ color: colors["text-secondary"], marginBottom: "16px" }}>
-				{t("theme.emailPaymentReceipt.thankYouForYourPayment")}
+				{refund
+					? t("theme.emailPaymentReceipt.refundIntro")
+					: t("theme.emailPaymentReceipt.thankYouForYourPayment")}
 				{note ? ` ${note}.` : ""}
 			</Text>
 			<Section style={{ marginBottom: "24px" }}>

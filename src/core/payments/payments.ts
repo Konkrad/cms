@@ -1,4 +1,4 @@
-import { t } from "~/core/i18n";
+import { formatMoney, t } from "~/core/i18n";
 import { paymentsService } from "~/core/payments/payments.service";
 import type {
 	PaymentChange,
@@ -10,6 +10,7 @@ import type {
 	Payment,
 	PaymentLine,
 	PaymentMode,
+	PaymentRefund,
 	PaymentStatus,
 } from "~/core/payments/schema";
 import { createStripeProvider } from "~/core/payments/stripe-provider";
@@ -42,6 +43,27 @@ export interface PaymentInfo {
 	subjectRef: string | null;
 	/** What happened (`renewed` for each renewal, …). */
 	change: PaymentChange;
+	/** Minor units refunded so far (all refunds, this one included). */
+	refundedAmount: number;
+	/** Subscriptions canceled by the subscriber: when they end. */
+	cancelAt: string | null;
+	/** `onRefunded`: the refund that happened (full or partial). */
+	refund?: RefundInfo;
+}
+
+/** One refund, as `onRefunded` receives it. */
+export interface RefundInfo {
+	/** Core's refund id (also the dedupe key: one call per refund). */
+	id: string;
+	/** Minor units of this refund. */
+	amount: number;
+	/** Whether the payment is now refunded in full (this refund made it so, or it was). */
+	full: boolean;
+	/**
+	 * What the module passed to `payments.refund` (e.g. which order items); null for a refund
+	 * made at the provider (Stripe dashboard) or a full refund by a platform admin.
+	 */
+	data: Record<string, unknown> | null;
 }
 
 export interface PaymentHandlerContext {
@@ -62,6 +84,7 @@ export interface PaymentHandlers {
 	onPaid?: PaymentHandler;
 	onFailed?: PaymentHandler;
 	onExpired?: PaymentHandler;
+	/** A refund, full or partial (`payment.refund`); once per refund. */
 	onRefunded?: PaymentHandler;
 	/** Subscriptions: a later billing cycle was paid. */
 	onRenewed?: PaymentHandler;
@@ -173,6 +196,11 @@ export const payments = {
 		return paymentProvider() !== null;
 	},
 
+	/** The currency payments are taken in (lower case, `eur`), for showing prices. */
+	currency(): string {
+		return env.PAYMENTS_CURRENCY;
+	},
+
 	/**
 	 * Stores a pending payment and creates the provider's checkout; redirect the buyer to
 	 * `url`. Throws `PaymentsDisabledError` without a provider. Core computes nothing: the
@@ -233,16 +261,88 @@ export const payments = {
 	},
 
 	/**
+	 * Refunds `amount` minor units (default: what is left) of one of the module's paid
+	 * payments through the provider. `data` (e.g. which order items) comes back to the
+	 * module's `onRefunded` as `payment.refund.data`. Decide who may refund before calling
+	 * (an admin, the buyer within a window). Throws `PaymentActionError` (show its message).
+	 */
+	async refund(
+		ctx: { module: string },
+		paymentId: string,
+		options: {
+			amount?: number;
+			data?: Record<string, unknown> | null;
+			requestedBy: string;
+		},
+		now: Date = new Date(),
+	): Promise<{ refundId: string }> {
+		return refundPayment(paymentId, { ...options, module: ctx.module }, now);
+	},
+
+	/** Minor units of one of the module's payments that can still be refunded (0: none). */
+	async refundableAmount(
+		ctx: { module: string },
+		paymentId: string,
+	): Promise<number> {
+		const payment = await paymentsService.getById(paymentId);
+		if (!payment || payment.moduleId !== ctx.module || !isRefundable(payment))
+			return 0;
+		return Math.max(
+			0,
+			payment.amount - (await paymentsService.refundedOrRequested(payment.id)),
+		);
+	},
+
+	/**
+	 * The subscriber cancels their own subscription: it keeps running until the end of the
+	 * period already paid for, then ends (`onCanceled` follows from the provider). Returns
+	 * when it ends. Throws `PaymentActionError` for another user's or no running subscription.
+	 */
+	async cancelOwnSubscription(
+		ctx: { module: string },
+		paymentId: string,
+		userId: string,
+	): Promise<{ endsAt: string | null }> {
+		const payment = await ownRunningSubscription(ctx, paymentId, userId);
+		const provider = providerFor(payment);
+		const { endsAt } = await provider.cancelSubscription(payment, {
+			atPeriodEnd: true,
+		});
+		const cancelAt = (endsAt ?? new Date()).toISOString();
+		await paymentsService.setCancelAt(payment.id, cancelAt);
+		return { endsAt: cancelAt };
+	},
+
+	/** Undoes `cancelOwnSubscription` before the subscription ended: it renews again. */
+	async resumeOwnSubscription(
+		ctx: { module: string },
+		paymentId: string,
+		userId: string,
+	): Promise<void> {
+		const payment = await ownRunningSubscription(ctx, paymentId, userId);
+		if (!payment.cancelAt) return;
+		await providerFor(payment).resumeSubscription(payment);
+		await paymentsService.setCancelAt(payment.id, null);
+	},
+
+	/**
 	 * The status of the viewer's own payment (the page the buyer returns to); undefined for
 	 * another user's or an unknown payment. Show it as it is: the return is no proof.
 	 */
 	async statusForOwner(
 		id: string,
 		userId: string,
-	): Promise<{ status: PaymentStatus; refId: string } | undefined> {
+	): Promise<
+		| { status: PaymentStatus; refId: string; cancelAt: string | null }
+		| undefined
+	> {
 		const payment = await paymentsService.getById(id);
 		if (!payment || payment.userId !== userId) return undefined;
-		return { status: payment.status, refId: payment.refId };
+		return {
+			status: payment.status,
+			refId: payment.refId,
+			cancelAt: payment.cancelAt,
+		};
 	},
 };
 
@@ -264,7 +364,12 @@ export const TRANSITIONS: Record<PaymentChange, Transition> = {
 	},
 	failed: { from: ["pending"], to: () => "failed", hook: "onFailed" },
 	expired: { from: ["pending"], to: () => "expired", hook: "onExpired" },
-	refunded: { from: ["paid"], to: () => "refunded", hook: "onRefunded" },
+	// Applied by `applyRefund` (the amount decides between partial and full).
+	refunded: {
+		from: ["paid", "partially_refunded"],
+		to: () => "refunded",
+		hook: "onRefunded",
+	},
 	renewed: {
 		from: ["active", "past_due"],
 		to: () => "active",
@@ -306,6 +411,8 @@ export async function applyPaymentChange(
 	},
 	now: Date = new Date(),
 ): Promise<ApplyResult> {
+	if (change === "refunded")
+		throw new PaymentInputError("Refunds are applied with applyRefund");
 	const key = source.occurrence ? `${change}:${source.occurrence}` : change;
 	if (await paymentsService.hasEvent(payment.id, key))
 		return { applied: false, reason: "already applied" };
@@ -331,19 +438,7 @@ export async function applyPaymentChange(
 	);
 	if (!updated) return { applied: false, reason: "changed concurrently" };
 
-	const info: PaymentInfo = {
-		id: updated.id,
-		moduleId: updated.moduleId,
-		kind: updated.kind,
-		refId: updated.refId,
-		userId: updated.userId,
-		status: updated.status,
-		mode: updated.mode,
-		amount: updated.amount,
-		currency: updated.currency,
-		subjectRef: updated.subjectRef,
-		change,
-	};
+	const info = paymentInfo(updated, change);
 	await handlerCallsService.enqueue(
 		{
 			dedupeKey: `payment:${payment.id}:${key}`,
@@ -374,6 +469,137 @@ export async function applyPaymentChange(
 		now,
 	);
 	return { applied: true, status: target, hook: transition.hook };
+}
+
+function paymentInfo(payment: Payment, change: PaymentChange): PaymentInfo {
+	return {
+		id: payment.id,
+		moduleId: payment.moduleId,
+		kind: payment.kind,
+		refId: payment.refId,
+		userId: payment.userId,
+		status: payment.status,
+		mode: payment.mode,
+		amount: payment.amount,
+		currency: payment.currency,
+		subjectRef: payment.subjectRef,
+		change,
+		refundedAmount: payment.refundedAmount,
+		cancelAt: payment.cancelAt,
+	};
+}
+
+const REFUNDABLE: readonly PaymentStatus[] = ["paid", "partially_refunded"];
+
+function isRefundable(payment: Payment): boolean {
+	return payment.mode === "payment" && REFUNDABLE.includes(payment.status);
+}
+
+/**
+ * Applies one refund (full or partial) to a paid payment: marks it done, sets the payment's
+ * refunded amount and status (`partially_refunded` or `refunded`), queues the module's
+ * `onRefunded` with the refund and core's refund notice, and records the change. Once per
+ * refund: a resent event, or core's own call after the provider's webhook, is a no-op.
+ */
+export async function applyRefund(
+	payment: Payment,
+	refund: PaymentRefund,
+	source: { providerEventId: string | null },
+	now: Date = new Date(),
+): Promise<ApplyResult> {
+	const key = `refunded:${refund.id}`;
+	if (await paymentsService.hasEvent(payment.id, key))
+		return { applied: false, reason: "already applied" };
+	// `refunded` too: a previous attempt stopped before recording the change.
+	if (!isRefundable(payment) && payment.status !== "refunded")
+		return {
+			applied: false,
+			reason: `refunded not allowed from ${payment.status}`,
+		};
+
+	await paymentsService.markRefundDone(refund.id, now);
+	const updated = await paymentsService.applyRefundTotals(payment.id, now);
+	if (!updated) return { applied: false, reason: "changed concurrently" };
+
+	const info: PaymentInfo = {
+		...paymentInfo(updated, "refunded"),
+		refund: {
+			id: refund.id,
+			amount: refund.amount,
+			full: updated.status === "refunded",
+			data: refund.data ?? null,
+		},
+	};
+	await handlerCallsService.enqueue(
+		{
+			dedupeKey: `payment:${payment.id}:${key}`,
+			owner: payment.moduleId,
+			kind: PAYMENT_HANDLER_KIND,
+			type: payment.kind,
+			hook: "onRefunded",
+			payload: { ...info, ref: `payment:${payment.id}` },
+		},
+		now,
+	);
+	await handlerCallsService.enqueue(
+		{
+			dedupeKey: `payment:${payment.id}:${key}:notice`,
+			owner: "core",
+			kind: PAYMENT_HANDLER_KIND,
+			type: "receipt",
+			hook: "onRefunded",
+			payload: { ...info, ref: `payment:${payment.id}` },
+		},
+		now,
+	);
+	await paymentsService.recordEvent(
+		payment.id,
+		key,
+		source.providerEventId,
+		now,
+	);
+	return { applied: true, status: updated.status, hook: "onRefunded" };
+}
+
+/**
+ * A refund the provider reported: core's own (found by the id in its metadata or by the
+ * provider's refund id) or one made at the provider, which is stored now.
+ */
+async function applyProviderRefund(
+	payment: Payment,
+	event: ProviderEvent,
+	now: Date,
+): Promise<ApplyResult> {
+	const reported = event.refund;
+	if (!reported) return { applied: false, reason: "no refund in the event" };
+	let refund = reported.refundId
+		? await paymentsService.getRefund(reported.refundId)
+		: undefined;
+	if (refund && refund.paymentId !== payment.id) refund = undefined;
+	refund ??= await paymentsService.findRefundByProviderId(
+		reported.providerRefundId,
+	);
+	if (!refund) {
+		if (!isRefundable(payment) && payment.status !== "refunded")
+			return {
+				applied: false,
+				reason: `refunded not allowed from ${payment.status}`,
+			};
+		refund = await paymentsService.insertRefund(
+			{
+				paymentId: payment.id,
+				amount: reported.amount,
+				status: "requested",
+				providerRefundId: reported.providerRefundId,
+			},
+			now,
+		);
+	} else if (!refund.providerRefundId)
+		await paymentsService.setRefundProviderId(
+			refund.id,
+			reported.providerRefundId,
+		);
+	return applyRefund(payment, refund, { providerEventId: event.eventId }, now);
 }
 
 // ── Webhook ──────────────────────────────────────────────────────────────────────────────
@@ -420,16 +646,19 @@ export async function handlePaymentWebhook(
 			body: { received: true, ignored: "unknown payment" },
 		};
 	}
-	const result = await applyPaymentChange(
-		payment,
-		event.change,
-		{
-			providerEventId: event.eventId,
-			occurrence: event.occurrence,
-			providerPaymentRef: event.providerPaymentRef,
-		},
-		now,
-	);
+	const result =
+		event.change === "refunded"
+			? await applyProviderRefund(payment, event, now)
+			: await applyPaymentChange(
+					payment,
+					event.change,
+					{
+						providerEventId: event.eventId,
+						occurrence: event.occurrence,
+						providerPaymentRef: event.providerPaymentRef,
+					},
+					now,
+				);
 	if (!result.applied && result.reason !== "already applied")
 		console.warn(
 			`Payment webhook ${event.eventId} (${event.type}) for ${payment.id}: ${result.reason}`,
@@ -478,29 +707,94 @@ export class PaymentActionError extends Error {
 	}
 }
 
-/** Refunds a paid one-off payment in full through the provider, then calls `onRefunded`. */
-export async function refundPayment(
-	id: string,
-	now: Date = new Date(),
-): Promise<void> {
-	const payment = await paymentsService.getById(id);
-	if (!payment) throw new PaymentActionError(t("core.payments.notFound"));
-	if (payment.mode !== "payment" || payment.status !== "paid")
-		throw new PaymentActionError(t("core.payments.onlyPaidRefundable"));
+function providerFor(payment: Payment): PaymentProvider {
 	const provider = paymentProvider();
 	if (!provider || provider.id !== payment.provider)
 		throw new PaymentActionError(t("core.payments.providerNotConfigured"));
-	const { refundId } = await provider.refund(payment);
-	// The provider's refund event follows and is then a no-op.
-	await applyPaymentChange(
-		payment,
-		"refunded",
-		{ providerEventId: refundId },
-		now,
-	);
+	return provider;
 }
 
-/** Cancels a subscription through the provider, then calls `onCanceled`. */
+async function ownRunningSubscription(
+	ctx: { module: string },
+	paymentId: string,
+	userId: string,
+): Promise<Payment> {
+	const payment = await paymentsService.getById(paymentId);
+	if (!payment || payment.moduleId !== ctx.module || payment.userId !== userId)
+		throw new PaymentActionError(t("core.payments.notFound"));
+	if (
+		payment.mode !== "subscription" ||
+		!["active", "past_due"].includes(payment.status)
+	)
+		throw new PaymentActionError(t("core.payments.onlyRunningCancelable"));
+	return payment;
+}
+
+/**
+ * Refunds a paid one-off payment through the provider: `amount` minor units (default: all
+ * that is left), then calls `onRefunded` with the refund. The refund is stored before the
+ * provider is asked, so its webhook (which may arrive first) carries the module's `data`.
+ * `module` limits it to that module's payments (`payments.refund`).
+ */
+export async function refundPayment(
+	id: string,
+	options: {
+		amount?: number;
+		data?: Record<string, unknown> | null;
+		requestedBy?: string | null;
+		module?: string;
+	} = {},
+	now: Date = new Date(),
+): Promise<{ refundId: string }> {
+	const payment = await paymentsService.getById(id);
+	if (!payment || (options.module && payment.moduleId !== options.module))
+		throw new PaymentActionError(t("core.payments.notFound"));
+	if (!isRefundable(payment))
+		throw new PaymentActionError(t("core.payments.onlyPaidRefundable"));
+	const provider = providerFor(payment);
+	const left =
+		payment.amount - (await paymentsService.refundedOrRequested(payment.id));
+	const amount = options.amount ?? left;
+	if (!Number.isInteger(amount) || amount <= 0 || amount > left)
+		throw new PaymentActionError(
+			t("core.payments.refundTooHigh", {
+				left: formatMoney(Math.max(0, left), payment.currency),
+			}),
+		);
+	const refund = await paymentsService.insertRefund(
+		{
+			paymentId: payment.id,
+			amount,
+			status: "requested",
+			data: options.data ?? null,
+			requestedBy: options.requestedBy ?? null,
+		},
+		now,
+	);
+	let providerRefundId: string;
+	try {
+		({ refundId: providerRefundId } = await provider.refund(payment, {
+			amount,
+			paymentId: payment.id,
+			refundId: refund.id,
+		}));
+	} catch (error) {
+		// Not refunded (if the provider did refund after all, its webhook revives the row).
+		await paymentsService.markRefundFailed(refund.id);
+		throw error;
+	}
+	await paymentsService.setRefundProviderId(refund.id, providerRefundId);
+	// The provider's refund event follows and is then a no-op (or came first).
+	await applyRefund(
+		payment,
+		{ ...refund, providerRefundId },
+		{ providerEventId: providerRefundId },
+		now,
+	);
+	return { refundId: refund.id };
+}
+
+/** A platform admin cancels a subscription at once through the provider; `onCanceled` follows. */
 export async function cancelSubscription(
 	id: string,
 	now: Date = new Date(),
@@ -512,9 +806,6 @@ export async function cancelSubscription(
 		!["active", "past_due"].includes(payment.status)
 	)
 		throw new PaymentActionError(t("core.payments.onlyRunningCancelable"));
-	const provider = paymentProvider();
-	if (!provider || provider.id !== payment.provider)
-		throw new PaymentActionError(t("core.payments.providerNotConfigured"));
-	await provider.cancelSubscription(payment);
+	await providerFor(payment).cancelSubscription(payment);
 	await applyPaymentChange(payment, "canceled", { providerEventId: null }, now);
 }

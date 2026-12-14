@@ -67,14 +67,22 @@ export function normalizeStripeEvent(event: Stripe.Event): ProviderEvent {
 				session.payment_status === "no_payment_required";
 			return { ...base, ...refs, change: paid ? "paid" : null };
 		}
-		case "charge.refunded": {
-			const charge = event.data.object;
+		case "refund.created": {
+			// Every refund, full or partial, made through the API or the dashboard.
+			const refund = event.data.object;
+			if (refund.status === "failed" || refund.status === "canceled")
+				return { ...base, change: null };
 			return {
 				...base,
-				// Only a full refund changes the payment's status.
-				change: charge.refunded ? "refunded" : null,
-				paymentId: charge.metadata?.paymentId,
-				providerPaymentRef: idOf(charge.payment_intent),
+				change: "refunded",
+				paymentId: refund.metadata?.paymentId,
+				providerPaymentRef: idOf(refund.payment_intent),
+				occurrence: refund.id,
+				refund: {
+					providerRefundId: refund.id,
+					amount: refund.amount,
+					refundId: refund.metadata?.refundId ?? null,
+				},
 			};
 		}
 		case "invoice.paid":
@@ -173,7 +181,7 @@ export function createStripeProvider(
 			return normalizeStripeEvent(event);
 		},
 
-		async refund(payment) {
+		async refund(payment, request) {
 			let paymentIntent = payment.providerPaymentRef;
 			if (!paymentIntent && payment.providerRef) {
 				const session = await stripe().checkout.sessions.retrieve(
@@ -184,14 +192,39 @@ export function createStripeProvider(
 			if (!paymentIntent) throw new Error("No Stripe payment to refund");
 			const refund = await stripe().refunds.create({
 				payment_intent: paymentIntent,
+				amount: request.amount,
+				metadata: {
+					paymentId: request.paymentId,
+					refundId: request.refundId,
+				},
 			});
 			return { refundId: refund.id };
 		},
 
-		async cancelSubscription(payment) {
+		async cancelSubscription(payment, options = {}) {
 			if (!payment.providerPaymentRef)
 				throw new Error("No Stripe subscription to cancel");
-			await stripe().subscriptions.cancel(payment.providerPaymentRef);
+			if (!options.atPeriodEnd) {
+				await stripe().subscriptions.cancel(payment.providerPaymentRef);
+				return { endsAt: null };
+			}
+			const subscription = await stripe().subscriptions.update(
+				payment.providerPaymentRef,
+				{ cancel_at_period_end: true },
+			);
+			const endsAt =
+				subscription.cancel_at ??
+				subscription.items.data[0]?.current_period_end ??
+				null;
+			return { endsAt: endsAt ? new Date(endsAt * 1000) : null };
+		},
+
+		async resumeSubscription(payment) {
+			if (!payment.providerPaymentRef)
+				throw new Error("No Stripe subscription to resume");
+			await stripe().subscriptions.update(payment.providerPaymentRef, {
+				cancel_at_period_end: false,
+			});
 		},
 
 		async expireCheckout(providerRef) {

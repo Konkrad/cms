@@ -105,6 +105,8 @@ describe("events notifications after a paid ticket", () => {
 			currency: "eur",
 			subjectRef: null,
 			change: "paid",
+			refundedAmount: 0,
+			cancelAt: null,
 		} satisfies PaymentInfo;
 		await onTicketsPaid(payment, { now: new Date() });
 		// Called again (a retried handler call): nothing new is issued or sent.

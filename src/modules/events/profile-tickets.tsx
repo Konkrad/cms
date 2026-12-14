@@ -1,12 +1,42 @@
 import { component$, useStore } from "@qwik.dev/core";
 import { routeAction$, z, zod$ } from "@qwik.dev/router";
-import { requireModuleAuth, usersService } from "~/core";
+import { PaymentActionError, requireModuleAuth, usersService } from "~/core";
 import { t } from "~/core/ui";
 import PurchaseList from "~theme/routes/profile/PurchaseList";
 import QrTicketWall from "~theme/routes/profile/QrTicketWall";
 import type { UserDashboardData } from "./profile-tickets-data";
+import { orderRefundsService } from "./services/order-refunds";
 import { participantsService } from "./services/participants";
 import { ticketsService } from "./services/tickets";
+import { transactionsService } from "./services/transactions";
+
+/**
+ * The buyer cancels their own paid order and gets everything left refunded (#74): only within
+ * the self-refund window (hours after buying, before the event starts, no ticket scanned).
+ */
+export const useRefundOwnOrder = routeAction$(
+	async (input, event) => {
+		const userData = await requireModuleAuth(event, "events");
+		const order = await transactionsService.getById(input.transactionId);
+		if (!order || order.userId !== userData.id)
+			return event.fail(404, {
+				message: t("events.refunds.orderNotFound"),
+			});
+		if (!(await orderRefundsService.selfRefundUntil(order)))
+			return event.fail(400, {
+				message: t("events.refunds.windowClosed"),
+			});
+		try {
+			await orderRefundsService.refund(order, null, userData.id);
+		} catch (error) {
+			if (error instanceof PaymentActionError)
+				return event.fail(400, { message: error.message });
+			throw error;
+		}
+		return { success: true };
+	},
+	zod$({ transactionId: z.string().uuid() }),
+);
 
 const slotsSchema = z.array(
 	z.object({
@@ -82,6 +112,7 @@ type Props = { dashboard: UserDashboardData };
 
 export const ProfileTickets = component$<Props>(({ dashboard }) => {
 	const updateParticipants = useUpdateParticipants();
+	const refundOwnOrder = useRefundOwnOrder();
 	const qrBust = useStore<Record<string, string>>({});
 
 	return (
@@ -101,6 +132,7 @@ export const ProfileTickets = component$<Props>(({ dashboard }) => {
 					transactions={dashboard.transactions}
 					buyerUserId={dashboard.buyerUserId}
 					updateParticipantsAction={updateParticipants}
+					refundOrderAction={refundOwnOrder}
 					qrBust={qrBust}
 				/>
 			</div>

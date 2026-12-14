@@ -1,9 +1,21 @@
-import { and, count, desc, eq, inArray, lte, or, type SQL } from "drizzle-orm";
+import {
+	and,
+	count,
+	desc,
+	eq,
+	inArray,
+	lte,
+	or,
+	type SQL,
+	sql,
+} from "drizzle-orm";
 import { db } from "~/core/db/connection";
 import {
 	type Payment,
+	type PaymentRefund,
 	type PaymentStatus,
 	paymentEvents,
+	paymentRefunds,
 	payments,
 } from "~/core/payments/schema";
 import { publicUserSelect } from "~/core/users/public-user";
@@ -185,10 +197,12 @@ export const paymentsService = {
 				provider: payments.provider,
 				providerRef: payments.providerRef,
 				amount: payments.amount,
+				refundedAmount: payments.refundedAmount,
 				currency: payments.currency,
 				subjectRef: payments.subjectRef,
 				createdAt: payments.createdAt,
 				paidAt: payments.paidAt,
+				cancelAt: payments.cancelAt,
 				user: publicUserSelect,
 			})
 			.from(payments)
@@ -207,6 +221,151 @@ export const paymentsService = {
 			.from(payments)
 			.orderBy(payments.moduleId);
 		return rows.map((r) => r.moduleId);
+	},
+
+	/** Subscriptions: when a subscription canceled by its subscriber ends (null = it renews). */
+	async setCancelAt(id: string, cancelAt: string | null): Promise<void> {
+		await db.update(payments).set({ cancelAt }).where(eq(payments.id, id));
+	},
+
+	// ── Refunds ──────────────────────────────────────────────────────────────────────────
+
+	async insertRefund(
+		data: {
+			paymentId: string;
+			amount: number;
+			status: "requested" | "done";
+			providerRefundId?: string | null;
+			data?: Record<string, unknown> | null;
+			requestedBy?: string | null;
+		},
+		now: Date,
+	): Promise<PaymentRefund> {
+		const [row] = await db
+			.insert(paymentRefunds)
+			.values({
+				id: crypto.randomUUID(),
+				paymentId: data.paymentId,
+				amount: data.amount,
+				status: data.status,
+				providerRefundId: data.providerRefundId ?? null,
+				data: data.data ?? null,
+				requestedBy: data.requestedBy ?? null,
+				createdAt: now.toISOString(),
+			})
+			.returning();
+		return row;
+	},
+
+	async getRefund(id: string): Promise<PaymentRefund | undefined> {
+		const [row] = await db
+			.select()
+			.from(paymentRefunds)
+			.where(eq(paymentRefunds.id, id));
+		return row;
+	},
+
+	async findRefundByProviderId(
+		providerRefundId: string,
+	): Promise<PaymentRefund | undefined> {
+		const [row] = await db
+			.select()
+			.from(paymentRefunds)
+			.where(eq(paymentRefunds.providerRefundId, providerRefundId));
+		return row;
+	},
+
+	async setRefundProviderId(id: string, providerRefundId: string) {
+		await db
+			.update(paymentRefunds)
+			.set({ providerRefundId })
+			.where(eq(paymentRefunds.id, id));
+	},
+
+	/** The provider refused a refund core asked for: it never happened. */
+	async markRefundFailed(id: string): Promise<void> {
+		await db
+			.update(paymentRefunds)
+			.set({ status: "failed" })
+			.where(
+				and(eq(paymentRefunds.id, id), eq(paymentRefunds.status, "requested")),
+			);
+	},
+
+	/** Requested (or failed: the provider refunded after all and reported it) → done. */
+	async markRefundDone(id: string, now: Date): Promise<void> {
+		await db
+			.update(paymentRefunds)
+			.set({ status: "done", doneAt: now.toISOString() })
+			.where(
+				and(
+					eq(paymentRefunds.id, id),
+					inArray(paymentRefunds.status, ["requested", "failed"]),
+				),
+			);
+	},
+
+	/** Minor units of the payment that are being or have been refunded (not failed ones). */
+	async refundedOrRequested(paymentId: string): Promise<number> {
+		const [row] = await db
+			.select({
+				total: sql<number>`coalesce(sum(${paymentRefunds.amount}), 0)`,
+			})
+			.from(paymentRefunds)
+			.where(
+				and(
+					eq(paymentRefunds.paymentId, paymentId),
+					inArray(paymentRefunds.status, ["requested", "done"]),
+				),
+			);
+		return Number(row?.total ?? 0);
+	},
+
+	/**
+	 * Sets the payment's refunded amount to the sum of its completed refunds and its status to
+	 * `refunded` (all of it) or `partially_refunded`. Idempotent: it recomputes from the rows.
+	 */
+	async applyRefundTotals(
+		paymentId: string,
+		now: Date,
+	): Promise<Payment | undefined> {
+		const [{ total }] = await db
+			.select({
+				total: sql<number>`coalesce(sum(${paymentRefunds.amount}), 0)`,
+			})
+			.from(paymentRefunds)
+			.where(
+				and(
+					eq(paymentRefunds.paymentId, paymentId),
+					eq(paymentRefunds.status, "done"),
+				),
+			);
+		const payment = await this.getById(paymentId);
+		if (!payment) return undefined;
+		const refunded = Number(total);
+		const [row] = await db
+			.update(payments)
+			.set({
+				refundedAmount: refunded,
+				status: refunded >= payment.amount ? "refunded" : "partially_refunded",
+				updatedAt: now.toISOString(),
+			})
+			.where(
+				and(
+					eq(payments.id, paymentId),
+					inArray(payments.status, ["paid", "partially_refunded", "refunded"]),
+				),
+			)
+			.returning();
+		return row;
+	},
+
+	async refundsOf(paymentId: string): Promise<PaymentRefund[]> {
+		return db
+			.select()
+			.from(paymentRefunds)
+			.where(eq(paymentRefunds.paymentId, paymentId))
+			.orderBy(paymentRefunds.createdAt);
 	},
 
 	async getByIds(ids: string[]): Promise<Payment[]> {

@@ -64,6 +64,8 @@ export default defineConfig({
 			NOTIFICATIONS_POLL_INTERVAL_MS: "500",
 			// Run due schedules and review handlers quickly too.
 			SCHEDULER_POLL_INTERVAL_MS: "500",
+			// Offer a membership fee, so its page exists (membership-fees.spec.ts).
+			MEMBERSHIP_FEES_AMOUNT: "60",
 		},
 	},
 	use: {

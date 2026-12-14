@@ -33,6 +33,14 @@ export interface ProviderEvent {
 	 * subscription: the invoice id). Core calls the handler once per (payment, change, occurrence).
 	 */
 	occurrence?: string | null;
+	/** Refunds: the provider's refund (full or partial). */
+	refund?: {
+		providerRefundId: string;
+		/** Minor units. */
+		amount: number;
+		/** Core's refund id when core asked for it (metadata), else null (made at the provider). */
+		refundId?: string | null;
+	} | null;
 }
 
 export interface CheckoutRequest {
@@ -66,13 +74,24 @@ export interface PaymentProvider {
 	): Promise<{ providerRef: string; url: string }>;
 	/** Verifies the signature (throws `WebhookSignatureError`), then normalizes the event. */
 	verifyWebhook(body: string, headers: Headers): ProviderEvent;
-	/** Refunds a paid one-off payment in full. */
-	refund(payment: {
-		providerRef: string | null;
-		providerPaymentRef: string | null;
-	}): Promise<{ refundId: string }>;
-	/** Cancels a subscription at once. */
-	cancelSubscription(payment: {
+	/** Refunds `amount` (minor units) of a paid one-off payment; the ids go into its metadata. */
+	refund(
+		payment: {
+			providerRef: string | null;
+			providerPaymentRef: string | null;
+		},
+		request: { amount: number; paymentId: string; refundId: string },
+	): Promise<{ refundId: string }>;
+	/**
+	 * Cancels a subscription: at once, or at the end of the period already paid for. Returns
+	 * when it ends (null: at once).
+	 */
+	cancelSubscription(
+		payment: { providerPaymentRef: string | null },
+		options?: { atPeriodEnd?: boolean },
+	): Promise<{ endsAt: Date | null }>;
+	/** Undoes a cancellation at the end of the period: the subscription renews again. */
+	resumeSubscription(payment: {
 		providerPaymentRef: string | null;
 	}): Promise<void>;
 	/**

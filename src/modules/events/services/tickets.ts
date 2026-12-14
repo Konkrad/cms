@@ -1,5 +1,5 @@
 import crypto from "crypto";
-import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import {
 	db,
 	type PublicUser,
@@ -15,9 +15,7 @@ import {
 	insertTicketSchema,
 	type Ticket,
 	tickets,
-	updateTicketSchema,
 } from "../schema/tickets";
-import { transactions } from "../schema/transactions";
 import { attendanceService } from "./attendance";
 
 /** Event fields shown with a viewer's own tickets and purchases. */
@@ -98,20 +96,6 @@ export const ticketsService = {
 			.select()
 			.from(tickets)
 			.where(eq(tickets.transactionId, transactionId));
-	},
-
-	/** Cancels an order's tickets that were not used yet (a refund); returns how many. */
-	async deleteUnscannedByTransactionId(transactionId: string): Promise<number> {
-		const deleted = await db
-			.delete(tickets)
-			.where(
-				and(
-					eq(tickets.transactionId, transactionId),
-					isNull(tickets.scannedAt),
-				),
-			)
-			.returning({ id: tickets.id });
-		return deleted.length;
 	},
 
 	/**

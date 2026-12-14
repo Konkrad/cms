@@ -76,4 +76,6 @@ export interface PaymentReceiptEmailProps {
 	total: string;
 	/** "Subscription renewed" for a renewal. */
 	note: string | null;
+	/** A receipt (default) or the notice of a refund. */
+	kind?: "receipt" | "refund";
 }

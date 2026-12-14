@@ -26,7 +26,8 @@ export interface PendingParticipants {
  * An order (the events module's domain record). Free orders are `paid` at once and have no
  * payment. A paid order starts `pending` with its core payment (`paymentId`, spec 4.7); the
  * payment handlers move it to `paid` (tickets issued), `canceled` (checkout failed or expired)
- * or `refunded`. `participants` holds who the tickets are for until they are issued.
+ * or `refunded` (all of it; a partly refunded order stays `paid` with `refundedAmount` and its
+ * items' `refundedQuantity`). `participants` holds who the tickets are for until they are issued.
  */
 export const transactions = sqliteTable("transactions", {
 	id: text("id").primaryKey(),
@@ -47,6 +48,13 @@ export const transactions = sqliteTable("transactions", {
 	participants: text("participants", { mode: "json" }).$type<
 		PendingParticipants[]
 	>(),
+	/** EUR refunded so far (partial refunds included). */
+	refundedAmount: real("refunded_amount").notNull().default(0),
+	/** Core refund ids already applied to this order (each refund is applied once). */
+	refundIds: text("refund_ids", { mode: "json" })
+		.$type<string[]>()
+		.notNull()
+		.default(sql`'[]'`),
 	paymentDate: text("payment_date").notNull().default(sql`CURRENT_TIMESTAMP`),
 	createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
 });
@@ -65,12 +73,15 @@ export const insertTransactionSchema = baseInsertSchema
 		paymentDate: z.string().default(() => new Date().toISOString()),
 		createdAt: z.string().default(() => new Date().toISOString()),
 		participants: z.array(z.any()).nullable(),
+		refundIds: z.array(z.string()),
 	})
 	.partial({
 		id: true,
 		status: true,
 		paymentId: true,
 		participants: true,
+		refundedAmount: true,
+		refundIds: true,
 		paymentDate: true,
 		createdAt: true,
 	});
@@ -80,5 +91,5 @@ export const selectTransactionSchema = baseSelectSchema;
 export type Transaction = typeof transactions.$inferSelect;
 export type InsertTransaction = Omit<
 	z.infer<typeof insertTransactionSchema>,
-	"participants"
-> & { participants?: PendingParticipants[] | null };
+	"participants" | "refundIds"
+> & { participants?: PendingParticipants[] | null; refundIds?: string[] };

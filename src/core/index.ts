@@ -39,8 +39,10 @@ export type {
 	PaymentHandlerContext,
 	PaymentHandlers,
 	PaymentInfo,
+	RefundInfo,
 } from "~/core/payments/payments";
 export {
+	PaymentActionError,
 	PaymentsDisabledError,
 	payments,
 } from "~/core/payments/payments";

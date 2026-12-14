@@ -16,6 +16,8 @@ export const transactionItems = sqliteTable("transaction_items", {
 		.references(() => products.id),
 	quantity: integer("quantity").notNull(),
 	unitPrice: real("unit_price").notNull(),
+	/** How many of `quantity` were refunded (their tickets canceled, their places freed). */
+	refundedQuantity: integer("refunded_quantity").notNull().default(0),
 	createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
 });
 
@@ -34,6 +36,7 @@ export const insertTransactionItemSchema = baseInsertSchema
 	})
 	.partial({
 		id: true,
+		refundedQuantity: true,
 		createdAt: true,
 	});
 

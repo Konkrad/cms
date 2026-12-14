@@ -1,0 +1,23 @@
+{
+	"membership-fees.alreadyMember": "You already hold this membership",
+	"membership-fees.alreadyRunning": "Your membership fee is already running",
+	"membership-fees.lineLabel": "Membership fee ({tier})",
+	"membership-fees.notRunning": "You have no running membership fee",
+	"membership-fees.notifications.ended.body": "Your membership fee subscription has ended and no further payments are taken. You can join again at any time.",
+	"membership-fees.notifications.ended.label": "Membership ended",
+	"membership-fees.notifications.ended.subject": "Your membership has ended",
+	"membership-fees.notifications.fallbackName": "there",
+	"membership-fees.notifications.open": "Open your membership",
+	"membership-fees.notifications.paymentFailed.body": "We could not charge your membership fee. The payment is tried again over the next days; please make sure your payment method works. Your membership keeps running meanwhile.",
+	"membership-fees.notifications.paymentFailed.label": "Membership fee payment failed",
+	"membership-fees.notifications.paymentFailed.subject": "Your membership fee could not be charged",
+	"membership-fees.things.active": "Active",
+	"membership-fees.things.ended": "Ended",
+	"membership-fees.things.endsOn": "Ends {date}",
+	"membership-fees.things.kind": "Membership",
+	"membership-fees.things.pastDue": "Payment overdue",
+	"membership-fees.things.since": "Since {date}",
+	"membership-fees.tier.associated": "Associated membership",
+	"membership-fees.tier.full": "Full membership",
+	"membership-fees.unavailable": "Online payments are not available"
+}

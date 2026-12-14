@@ -12,5 +12,10 @@ export {
 	useSubmitJob,
 	useUpdateMyJob,
 } from "../../modules/jobs/actions";
+export {
+	useCancelMembership,
+	useJoinMembership,
+	useResumeMembership,
+} from "../../modules/membership-fees/actions";
 // Core's single requirement step action, embedded by module views (via ~/core/setup-actions).
 export { useSubmitRequirement } from "../requirements/useSubmitRequirement";

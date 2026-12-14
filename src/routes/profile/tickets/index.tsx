@@ -7,7 +7,10 @@ import { profileFrame } from "../../../core/registry/profile-frame";
 import { ProfileTickets } from "../../../modules/events/profile-tickets";
 import { loadUserDashboard } from "../../../modules/events/profile-tickets-data";
 
-export { useUpdateParticipants } from "../../../modules/events/profile-tickets";
+export {
+	useRefundOwnOrder,
+	useUpdateParticipants,
+} from "../../../modules/events/profile-tickets";
 
 export const useUserDashboard = routeLoader$(async (event) =>
 	assertNoPrivateFields(await loadUserDashboard(event), {

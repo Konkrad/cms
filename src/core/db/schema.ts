@@ -12,6 +12,10 @@ import { formResults } from "../forms/schema/form-results";
 import { forms } from "../forms/schema/forms";
 import { userMemberships } from "../memberships/schema";
 import {
+	newsletterIssues,
+	newsletterSubscriptions,
+} from "../newsletter/schema";
+import {
 	notificationOutbox,
 	notificationPreferences,
 	userUpdates,
@@ -39,6 +43,7 @@ export * from "../content/schema/tombstones";
 export * from "../forms/schema/form-results";
 export * from "../forms/schema/forms";
 export * from "../memberships/schema";
+export * from "../newsletter/schema";
 export * from "../notifications/schema";
 export * from "../payments/schema";
 export * from "../registry/schemas";
@@ -63,6 +68,8 @@ export const schemaRelations = defineRelations(
 		forms,
 		formResults,
 		userMemberships,
+		newsletterIssues,
+		newsletterSubscriptions,
 		notificationOutbox,
 		notificationPreferences,
 		userUpdates,

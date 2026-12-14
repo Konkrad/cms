@@ -77,3 +77,31 @@ export interface PaymentReceiptEmailProps {
 	/** "Subscription renewed" for a renewal. */
 	note: string | null;
 }
+
+/**
+ * One block of a newsletter issue (#40) as the email renders it: links and image addresses
+ * are absolute, articles are looked up. Plain text only (no HTML).
+ */
+export type NewsletterBlockView =
+	| { type: "heading"; text: string; size: "large" | "medium" }
+	| { type: "text"; paragraphs: string[] }
+	| { type: "image"; src: string; alt: string; href: string | null }
+	| { type: "button"; label: string; href: string }
+	| {
+			type: "article";
+			title: string;
+			excerpt: string;
+			imageUrl: string | null;
+			href: string;
+	  }
+	| { type: "divider" }
+	| { type: "spacer"; height: number };
+
+export interface NewsletterEmailProps {
+	baseUrl: string;
+	subject: string;
+	preheader: string;
+	blocks: NewsletterBlockView[];
+	/** The platform's per-recipient unsubscribe link (a merge tag), or null in previews. */
+	unsubscribeUrl: string | null;
+}

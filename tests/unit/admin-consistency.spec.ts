@@ -26,6 +26,7 @@ const ALLOWED: Record<string, string[]> = {
 	"src/core/admin/SearchBar/SearchBar.tsx": ["raw-field"],
 	// Full-screen workspaces have a slim bar with a back link instead of breadcrumbs.
 	"src/routes/admin/[scope]/pages/[id]/builder/index.tsx": ["back-button"],
+	"src/routes/admin/[scope]/newsletter/[id]/index.tsx": ["back-button"],
 	"src/modules/events/admin/scan.tsx": ["back-button"],
 };
 

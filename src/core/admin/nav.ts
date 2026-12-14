@@ -98,6 +98,7 @@ export function buildAdminNav(input: AdminNavInput): AdminNavModel {
 		more: [
 			...(isRoot ? [link("pages", t("admin.nav.pages"), 10)] : []),
 			link("forms", t("admin.nav.forms"), 50),
+			...(isRoot ? [link("newsletter", t("admin.nav.newsletter"), 60)] : []),
 		],
 		setup: [
 			...(isRoot ? [link("badges", t("admin.nav.badges"), 10)] : []),

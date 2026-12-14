@@ -66,6 +66,8 @@
 		"@blocknote/mantine": "^0.51.4",
 		"@blocknote/react": "^0.51.4",
 		"@dnd-kit/react": "^0.4.0",
+		"@fedify/fedify": "^2.4.6",
+		"@fedify/vocab": "^2.4.6",
 		"@mantine/core": "^8.3.18",
 		"@mantine/hooks": "^8.3.18",
 		"@react-email/components": "^1.0.12",

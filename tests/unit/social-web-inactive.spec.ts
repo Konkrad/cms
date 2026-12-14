@@ -24,18 +24,19 @@ describe("social-web inactive", () => {
 		expect(sent()).toBeNull();
 	});
 
-	it("answers 404 for WebFinger, the actor, the inbox (any method), the outbox, objects and activities", async () => {
+	it("answers 404 for WebFinger, the actor, its followers, the inboxes, the outbox, objects and activities", async () => {
 		const actor = await import("~/modules/social-web/actor");
 		const outbox = await import("~/modules/social-web/outbox");
 		const cases = [
 			[
-				actor.handleWebfingerGet,
+				actor.handleFederationRequest,
 				"/api/well-known/webfinger?resource=acct:news@localhost:5173",
 				"GET",
 			],
-			[actor.handleActorGet, "/social/actor", "GET"],
-			[actor.handleInboxRequest, "/social/inbox", "GET"],
-			[actor.handleInboxRequest, "/social/inbox", "POST"],
+			[actor.handleFederationRequest, "/social/actor/news", "GET"],
+			[actor.handleFederationRequest, "/social/actor/news/followers", "GET"],
+			[actor.handleFederationRequest, "/social/inbox", "POST"],
+			[actor.handleFederationRequest, "/social/actor/news/inbox", "POST"],
 			[outbox.handleOutboxGet, "/social/outbox", "GET"],
 			[outbox.handleObjectGet, "/social/objects/note/x", "GET"],
 			[outbox.handleActivityGet, "/social/activities/create/note/x", "GET"],

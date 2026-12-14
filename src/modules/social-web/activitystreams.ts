@@ -3,16 +3,15 @@ import type { FeedItem } from "./items";
 import { socialUrls } from "./urls";
 
 /**
- * ActivityStreams 2.0 documents of the site-wide, pull-only actor (spec 5.3), pure.
- * - FEP-b06c (ActivityPoll): actor with `pollOnly` and `updateInterval`, outbox in reverse
- *   chronological order, deleted items as `Tombstone`s.
+ * ActivityStreams 2.0 documents of the site's posts (spec 5.3), pure. The actor itself, its
+ * inbox and followers are served by Fedify (`federation.ts`).
+ * - The outbox lists posts in reverse chronological order, deleted ones as `Tombstone`s.
  * - FEP-b2b8 (long-form text): a note is a `Note`; an article is an `Article` with `name`,
  *   `summary`, full `content`, `image` and a `preview` `Note` for stream-only consumers.
- * Everything is addressed to the public; nothing is ever delivered.
+ * Everything is addressed to the public, with the followers in `cc` (they get it pushed).
  */
 
 export const AS_CONTEXT = "https://www.w3.org/ns/activitystreams";
-export const POLL_CONTEXT = "https://w3id.org/fep/b06c";
 export const PUBLIC = "https://www.w3.org/ns/activitystreams#Public";
 
 export type AsDocument = Record<string, unknown>;
@@ -31,45 +30,12 @@ export function escapeHtml(text: string): string {
 		.replace(/"/g, "&quot;");
 }
 
-/** Settings and site data the actor is built from. */
-export interface ActorInfo {
-	account: string;
-	name: string;
-	summary: string;
-	/** The site's home page. */
-	siteUrl: string;
-	/** Absolute URL of the icon. */
-	iconUrl: string;
-	iconType: string;
-	/** xsd:duration, e.g. "P1D". */
-	updateInterval: string;
-}
-
-export function actorDocument(info: ActorInfo): AsDocument {
-	const urls = socialUrls();
-	return {
-		"@context": [AS_CONTEXT, POLL_CONTEXT],
-		id: urls.actor,
-		type: "Service",
-		preferredUsername: info.account,
-		name: info.name,
-		summary: `<p>${escapeHtml(info.summary || info.name)}</p>`,
-		url: info.siteUrl,
-		icon: { type: "Image", url: info.iconUrl, mediaType: info.iconType },
-		inbox: urls.inbox,
-		outbox: urls.outbox,
-		pollOnly: true,
-		updateInterval: info.updateInterval,
-		to: [PUBLIC],
-	};
-}
-
 const updatedOf = (item: FeedItem) =>
 	item.updatedAt > item.publishedAt ? { updated: item.updatedAt } : {};
 
 /** A note as a `Note`; an article as an `Article` with a `preview` `Note` (FEP-b2b8). */
 export function toAsObject(item: FeedItem): AsDocument {
-	const { actor } = socialUrls();
+	const { actor, followers } = socialUrls();
 	const common = {
 		id: item.objectId,
 		type: AS_TYPES[item.type],
@@ -78,6 +44,7 @@ export function toAsObject(item: FeedItem): AsDocument {
 		published: item.publishedAt,
 		...updatedOf(item),
 		to: [PUBLIC],
+		cc: [followers],
 	};
 	if (item.type === "note") {
 		return { ...common, content: item.html, mediaType: "text/html" };
@@ -129,6 +96,7 @@ export function createActivity(
 		actor: urls.actor,
 		published,
 		to: [PUBLIC],
+		cc: [urls.followers],
 		object,
 	};
 }
@@ -142,6 +110,7 @@ export function deleteActivity(tombstone: ContentTombstone): AsDocument {
 		actor: urls.actor,
 		published: tombstone.deletedAt,
 		to: [PUBLIC],
+		cc: [urls.followers],
 		object: toTombstone(tombstone),
 	};
 }

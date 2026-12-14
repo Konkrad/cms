@@ -7,14 +7,14 @@ import { z } from "zod";
  * startup while the module is active.
  */
 export const socialWebSettings = z.object({
-	/** The one site-wide, pull-only account: `<account>@<APP_URL host>` (WebFinger, actor). */
+	/** The one site-wide Fediverse account: `<account>@<APP_URL host>` (WebFinger, actor). */
 	account: z
 		.string()
 		.regex(/^[a-z0-9][a-z0-9._-]*$/i)
 		.default("news"),
 	/** Actor summary and RSS channel description (empty = the site name). */
 	summary: z.string().default(""),
-	/** Typical time between new posts, an xsd:duration for the actor's `updateInterval` (FEP-b06c). */
+	/** Typical time between new posts, an xsd:duration (unused since the account is followed, #7). */
 	updateInterval: z
 		.string()
 		.regex(

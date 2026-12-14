@@ -5,6 +5,8 @@ export interface SentResponse {
 	status: number;
 	body: string;
 	headers: Headers;
+	/** Set when the handler sent a whole `Response` (read its body from here). */
+	response?: Response;
 }
 
 /** The error a fake `event.error(status, message)` throws. */
@@ -27,6 +29,7 @@ export function fakeRequestEvent(
 		method?: string;
 		headers?: Record<string, string>;
 		params?: Record<string, string>;
+		body?: string;
 	} = {},
 ): { event: RequestEvent; sent: () => SentResponse | null } {
 	const method = init.method ?? "GET";
@@ -35,12 +38,24 @@ export function fakeRequestEvent(
 	const event = {
 		url: new URL(url),
 		method,
-		request: new Request(url, { method, headers: init.headers }),
+		request: new Request(url, {
+			method,
+			headers: init.headers,
+			body: init.body,
+		}),
 		headers,
 		params: init.params ?? {},
 		sharedMap: new Map(),
-		send(status: number, body: unknown) {
-			sent = { status, body: String(body ?? ""), headers };
+		send(status: number | Response, body?: unknown) {
+			sent =
+				status instanceof Response
+					? {
+							status: status.status,
+							body: "",
+							headers: status.headers,
+							response: status,
+						}
+					: { status, body: String(body ?? ""), headers };
 		},
 		error(status: number, message: string) {
 			return new FakeHttpError(status, message);

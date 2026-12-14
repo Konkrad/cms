@@ -1,6 +1,7 @@
 import type { RequestHandler } from "@qwik.dev/router";
-import { handleInboxRequest } from "../../../modules/social-web/actor";
+import { handleFederationRequest } from "../../../modules/social-web/actor";
 
-// Poll-only inbox of the social-web actor: GET is an empty collection, every write answers 405
-// (404 while the module is inactive). Handles all methods, so there is no onPost to authorize.
-export const onRequest: RequestHandler = (event) => handleInboxRequest(event);
+// The site's Fediverse account (social-web module, Fedify): 404 while the module is inactive.
+// Inbox writes are authorized by the sender's HTTP signature, which Fedify checks.
+export const onRequest: RequestHandler = (event) =>
+	handleFederationRequest(event);

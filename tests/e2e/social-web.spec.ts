@@ -1,7 +1,8 @@
 /**
  * Social web (spec 5.3): the site's public, approved notes and articles as an RSS feed and as a
- * pull-only ActivityPoll actor (WebFinger → actor → outbox). Deleted items become Tombstones;
- * the inbox answers 405 to every POST.
+ * Fediverse account (WebFinger → actor → outbox, Fedify). Deleted items become Tombstones;
+ * the inbox refuses a POST without an HTTP signature (following is unit-tested with a signed
+ * follow, `social-web-federation.spec.ts`).
  *
  * One test for the whole flow: the `adminPage` fixture deletes its admin, and their notes and
  * articles, when the test ends.
@@ -167,9 +168,9 @@ test("published notes and articles reach the feed and the outbox; a deleted note
 			id: self.href,
 			type: "Service",
 			preferredUsername: "news",
-			pollOnly: true,
+			followers: `${self.href}/followers`,
 		});
-		expect(actor.updateInterval).toMatch(/^P/);
+		expect(actor.publicKey.publicKeyPem).toContain("BEGIN PUBLIC KEY");
 		inbox = actor.inbox;
 
 		const outbox = await (await guest.get(actor.outbox)).json();
@@ -188,12 +189,18 @@ test("published notes and articles reach the feed and the outbox; a deleted note
 		expect(JSON.stringify(first)).not.toContain(MEMBERS_TEXT);
 	});
 
-	await test.step("the inbox answers 405 to a POST", async () => {
+	await test.step("the inbox refuses an unsigned POST", async () => {
 		const post = await guest.post(inbox, {
-			data: { type: "Follow" },
+			data: {
+				"@context": "https://www.w3.org/ns/activitystreams",
+				id: "https://remote.example/follows/1",
+				type: "Follow",
+				actor: "https://remote.example/users/alice",
+				object: inbox.replace(/\/inbox$/, ""),
+			},
 			headers: { "Content-Type": "application/activity+json" },
 		});
-		expect(post.status()).toBe(405);
+		expect(post.status()).toBe(401);
 	});
 
 	await test.step("after the note is deleted the outbox shows a Tombstone", async () => {

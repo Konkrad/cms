@@ -5,10 +5,12 @@
  * against the manifests.
  */
 import { eventsSettings } from "../../modules/events/settings";
+import { matrixSettings } from "../../modules/matrix/settings";
 import { socialWebSettings } from "../../modules/social-web/settings";
 
 export const moduleSettingsSchemas = {
 	events: eventsSettings,
+	matrix: matrixSettings,
 	"social-web": socialWebSettings,
 } as const;
 

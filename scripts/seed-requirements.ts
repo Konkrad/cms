@@ -12,6 +12,7 @@ export const REQUIREMENT_VERSIONS: Readonly<Record<string, number>> = {
 	"core.onboarding": 1,
 	"events.foodPreference": 1,
 	"events.photoConsent": 1,
+	"matrix.account": 1,
 };
 
 /** Stored values of the requirements that have one (private answers). */

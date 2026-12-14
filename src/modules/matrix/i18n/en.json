@@ -1,0 +1,8 @@
+{
+	"matrix.account.title": "Matrix chat",
+	"matrix.account.description": "Give your Matrix ID and we invite you to the chat rooms of your chapters. Leave it empty to stay out.",
+	"matrix.account.matrixId": "Matrix ID (e.g. @name:matrix.org)",
+	"matrix.account.invalid": "Enter a Matrix ID like @name:matrix.org",
+	"matrix.account.save": "Save",
+	"matrix.account.saved": "Saved. Your invitations arrive within a quarter of an hour."
+}

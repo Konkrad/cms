@@ -1,0 +1,8 @@
+{
+	"matrix.account.title": "Matrix-Chat",
+	"matrix.account.description": "Gib deine Matrix-ID an, dann laden wir dich in die Chaträume deiner Gruppen ein. Lass das Feld leer, wenn du das nicht möchtest.",
+	"matrix.account.matrixId": "Matrix-ID (z. B. @name:matrix.org)",
+	"matrix.account.invalid": "Gib eine Matrix-ID wie @name:matrix.org ein",
+	"matrix.account.save": "Speichern",
+	"matrix.account.saved": "Gespeichert. Deine Einladungen kommen innerhalb einer Viertelstunde."
+}

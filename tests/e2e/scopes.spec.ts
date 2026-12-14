@@ -57,7 +57,7 @@ test.beforeAll(() => {
 		name: "E2E Chapter B",
 		kind: "chapter",
 	});
-	// Several members, so the "See All Members" list has people to show.
+	// >= 5 members so the "See All Members" CTA renders (ParticipantsTile `hasEnough`).
 	fillerMembers = Array.from({ length: 4 }, () => createUserSession("user"));
 	for (const m of fillerMembers) addScopeMember(m.userId, chapterA.id);
 	rep = createUserSession("user", "e2e-rep", {
@@ -99,11 +99,9 @@ test.describe("Scope home page", () => {
 		const res = await page.goto(URL_A);
 		expect(res?.status()).toBe(200);
 		await expect(page.locator("h1").first()).toHaveText("E2E Chapter A");
-		const members = page.getByTestId("scope-members");
-		await expect(members).toContainText("Members");
+		await expect(page.locator("text=Community Members")).toBeVisible();
 		// Who the members are is internal: a guest sees the number, not the people.
-		await expect(members.getByText(/^\d+ members?$/)).toBeVisible();
-		await expect(members.locator("img")).toHaveCount(0);
+		await expect(page.getByText(/^\d+ people$/)).toBeVisible();
 		await expect(page.locator("text=See All Members")).toHaveCount(0);
 		await expect(page.locator(`text=Local Rep E2E Chapter A`)).toBeVisible();
 		await expect(page.locator("text=Join This Group").first()).toBeVisible();

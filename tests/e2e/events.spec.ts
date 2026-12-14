@@ -37,7 +37,7 @@ test.describe("Events — guest visibility", () => {
 		await expect(page.locator("text=Log In to RSVP")).toBeVisible();
 	});
 
-	test("online event says where: online, without a map", async ({
+	test("online event shows online indicator and /online.png map image", async ({
 		guestPage: page,
 	}) => {
 		const ev = await createEventWithInventory(
@@ -50,9 +50,10 @@ test.describe("Events — guest visibility", () => {
 			false,
 		);
 		await page.goto(`/events/${ev.slug}`);
-		const where = page.getByTestId("event-where");
-		await expect(where).toContainText("Online");
-		await expect(where.locator("canvas")).toHaveCount(0);
+		await expect(page.locator('h3:has-text("Online")')).toBeVisible();
+		await expect(page.locator('img[src="/online.png"]').first()).toBeVisible({
+			timeout: 5_000,
+		});
 	});
 
 	test("ticketed event shows a checkout link", async ({ memberPage: page }) => {

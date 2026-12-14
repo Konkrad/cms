@@ -7,12 +7,14 @@ import type {
 	SubmitRequirementAction,
 	UpdateParticipationAction,
 } from "~/contracts/events";
-import { formatCurrency, formatDate, t } from "~/contracts/i18n";
+import { formatCurrency, t } from "~/contracts/i18n";
+import { EventDateTile } from "~theme/blocks/FeatureBlock/EventDateTile";
+import { FeatureGrid } from "~theme/blocks/FeatureBlock/FeatureGrid";
+import { ImageTile } from "~theme/blocks/FeatureBlock/ImageTile";
 import { LocationTile } from "~theme/blocks/FeatureBlock/LocationTile";
-import { AddToCalendar } from "~theme/shared/AddToCalendar/AddToCalendar";
+import { ParticipantsTile } from "~theme/blocks/FeatureBlock/ParticipantsTile";
 import { ParticipantsModal } from "~theme/shared/ParticipantsModal";
 import { ParticipationToggle } from "~theme/shared/ParticipationToggle/ParticipationToggle";
-import { PeopleCard } from "~theme/shared/PeopleCard/PeopleCard";
 import { RequirementSteps } from "~theme/shared/RequirementStep/RequirementStep";
 import { StreamList } from "~theme/shared/StreamList/StreamList";
 import { EventSignupBox } from "./EventSignupBox";
@@ -25,15 +27,12 @@ const SECTION_TITLE = "text-2xl font-semibold text-text-heading mb-4";
 const SIDE_TITLE =
 	"text-sm font-semibold uppercase tracking-wide text-text-muted mb-2";
 
-function sameDay(a: string, b: string): boolean {
-	return formatDate(a, "dateLong") === formatDate(b, "dateLong");
-}
-
 /**
- * Themed view for the public event page. One column for reading (what it is, tickets,
- * updates from the organisers), one beside it for deciding (when, where, sign-up, who goes,
- * who organises it and which community it belongs to). On phones the deciding column comes
- * first.
+ * Themed view for the public event page, in three bands. On top, what it is and how to sign
+ * up: the community it belongs to, the title, the description and the sign-up. Then the
+ * overview grid: when (with "add to calendar"), where, pictures and who is going. Below it,
+ * the details: updates from the organisers and the tickets, beside who organises it and which
+ * community it belongs to.
  */
 export const EventView = component$<{
 	event: EventViewData;
@@ -105,8 +104,10 @@ export const EventView = component$<{
 		const participantCount =
 			event.participationSummary.yes + event.participationSummary.maybe;
 
-		const hasCoordinates =
-			event.locationType !== "online" && !!event.latitude && !!event.longitude;
+		const mapImage =
+			event.locationType === "online"
+				? "/online.png"
+				: (event.mapImageUrl ?? "https://picsum.photos/600/600?grayscale");
 
 		const prices = event.products.map((p) => p.price);
 		const lowestPrice = prices.length ? Math.min(...prices) : 0;
@@ -127,13 +128,11 @@ export const EventView = component$<{
 				.replace(/\s+/g, " ")
 				.trim() || undefined;
 
-		const oneDay = sameDay(event.startDate, event.endDate);
-
 		return (
-			<div class="bg-bg min-h-screen">
-				{/* ── Header: community, title, when and where at a glance ── */}
-				<header class="bg-bg-card border-b border-border">
-					<div class="max-w-6xl mx-auto px-4 pt-8 pb-8">
+			<div class="bg-bg-card">
+				<div class="max-w-[1290px] mx-auto px-4 py-12">
+					{/* ── What it is and how to sign up ── */}
+					<header class="max-w-3xl mx-auto text-center mb-10">
 						<a
 							href={event.host.url}
 							class="inline-flex items-center gap-1.5 text-sm font-medium text-text-secondary hover:text-primary"
@@ -151,33 +150,23 @@ export const EventView = component$<{
 							</svg>
 							{event.host.name}
 						</a>
-						<h1 class="mt-3 font-semibold text-[34px] md:text-[48px] leading-[1.1] text-text-heading">
+						<h1 class="mt-3 font-semibold text-[40px] md:text-[56px] leading-[1.1] text-text-heading">
 							{event.title}
 						</h1>
-						<p class="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-text-secondary">
-							<span>
-								<time dateTime={event.startDate}>
-									{formatDate(event.startDate, "dateLong")}
-								</time>
-								{" · "}
-								{formatDate(event.startDate, "time")}
-								{" – "}
-								{!oneDay && `${formatDate(event.endDate, "dateLong")} · `}
-								{formatDate(event.endDate, "time")}
-							</span>
-							{event.locationDisplay && <span>{event.locationDisplay}</span>}
-						</p>
 						{event.isEventPast && (
-							<p class="mt-3 inline-block bg-bg-muted text-text-secondary text-sm px-2 py-1">
+							<p class="mt-4 inline-block bg-bg-muted text-text-secondary text-sm px-2 py-1">
 								{t("theme.event.thisEventHasEnded")}
 							</p>
 						)}
-					</div>
-				</header>
+						{event.body && (
+							<div
+								class="prose max-w-none mt-6 text-text-secondary leading-relaxed"
+								dangerouslySetInnerHTML={event.body}
+							/>
+						)}
+					</header>
 
-				<div class="max-w-6xl mx-auto px-4 py-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:grid-rows-[auto_auto_1fr] items-start">
-					{/* ── Side column: decide and sign up (first on phones) ── */}
-					<aside class="order-1 flex flex-col gap-4 lg:col-start-2 lg:row-start-1">
+					<div class="max-w-md mx-auto mb-12 flex flex-col gap-4">
 						{/* RSVP feedback */}
 						{updateParticipation.value &&
 							"message" in updateParticipation.value && (
@@ -195,65 +184,286 @@ export const EventView = component$<{
 								{t("theme.event.youReOnTheWaitlist")}
 							</div>
 						)}
+						{/* Personal link to the online meeting (signed-up viewers only) */}
+						{event.joinUrl && !event.isEventPast && (
+							<div
+								class="p-4 bg-info-bg border border-info-border"
+								data-testid="event-join-link"
+							>
+								<p class="text-sm text-text mb-3">
+									{t("theme.event.joinLinkIntro")}
+								</p>
+								<a href={event.joinUrl} class={CTA}>
+									{t("theme.event.joinMeeting")}
+								</a>
+								<p class="text-xs text-text-secondary mt-2">
+									{t("theme.event.joinLinkHint")}
+								</p>
+							</div>
+						)}
 
-						<section class="bg-bg-card border border-border">
-							{event.image1 && (
-								<img
-									src={event.image1}
-									alt={event.title}
-									width={720}
-									height={405}
-									class="w-full aspect-video object-cover"
-								/>
-							)}
-							<div class="p-5 flex flex-col gap-5">
-								{/* When */}
-								<div>
-									<h2 class={SIDE_TITLE}>{t("theme.event.when")}</h2>
-									<p class="font-medium text-text-heading">
-										{formatDate(event.startDate, "dateLong")}
-									</p>
-									<p class="text-text-secondary">
-										{formatDate(event.startDate, "time")}
-										{" – "}
-										{!oneDay && `${formatDate(event.endDate, "dateLong")} · `}
-										{formatDate(event.endDate, "time")}
-									</p>
-									{!event.isEventPast && (
-										<AddToCalendar
-											class="mt-2"
-											title={event.title}
-											startDate={event.startDate}
-											endDate={event.endDate}
-											location={event.locationDisplay}
-											description={plainDescription}
-											url={event.url}
-										/>
-									)}
-								</div>
+						{/* Sign-up of external and application events */}
+						{!standard && !event.isEventPast && (
+							<EventSignupBox
+								event={event}
+								updateParticipation={updateParticipation}
+								applyToEvent={applyToEvent}
+								status={optimisticParticipationStatus}
+								effectiveStatus={effectiveParticipationStatus}
+							/>
+						)}
 
-								{/* Where */}
-								{event.locationDisplay && (
-									<div data-testid="event-where">
-										<h2 class={SIDE_TITLE}>{t("theme.event.where")}</h2>
-										<p class="font-medium text-text-heading">
-											{event.locationDisplay}
-										</p>
-										{hasCoordinates && (
-											<div class="mt-3 h-40 bg-bg-muted">
-												<LocationTile
-													compact
-													image=""
-													location={event.locationDisplay}
-													lat={Number.parseFloat(event.latitude as string)}
-													lng={Number.parseFloat(event.longitude as string)}
+						{/* Sign-up of standard events */}
+						{standard && !event.isEventPast && (
+							<div data-testid="event-cta">
+								{!event.isLoggedIn ? (
+									<a href="/login" class={CTA}>
+										{t("theme.event.logInToRsvp")}
+									</a>
+								) : showBuyTickets ? (
+									<Link href={event.checkoutUrl} class={CTA}>
+										{t("theme.event.buyYourTickets")}
+									</Link>
+								) : showWaitlist ? (
+									<Form action={updateParticipation}>
+										{event.isFreeEvent &&
+											event.hasSingleProduct &&
+											event.products[0]?.id && (
+												<input
+													type="hidden"
+													name="productId"
+													value={event.products[0].id}
 												/>
-											</div>
-										)}
+											)}
+										<Button
+											type="submit"
+											name="status"
+											value="maybe"
+											size="lg"
+											class="w-full"
+											disabled={updateParticipation.isRunning}
+										>
+											{effectiveParticipationStatus === "maybe"
+												? t("theme.event.onWaitlist")
+												: t("theme.event.joinWaitlist")}
+										</Button>
+									</Form>
+								) : showSalesClosed ? (
+									<span class={CTA_OFF}>{t("theme.event.salesClosed")}</span>
+								) : event.soldOut ? (
+									<span class={CTA_OFF}>{t("theme.event.soldOut")}</span>
+								) : event.requirements.length > 0 ? (
+									// Answer the event requirements (food preference, photo consent …) before RSVPing.
+									<div class="space-y-3" data-testid="rsvp-requirements">
+										<p class="text-text-secondary text-sm">
+											{t("theme.event.beforeYouRegisterPleaseAnswer")}
+										</p>
+										<RequirementSteps
+											steps={event.requirements}
+											action={submitRequirement}
+										/>
 									</div>
+								) : (
+									<Form action={updateParticipation}>
+										{event.isFreeEvent &&
+											event.hasSingleProduct &&
+											event.products[0]?.id && (
+												<input
+													type="hidden"
+													name="productId"
+													value={event.products[0].id}
+												/>
+											)}
+										<ParticipationToggle
+											currentStatus={effectiveParticipationStatus}
+											disabled={updateParticipation.isRunning}
+											onStatusChange={$((status: "yes" | "no" | "maybe") => {
+												optimisticParticipationStatus.value = status;
+											})}
+										/>
+									</Form>
 								)}
+							</div>
+						)}
+					</div>
 
-								{/* Price */}
+					{/* ── Overview: when, where, pictures, who is going ── */}
+					<FeatureGrid gap={20}>
+						<EventDateTile
+							area="left-top"
+							startDate={new Date(event.startDate)}
+							endDate={new Date(event.endDate)}
+							variant="dark"
+							title={event.title}
+							location={event.locationDisplay}
+							description={plainDescription}
+							url={event.url}
+							isPast={event.isEventPast}
+						/>
+
+						{event.locationDisplay ? (
+							<LocationTile
+								area="middle"
+								image={mapImage}
+								location={event.locationDisplay}
+								lat={
+									event.locationType !== "online" && event.latitude
+										? Number.parseFloat(event.latitude)
+										: undefined
+								}
+								lng={
+									event.locationType !== "online" && event.longitude
+										? Number.parseFloat(event.longitude)
+										: undefined
+								}
+							/>
+						) : (
+							<ImageTile
+								area="middle"
+								image="https://picsum.photos/600/700"
+								alt={t("theme.event.event")}
+							/>
+						)}
+
+						{event.image2 && (
+							<ImageTile
+								area="right-top"
+								image={event.image2}
+								alt={event.title}
+							/>
+						)}
+
+						{event.image1 && (
+							<ImageTile
+								area="left-bottom"
+								image={event.image1}
+								alt={event.title}
+							/>
+						)}
+
+						<ParticipantsTile
+							area="right-bottom"
+							participants={event.participants}
+							participantCount={participantCount}
+							summaryLine={t("theme.event.areGoingTo", { title: event.title })}
+							emptyBody={t("theme.event.joinAndInviteYourFriends", {
+								title: event.title,
+							})}
+							isLoggedIn={event.isLoggedIn}
+							onSeeAll$={$(() => {
+								showParticipantsModal.value = true;
+							})}
+							variant="dark"
+						/>
+					</FeatureGrid>
+
+					{/* ── Details: updates and tickets, beside who is behind it ── */}
+					<div class="mt-16 grid gap-10 lg:grid-cols-[minmax(0,1fr)_320px] items-start">
+						<div class="flex flex-col gap-12 min-w-0">
+							{/* Photo gallery (past events, verified attendees) */}
+							{event.isEventPast && event.hasAttended && (
+								<section class="bg-bg-card border border-border p-6">
+									<h2 class="text-xl font-semibold text-text-heading mb-2">
+										{t("theme.event.eventPhotos")}
+									</h2>
+									<p class="text-text-secondary mb-4">
+										{t("theme.event.youAttendedThisEventView")}
+									</p>
+									<Link
+										href={event.photosUrl}
+										class="inline-block bg-primary hover:bg-primary-light text-white font-semibold text-sm px-6 py-3 transition-colors"
+									>
+										{t("theme.event.viewPhotoGallery")}
+									</Link>
+								</section>
+							)}
+
+							{/* Notes and articles about the event: announcement, updates, recap (newest first) */}
+							<section data-testid="event-updates-section">
+								<h2 class={SECTION_TITLE}>
+									{t("theme.event.updatesFromOrganisers")}
+								</h2>
+								{event.updates.length > 0 ? (
+									<div data-testid="event-updates">
+										<StreamList items={event.updates} hideSubject />
+									</div>
+								) : (
+									<p class="text-text-muted bg-bg-card border border-dashed border-border p-5">
+										{event.isEventPast
+											? t("theme.event.noUpdatesPast")
+											: t("theme.event.noUpdatesYet")}
+									</p>
+								)}
+							</section>
+
+							{/* What the tickets include */}
+							{hasProducts && !event.isEventPast && (
+								<section>
+									<h2 class={SECTION_TITLE}>{t("theme.event.tickets")}</h2>
+									<div class="flex flex-col gap-3">
+										{event.products.map((product) => (
+											<div
+												key={product.id}
+												class="bg-bg-card border border-border p-4"
+											>
+												<div class="flex items-baseline justify-between gap-4">
+													<span class="font-medium text-text-heading">
+														{product.name}
+													</span>
+													<span class="text-text-secondary shrink-0">
+														{product.price > 0
+															? formatCurrency(product.price, "EUR")
+															: t("theme.event.free")}
+													</span>
+												</div>
+												{product.features &&
+													(product.features as string[]).length > 0 && (
+														<ul class="mt-2 space-y-1">
+															{(product.features as string[]).map(
+																(feature, idx) => (
+																	<li
+																		key={idx}
+																		class="text-sm text-text-secondary flex items-start gap-2"
+																	>
+																		<span aria-hidden="true">✓</span>
+																		{feature}
+																	</li>
+																),
+															)}
+														</ul>
+													)}
+											</div>
+										))}
+									</div>
+								</section>
+							)}
+						</div>
+
+						<aside class="flex flex-col gap-4">
+							<section class="bg-bg border border-border p-5 flex flex-col gap-4">
+								<div>
+									<h2 class={SIDE_TITLE}>{t("theme.event.organizedBy")}</h2>
+									<a
+										href={event.user.profileUrl}
+										class="flex items-center gap-3 group"
+									>
+										<span class="w-9 h-9 rounded-full bg-primary-dark text-white flex items-center justify-center font-semibold">
+											{event.user.displayName.charAt(0).toUpperCase()}
+										</span>
+										<span class="font-medium text-text-heading group-hover:text-primary group-hover:underline">
+											{event.user.displayName}
+										</span>
+									</a>
+								</div>
+								<div>
+									<h2 class={SIDE_TITLE}>{t("theme.event.community")}</h2>
+									<a
+										href={event.host.url}
+										class="font-medium text-text-heading hover:text-primary hover:underline"
+									>
+										{event.host.name}
+									</a>
+								</div>
 								{hasProducts && !event.isEventPast && (
 									<div>
 										<h2 class={SIDE_TITLE}>{t("theme.event.price")}</h2>
@@ -268,260 +478,8 @@ export const EventView = component$<{
 										</p>
 									</div>
 								)}
-
-								{/* Personal link to the online meeting (signed-up viewers only) */}
-								{event.joinUrl && !event.isEventPast && (
-									<div
-										class="p-4 bg-info-bg border border-info-border"
-										data-testid="event-join-link"
-									>
-										<p class="text-sm text-text mb-3">
-											{t("theme.event.joinLinkIntro")}
-										</p>
-										<a href={event.joinUrl} class={CTA}>
-											{t("theme.event.joinMeeting")}
-										</a>
-										<p class="text-xs text-text-secondary mt-2">
-											{t("theme.event.joinLinkHint")}
-										</p>
-									</div>
-								)}
-
-								{/* Sign-up of external and application events */}
-								{!standard && !event.isEventPast && (
-									<EventSignupBox
-										event={event}
-										updateParticipation={updateParticipation}
-										applyToEvent={applyToEvent}
-										status={optimisticParticipationStatus}
-										effectiveStatus={effectiveParticipationStatus}
-									/>
-								)}
-
-								{/* Sign-up of standard events */}
-								{standard && !event.isEventPast && (
-									<div data-testid="event-cta">
-										{!event.isLoggedIn ? (
-											<a href="/login" class={CTA}>
-												{t("theme.event.logInToRsvp")}
-											</a>
-										) : showBuyTickets ? (
-											<Link href={event.checkoutUrl} class={CTA}>
-												{t("theme.event.buyYourTickets")}
-											</Link>
-										) : showWaitlist ? (
-											<Form action={updateParticipation}>
-												{event.isFreeEvent &&
-													event.hasSingleProduct &&
-													event.products[0]?.id && (
-														<input
-															type="hidden"
-															name="productId"
-															value={event.products[0].id}
-														/>
-													)}
-												<Button
-													type="submit"
-													name="status"
-													value="maybe"
-													size="lg"
-													class="w-full"
-													disabled={updateParticipation.isRunning}
-												>
-													{effectiveParticipationStatus === "maybe"
-														? t("theme.event.onWaitlist")
-														: t("theme.event.joinWaitlist")}
-												</Button>
-											</Form>
-										) : showSalesClosed ? (
-											<span class={CTA_OFF}>
-												{t("theme.event.salesClosed")}
-											</span>
-										) : event.soldOut ? (
-											<span class={CTA_OFF}>{t("theme.event.soldOut")}</span>
-										) : event.requirements.length > 0 ? (
-											// Answer the event requirements (food preference, photo consent …) before RSVPing.
-											<div class="space-y-3" data-testid="rsvp-requirements">
-												<p class="text-text-secondary text-sm">
-													{t("theme.event.beforeYouRegisterPleaseAnswer")}
-												</p>
-												<RequirementSteps
-													steps={event.requirements}
-													action={submitRequirement}
-												/>
-											</div>
-										) : (
-											<Form action={updateParticipation}>
-												{event.isFreeEvent &&
-													event.hasSingleProduct &&
-													event.products[0]?.id && (
-														<input
-															type="hidden"
-															name="productId"
-															value={event.products[0].id}
-														/>
-													)}
-												<ParticipationToggle
-													currentStatus={effectiveParticipationStatus}
-													disabled={updateParticipation.isRunning}
-													onStatusChange={$(
-														(status: "yes" | "no" | "maybe") => {
-															optimisticParticipationStatus.value = status;
-														},
-													)}
-												/>
-											</Form>
-										)}
-									</div>
-								)}
-							</div>
-						</section>
-					</aside>
-
-					{/* ── Side column, lower part: who goes, who is behind it (after the text on phones) ── */}
-					<aside class="order-3 flex flex-col gap-4 lg:col-start-2 lg:row-start-2">
-						<PeopleCard
-							title={t("theme.event.whoIsGoing")}
-							people={event.participants}
-							count={participantCount}
-							countLabel={t("theme.event.peopleGoing", {
-								count: participantCount,
-							})}
-							emptyLabel={t("theme.event.beTheFirstToSignUp")}
-							seeAllLabel={t("theme.event.seeEveryone")}
-							onSeeAll$={$(() => {
-								showParticipantsModal.value = true;
-							})}
-							testId="event-participants"
-						/>
-
-						{/* Who is behind it */}
-						<section class="bg-bg-card border border-border p-5 flex flex-col gap-4">
-							<div>
-								<h2 class={SIDE_TITLE}>{t("theme.event.organizedBy")}</h2>
-								<a
-									href={event.user.profileUrl}
-									class="flex items-center gap-3 group"
-								>
-									<span class="w-9 h-9 rounded-full bg-primary-dark text-white flex items-center justify-center font-semibold">
-										{event.user.displayName.charAt(0).toUpperCase()}
-									</span>
-									<span class="font-medium text-text-heading group-hover:text-primary group-hover:underline">
-										{event.user.displayName}
-									</span>
-								</a>
-							</div>
-							<div>
-								<h2 class={SIDE_TITLE}>{t("theme.event.community")}</h2>
-								<a
-									href={event.host.url}
-									class="font-medium text-text-heading hover:text-primary hover:underline"
-								>
-									{event.host.name}
-								</a>
-							</div>
-						</section>
-					</aside>
-
-					{/* ── Main column: read ── */}
-					<div class="order-2 flex flex-col gap-10 min-w-0 lg:col-start-1 lg:row-start-1 lg:row-span-3">
-						{event.body && (
-							<section>
-								<h2 class={SECTION_TITLE}>{t("theme.event.aboutThisEvent")}</h2>
-								<div
-									class="prose max-w-none text-text"
-									dangerouslySetInnerHTML={event.body}
-								/>
 							</section>
-						)}
-
-						{event.image2 && (
-							<img
-								src={event.image2}
-								alt={event.title}
-								width={960}
-								height={540}
-								class="w-full aspect-video object-cover"
-							/>
-						)}
-
-						{/* Photo gallery (past events, verified attendees) */}
-						{event.isEventPast && event.hasAttended && (
-							<section class="bg-bg-card border border-border p-6">
-								<h2 class="text-xl font-semibold text-text-heading mb-2">
-									{t("theme.event.eventPhotos")}
-								</h2>
-								<p class="text-text-secondary mb-4">
-									{t("theme.event.youAttendedThisEventView")}
-								</p>
-								<Link
-									href={event.photosUrl}
-									class="inline-block bg-primary hover:bg-primary-light text-white font-semibold text-sm px-6 py-3 transition-colors"
-								>
-									{t("theme.event.viewPhotoGallery")}
-								</Link>
-							</section>
-						)}
-
-						{/* Notes and articles about the event: announcement, updates, recap (newest first) */}
-						<section data-testid="event-updates-section">
-							<h2 class={SECTION_TITLE}>
-								{t("theme.event.updatesFromOrganisers")}
-							</h2>
-							{event.updates.length > 0 ? (
-								<div data-testid="event-updates">
-									<StreamList items={event.updates} hideSubject />
-								</div>
-							) : (
-								<p class="text-text-muted bg-bg-card border border-dashed border-border p-5">
-									{event.isEventPast
-										? t("theme.event.noUpdatesPast")
-										: t("theme.event.noUpdatesYet")}
-								</p>
-							)}
-						</section>
-
-						{/* What the tickets include */}
-						{hasProducts && !event.isEventPast && (
-							<section>
-								<h2 class={SECTION_TITLE}>{t("theme.event.tickets")}</h2>
-								<div class="flex flex-col gap-3">
-									{event.products.map((product) => (
-										<div
-											key={product.id}
-											class="bg-bg-card border border-border p-4"
-										>
-											<div class="flex items-baseline justify-between gap-4">
-												<span class="font-medium text-text-heading">
-													{product.name}
-												</span>
-												<span class="text-text-secondary shrink-0">
-													{product.price > 0
-														? formatCurrency(product.price, "EUR")
-														: t("theme.event.free")}
-												</span>
-											</div>
-											{product.features &&
-												(product.features as string[]).length > 0 && (
-													<ul class="mt-2 space-y-1">
-														{(product.features as string[]).map(
-															(feature, idx) => (
-																<li
-																	key={idx}
-																	class="text-sm text-text-secondary flex items-start gap-2"
-																>
-																	<span aria-hidden="true">✓</span>
-																	{feature}
-																</li>
-															),
-														)}
-													</ul>
-												)}
-										</div>
-									))}
-								</div>
-							</section>
-						)}
+						</aside>
 					</div>
 				</div>
 

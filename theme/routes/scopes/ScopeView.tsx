@@ -1,23 +1,25 @@
 import { $, component$, Slot, useSignal } from "@qwik.dev/core";
 import { Form } from "@qwik.dev/router";
-import { Avatar } from "~/components/ui";
 import { Button } from "~/components/ui/Button";
 import { t } from "~/contracts/i18n";
 import type { JoinScopeAction, ScopeViewData } from "~/contracts/scopes";
-import { PeopleCard } from "~theme/shared/PeopleCard/PeopleCard";
+import { FeatureGrid } from "~theme/blocks/FeatureBlock/FeatureGrid";
+import { ImageTile } from "~theme/blocks/FeatureBlock/ImageTile";
+import { LocalRepTile } from "~theme/blocks/FeatureBlock/LocalRepTile";
+import { ParticipantsTile } from "~theme/blocks/FeatureBlock/ParticipantsTile";
 import { StreamList } from "~theme/shared/StreamList/StreamList";
 import { ScopeMembersModal } from "./ScopeMembersModal";
 
+const GRID_LAYOUT = `"left-top middle right-top" "left-bottom middle right-top" "left-bottom middle right-bottom"`;
+const FALLBACK =
+	"https://images.unsplash.com/photo-1529156069898-49953e39b3ac?w=800";
 const SECTION_TITLE = "text-2xl font-semibold text-text-heading mb-4";
-const SIDE_TITLE =
-	"text-sm font-semibold uppercase tracking-wide text-text-muted mb-3";
 
 /**
  * Themed view for a scope's public home page (`/germany/berlin`): a group, region or chapter.
- * A header says what the community is and lets people join; the main column holds what
- * happens there (active modules' sections in the "sections" slot, e.g. upcoming events, then
- * the latest notes and articles); the side column who is part of it (contact person, members,
- * the local groups below it).
+ * On top who it is: name, the overview grid (members, pictures, contact person or joining) and
+ * the Join button. Below it what happens there: active modules' sections (the "sections" slot,
+ * e.g. upcoming events) and the local groups below it, beside the latest notes and articles.
  */
 export const ScopeView = component$<{
 	data: ScopeViewData;
@@ -32,150 +34,153 @@ export const ScopeView = component$<{
 		recentMembers,
 		rep,
 		isMember,
+		isLoggedIn,
 		recentNews,
+		image1,
+		image2,
+		image3,
 	} = data;
-	const images = [data.image2, data.image1, data.image3].filter(
-		(i): i is string => !!i,
-	);
 
 	return (
-		<div class="bg-bg">
-			{/* ── Header ── */}
-			<header class="bg-bg-card border-b border-border">
-				{images.length > 0 && (
-					<div
-						class={`max-w-6xl mx-auto md:px-4 md:pt-6 grid gap-2 ${images.length === 1 ? "grid-cols-1" : images.length === 2 ? "md:grid-cols-2" : "md:grid-cols-[2fr_1fr_1fr]"}`}
-						data-testid="scope-images"
+		<div>
+			{/* Heading */}
+			<div class="max-w-[1290px] mx-auto px-4 pt-12 pb-4 text-center">
+				{parents.length > 0 && (
+					<nav
+						aria-label={t("theme.scope.breadcrumb")}
+						class="text-sm text-text-muted mb-2"
 					>
-						{images.map((src, i) => (
-							<img
-								key={src}
-								src={src}
-								alt={i === 0 ? scope.name : ""}
-								width={960}
-								height={540}
-								class={`w-full h-48 md:h-72 object-cover ${i > 0 ? "hidden md:block" : ""}`}
-							/>
-						))}
-					</div>
-				)}
-				<div class="max-w-6xl mx-auto px-4 py-8 flex flex-col md:flex-row md:items-end md:justify-between gap-6">
-					<div class="min-w-0">
-						{parents.length > 0 && (
-							<nav
-								aria-label={t("theme.scope.breadcrumb")}
-								class="text-sm text-text-muted mb-2"
-							>
-								{parents.map((p, i) => (
-									<span key={p.url}>
-										{i > 0 && " / "}
-										<a href={p.url} class="hover:underline">
-											{p.name}
-										</a>
-									</span>
-								))}
-							</nav>
-						)}
-						<h1 class="font-semibold text-[34px] md:text-[48px] leading-[1.1] text-text-heading">
-							{scope.name}
-						</h1>
-						{scope.description && (
-							<p class="mt-3 text-text-secondary max-w-2xl">
-								{scope.description}
-							</p>
-						)}
-						<p class="mt-3 text-sm text-text-muted">
-							{t("theme.scope.memberCount", { count: memberCount })}
-							{childScopes.length > 0 &&
-								` · ${t("theme.scope.groupCount", { count: childScopes.length })}`}
-						</p>
-					</div>
-					<div class="shrink-0 flex flex-col items-start md:items-end gap-2">
-						{isMember ? (
-							<span
-								class="bg-success-bg border border-success-border text-success px-4 py-2 text-sm font-medium"
-								data-testid="scope-member-badge"
-							>
-								{t("theme.scope.youAreAMemberOf")}
+						{parents.map((p, i) => (
+							<span key={p.url}>
+								{i > 0 && " / "}
+								<a href={p.url} class="hover:underline">
+									{p.name}
+								</a>
 							</span>
-						) : (
-							<Form action={joinAction}>
-								<Button type="submit" size="lg" disabled={joinAction.isRunning}>
-									{joinAction.isRunning
-										? t("theme.scope.joining")
-										: t("theme.scope.joinThisGroup")}
-								</Button>
-							</Form>
-						)}
-						{joinAction.value?.error && (
-							<p class="text-error text-sm">{joinAction.value.error}</p>
-						)}
-					</div>
-				</div>
-			</header>
+						))}
+					</nav>
+				)}
+				<h1 class="font-semibold text-[40px] md:text-[52px] leading-[1.1] text-text-heading">
+					{scope.name}
+				</h1>
+				{scope.description && (
+					<p class="mt-4 text-text-secondary max-w-2xl mx-auto">
+						{scope.description}
+					</p>
+				)}
+				<p class="mt-3 text-sm text-text-muted">
+					{t("theme.scope.memberCount", { count: memberCount })}
+					{childScopes.length > 0 &&
+						` · ${t("theme.scope.groupCount", { count: childScopes.length })}`}
+				</p>
+			</div>
 
-			<div class="max-w-6xl mx-auto px-4 py-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px] items-start">
-				{/* ── Main column: what happens here ── */}
-				<div class="flex flex-col gap-10 min-w-0">
-					{/* Sections of active modules (upcoming events, …) */}
-					<Slot name="sections" />
-
-					<section data-testid="scope-news">
-						<h2 class={SECTION_TITLE}>{t("theme.scope.newsAndUpdates")}</h2>
-						{recentNews.length > 0 ? (
-							<StreamList items={recentNews} />
-						) : (
-							<p class="text-text-muted bg-bg-card border border-dashed border-border p-5">
-								{t("theme.scope.noNewsYet")}
-							</p>
-						)}
-					</section>
-				</div>
-
-				{/* ── Side column: who is part of it ── */}
-				<aside class="flex flex-col gap-4">
-					{rep && (
-						<section class="bg-bg-card border border-border p-5">
-							<h2 class={SIDE_TITLE}>{t("theme.scope.yourContact")}</h2>
-							<a
-								href={rep.profileUrl}
-								class="flex items-center gap-3 group"
-								data-testid="scope-rep"
-							>
-								<Avatar src={rep.profilePictureUrl} name={rep.name} size="md" />
-								<span class="min-w-0">
-									<span class="block font-medium text-text-heading group-hover:text-primary group-hover:underline truncate">
-										{rep.name}
-									</span>
-									<span class="block text-sm text-text-muted truncate">
-										{rep.subtitle}
-									</span>
-								</span>
-							</a>
-						</section>
-					)}
-
-					<PeopleCard
-						title={t("theme.scope.members")}
-						people={recentMembers}
-						count={memberCount}
-						countLabel={t("theme.scope.memberCount", { count: memberCount })}
-						emptyLabel={t("theme.scope.beTheFirstToJoin")}
+			{/* Feature Grid */}
+			<div class="max-w-[1290px] mx-auto px-4 py-8">
+				<FeatureGrid layout={GRID_LAYOUT} gap={24}>
+					<ParticipantsTile
+						area="left-top"
+						participants={recentMembers}
+						participantCount={memberCount}
+						title={t("theme.scope.communityMembers")}
 						seeAllLabel={t("theme.scope.seeAllMembers")}
 						onSeeAll$={$(() => {
 							showMembersModal.value = true;
 						})}
-						testId="scope-members"
+						emptyTitle={t("theme.scope.noMembersYet")}
+						emptyBody={t("theme.scope.beTheFirstToJoin")}
+						isLoggedIn={isLoggedIn}
 					/>
+
+					<ImageTile
+						area="left-bottom"
+						image={image1 ?? FALLBACK}
+						alt={scope.name}
+					/>
+
+					<ImageTile
+						area="middle"
+						image={image2 ?? FALLBACK}
+						alt={scope.name}
+					/>
+
+					<ImageTile
+						area="right-top"
+						image={image3 ?? FALLBACK}
+						alt={scope.name}
+					/>
+
+					{rep ? (
+						<LocalRepTile
+							area="right-bottom"
+							name={rep.name}
+							subtitle={rep.subtitle}
+							profilePictureUrl={rep.profilePictureUrl}
+							profileUrl={rep.profileUrl}
+						/>
+					) : (
+						<div
+							class="bg-primary p-8 flex flex-col justify-between h-full"
+							style={{ gridArea: "right-bottom" }}
+						>
+							<h3 class="font-semibold text-[24px] text-white">
+								{t("theme.scope.joinTheCommunity")}
+							</h3>
+							{isMember ? (
+								<p class="text-[16px] text-white/80 mt-4">
+									{t("theme.scope.youAreAMember")}
+								</p>
+							) : (
+								<Form action={joinAction} class="mt-6">
+									<Button
+										type="submit"
+										variant="secondary"
+										disabled={joinAction.isRunning}
+									>
+										{joinAction.isRunning
+											? t("theme.scope.joining")
+											: t("theme.scope.joinThisGroup")}
+									</Button>
+								</Form>
+							)}
+						</div>
+					)}
+				</FeatureGrid>
+			</div>
+
+			{/* Join / member status */}
+			{rep && (
+				<div class="max-w-[1290px] mx-auto px-4 pb-12 flex flex-col items-center gap-3">
+					{isMember ? (
+						<div class="bg-success-bg border border-success-border text-success px-6 py-3 font-medium">
+							{t("theme.scope.youAreAMemberOf")}
+						</div>
+					) : (
+						<Form action={joinAction}>
+							<Button type="submit" size="lg" disabled={joinAction.isRunning}>
+								{joinAction.isRunning
+									? t("theme.scope.joining")
+									: t("theme.scope.joinThisGroup")}
+							</Button>
+						</Form>
+					)}
+					{joinAction.value?.error && (
+						<p class="text-error text-sm">{joinAction.value.error}</p>
+					)}
+				</div>
+			)}
+
+			{/* What happens here: events and local groups beside the news */}
+			<div class="max-w-[1290px] mx-auto px-4 pt-4 pb-12 grid gap-12 lg:grid-cols-2 items-start">
+				<div class="flex flex-col gap-12 min-w-0">
+					{/* Sections of active modules (upcoming events, …) */}
+					<Slot name="sections" />
 
 					{/* Child scopes (e.g. the chapters of a region) */}
 					{childScopes.length > 0 && (
-						<section
-							class="bg-bg-card border border-border p-5"
-							data-testid="scope-children"
-						>
-							<h2 class={SIDE_TITLE}>{t("theme.scope.localGroups")}</h2>
-							<ul class="flex flex-col divide-y divide-border">
+						<section data-testid="scope-children">
+							<h2 class={SECTION_TITLE}>{t("theme.scope.localGroups")}</h2>
+							<ul class="grid sm:grid-cols-2 gap-x-6 bg-bg-card border border-border px-5 py-2">
 								{childScopes.map((child) => (
 									<li key={child.id}>
 										<a
@@ -209,9 +214,21 @@ export const ScopeView = component$<{
 							</ul>
 						</section>
 					)}
-				</aside>
+				</div>
+
+				<section class="min-w-0" data-testid="scope-news">
+					<h2 class={SECTION_TITLE}>{t("theme.scope.newsAndUpdates")}</h2>
+					{recentNews.length > 0 ? (
+						<StreamList items={recentNews} />
+					) : (
+						<p class="text-text-muted bg-bg-card border border-dashed border-border p-5">
+							{t("theme.scope.noNewsYet")}
+						</p>
+					)}
+				</section>
 			</div>
 
+			{/* Members modal */}
 			{showMembersModal.value && (
 				<ScopeMembersModal
 					scopeName={scope.name}

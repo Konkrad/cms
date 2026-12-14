@@ -8,9 +8,13 @@ import type { StreamItemData } from "~/contracts/stream";
 import { getServerSession } from "~/core/auth/server-auth";
 import type { StreamRow } from "~/core/content/stream.service";
 import { toStreamCards } from "~/core/content/stream-cards";
-import { directoryService } from "~/core/directory/directory.service";
+import {
+	directoryService,
+	hasCriterion,
+} from "~/core/directory/directory.service";
 import {
 	directoryResults,
+	filterHref,
 	filtersWithSelection,
 	parseDirectoryQuery,
 } from "~/core/directory/directory-query";
@@ -68,22 +72,6 @@ export const searchPage = definePage({
 			type,
 		};
 		const match = searchMatch(query);
-		if (!match)
-			return {
-				...base,
-				chips: [],
-				people: null,
-				peopleFilters: [],
-				peoplePaging: null,
-				articles: null,
-				notes: null,
-			};
-
-		const typeHref = (t: SearchType) => {
-			const next = new URLSearchParams({ q: query });
-			if (t !== "all") next.set("type", t);
-			return `${event.url.pathname}?${next}`;
-		};
 
 		// People: the directory's rules, with the query's words as one more criterion.
 		const directoryViewer = {
@@ -100,6 +88,27 @@ export const searchPage = definePage({
 			...parseDirectoryQuery(params, peopleFilters, "name"),
 			match,
 		};
+		// On the people list a filter alone searches too (a value picked in the overlay).
+		const byFilters = type === "people" && hasCriterion(peopleQuery);
+		if (!match && !byFilters)
+			return {
+				...base,
+				searched: false,
+				chips: [],
+				people: null,
+				peopleFilters: filtersWithSelection(peopleFilters, params),
+				activeFilters: [],
+				peoplePaging: null,
+				articles: null,
+				notes: null,
+			};
+
+		const typeHref = (t: SearchType) => {
+			const next = new URLSearchParams(query ? { q: query } : {});
+			if (t !== "all") next.set("type", t);
+			return `${event.url.pathname}?${next}`;
+		};
+
 		const peopleResult = findsPeople
 			? await directoryService.search(
 					directoryViewer,
@@ -108,9 +117,10 @@ export const searchPage = definePage({
 				)
 			: null;
 
+		const none = { total: 0, rows: async () => [] as StreamRow[] };
 		const [articles, notes] = await Promise.all([
-			searchService.content(filter, query, "article"),
-			searchService.content(filter, query, "note"),
+			match ? searchService.content(filter, query, "article") : none,
+			match ? searchService.content(filter, query, "note") : none,
 		]);
 		const loggedIn = !!viewer;
 		const section = async (
@@ -165,9 +175,19 @@ export const searchPage = definePage({
 
 		return {
 			...base,
+			searched: true,
 			chips,
 			people,
 			peopleFilters: filtersWithSelection(peopleFilters, params),
+			activeFilters: peopleFilters.flatMap((f) =>
+				params
+					.getAll(f.param)
+					.filter(Boolean)
+					.map((value) => ({
+						label: f.options.find((o) => o.value === value)?.label ?? value,
+						removeHref: filterHref(event.url, f.param, null),
+					})),
+			),
 			peoplePaging,
 			articles: await section("articles", articles),
 			notes: await section("notes", notes),

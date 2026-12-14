@@ -2,7 +2,7 @@ import { component$ } from "@qwik.dev/core";
 import { t } from "~/contracts/i18n";
 import type { SearchType, SearchViewData } from "~/contracts/search";
 import { DirectoryFilters } from "~theme/shared/DirectoryFilters/DirectoryFilters";
-import { PeopleGrid } from "~theme/shared/PeopleGrid/PeopleGrid";
+import { PeopleList } from "~theme/shared/PeopleList/PeopleList";
 import { StreamList } from "~theme/shared/StreamList/StreamList";
 
 const chipLabel = (type: SearchType) =>
@@ -19,7 +19,7 @@ const chipLabel = (type: SearchType) =>
  * and notes.
  */
 export const SearchView = component$<{ data: SearchViewData }>(({ data }) => {
-	const searched = data.query.length >= data.minLength;
+	const searched = data.searched;
 	const total = data.chips.find((c) => c.current)?.count ?? 0;
 	const heading = (type: SearchType, more: string | null) => (
 		<div class="flex items-baseline justify-between mb-4">
@@ -42,6 +42,11 @@ export const SearchView = component$<{ data: SearchViewData }>(({ data }) => {
 					? t("theme.search.titleIn", { scope: data.scopeName })
 					: t("theme.search.title")}
 			</h1>
+			{searched && data.query && (
+				<p class="mb-6 text-2xl font-semibold text-text-heading">
+					{t("theme.search.resultsFor", { query: data.query })}
+				</p>
+			)}
 			<search class="block mb-6">
 				<form method="get" action={data.action} class="flex flex-col gap-4">
 					{data.type !== "all" && (
@@ -70,7 +75,17 @@ export const SearchView = component$<{ data: SearchViewData }>(({ data }) => {
 						</button>
 					</div>
 					{data.type === "people" && data.peopleFilters.length > 0 && (
-						<DirectoryFilters filters={data.peopleFilters} />
+						<details
+							open={data.activeFilters.length > 0}
+							data-testid="search-filters"
+						>
+							<summary class="cursor-pointer text-sm font-medium text-text-secondary">
+								{t("theme.search.filters")}
+							</summary>
+							<div class="mt-3">
+								<DirectoryFilters filters={data.peopleFilters} />
+							</div>
+						</details>
 					)}
 				</form>
 			</search>
@@ -84,13 +99,13 @@ export const SearchView = component$<{ data: SearchViewData }>(({ data }) => {
 					{data.chips.map((c) => (
 						<a
 							key={c.type}
-							href={c.href}
+							href={c.current && c.type !== "all" ? data.chips[0].href : c.href}
 							aria-current={c.current ? "page" : undefined}
 							data-chip={c.type}
 							class={[
-								"rounded-full border px-4 py-1.5 text-sm font-medium",
+								"inline-flex items-center gap-1.5 rounded border px-3 py-1 text-sm",
 								c.current
-									? "border-primary bg-primary text-white"
+									? "border-border-strong bg-bg-muted text-text-heading"
 									: "border-border-strong text-text-secondary hover:border-primary hover:text-primary",
 							]}
 						>
@@ -98,6 +113,25 @@ export const SearchView = component$<{ data: SearchViewData }>(({ data }) => {
 								label: chipLabel(c.type),
 								count: c.count,
 							})}
+							{c.current && c.type !== "all" && (
+								<span aria-hidden="true" class="text-xs text-text-muted">
+									⊗
+								</span>
+							)}
+						</a>
+					))}
+					{data.activeFilters.map((f) => (
+						<a
+							key={f.removeHref}
+							href={f.removeHref}
+							aria-label={t("theme.search.removeFilter", { label: f.label })}
+							class="inline-flex items-center gap-1.5 rounded border border-border-strong bg-bg-muted px-3 py-1 text-sm text-text-heading"
+							data-testid="search-active-filter"
+						>
+							{f.label}
+							<span aria-hidden="true" class="text-xs text-text-muted">
+								⊗
+							</span>
 						</a>
 					))}
 				</nav>
@@ -105,7 +139,9 @@ export const SearchView = component$<{ data: SearchViewData }>(({ data }) => {
 
 			{searched && total === 0 && (
 				<p class="text-text-muted py-8" data-testid="search-empty">
-					{t("theme.search.noResults", { query: data.query })}
+					{data.query
+						? t("theme.search.noResults", { query: data.query })
+						: t("theme.search.noMatches")}
 				</p>
 			)}
 			{searched && total > 0 && (
@@ -113,7 +149,7 @@ export const SearchView = component$<{ data: SearchViewData }>(({ data }) => {
 					{data.people && data.people.items.length > 0 && (
 						<section data-testid="search-people">
 							{heading("people", data.people.moreHref)}
-							<PeopleGrid people={data.people.items} highlight={data.query} />
+							<PeopleList people={data.people.items} highlight={data.query} />
 							{data.peoplePaging &&
 								(data.peoplePaging.prevHref || data.peoplePaging.nextHref) && (
 									<nav class="mt-6 flex items-center justify-between text-sm">

@@ -192,11 +192,13 @@ describe("extracting marked values", () => {
 							searchVisibility: "all",
 						},
 						{ type: "text", name: "c", searchVisibility: "members" },
+						// A facet only on a key marked for members.
+						{ type: "text", name: "d", searchKey: "d", searchFacet: "D" },
 					],
 				},
 			],
 		};
-		expect(markProblems(bad)).toHaveLength(3);
+		expect(markProblems(bad)).toHaveLength(4);
 		expect(withoutMarks(schema)).toEqual(
 			withoutMarks(
 				JSON.parse(JSON.stringify(schema).replace(/members/g, "managers")),

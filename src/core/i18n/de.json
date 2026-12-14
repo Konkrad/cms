@@ -804,5 +804,7 @@
 	"admin.directory.person": "Mitglied",
 	"admin.directory.roleAndPlace": "Rolle und Ort",
 	"admin.directory.pickCriterion": "Wähle einen Filter oder tippe mindestens {min} Buchstaben eines Namens.",
-	"admin.directory.noMatch": "Keine Mitglieder passen."
+	"admin.directory.noMatch": "Keine Mitglieder passen.",
+	"core.forms.marks.badFacet": "Frage „{name}“: Eine Suchfacette ist ein kurzer Name (höchstens {max} Zeichen) an einer Frage, die für Mitglieder markiert ist.",
+	"core.search.location": "Ort"
 }

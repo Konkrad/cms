@@ -33,22 +33,48 @@ test("members find members by name while typing and on the search page", async (
 		await test.step("another member gets them as a suggestion", async () => {
 			const { ctx, page } = await pageAs(browser, member);
 			await page.goto("/");
+			await page.getByTestId("nav-search").click();
 			await page.getByTestId("nav-search-input").fill(family.slice(0, -2));
 			const person = page
 				.getByTestId("nav-search-suggestions")
 				.getByTestId("nav-search-person");
 			await expect(person).toContainText(`Selma ${family}`);
 			await expect(person.locator("mark")).toContainText(family.slice(0, -2));
-			await page.getByTestId("nav-search-all").click();
+			await person.click();
+			await expect(page).toHaveURL(new RegExp(`/users/${listed.userId}`));
 
+			// Opened people are listed as recent.
+			await page.getByTestId("nav-search").click();
+			await expect(page.getByTestId("nav-search-recent")).toContainText(
+				`Selma ${family}`,
+			);
+
+			// A facet lists its values; a value lists the members who have it.
+			const chips = page.getByTestId("search-overlay-chips");
+			await chips.locator('[data-chip="v.programme"]').click();
+			const value = page
+				.getByTestId("nav-search-value")
+				.filter({ hasText: "Computer Science" });
+			await expect(value).toBeVisible();
+			await value.click();
+			await expect(page).toHaveURL(/type=people/);
+			await expect(page.getByTestId("search-active-filter")).toContainText(
+				"Computer Science",
+			);
+			await expect(page.getByTestId("search-people")).toBeVisible();
+
+			// The results page: type chips, people as a list.
+			await page.goto(`/search?q=${family}`);
 			await expect(page.getByTestId("search-people")).toContainText(
 				`Selma ${family}`,
 			);
-			const chips = page.getByTestId("search-chips");
-			await expect(chips.locator('[data-chip="people"]')).toContainText("(1)");
-			await chips.locator('[data-chip="people"]').click();
+			const resultChips = page.getByTestId("search-chips");
+			await expect(resultChips.locator('[data-chip="people"]')).toContainText(
+				"(1)",
+			);
+			await resultChips.locator('[data-chip="people"]').click();
 			await expect(page).toHaveURL(/type=people/);
-			// The people list narrows with the directory's filters.
+			await page.getByTestId("search-filters").locator("summary").click();
 			await page
 				.getByTestId("directory-filters")
 				.locator('select[data-filter="v.programme"]')
@@ -59,6 +85,7 @@ test("members find members by name while typing and on the search page", async (
 			await expect(page.getByTestId("search-people")).toContainText(
 				`Selma ${family}`,
 			);
+			await expect(page.getByTestId("search-active-filter")).toBeVisible();
 			await ctx.close();
 		});
 

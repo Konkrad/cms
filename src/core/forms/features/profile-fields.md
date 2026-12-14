@@ -27,6 +27,7 @@ flowchart LR
 ## Rules
 - Only forms used for the **onboarding** feed profiles, the current one and older ones. Surveys, anonymous answers and forms about an item (event proposals, applications, debriefs) never do; marks on them do nothing, and the form admin says so.
 - A question is marked with a **key** (what the value means, the same across forms: several questions may share one, e.g. seven "Programme" questions that depend on the faculty) and **who may see it**: **members** (people with a membership tier, associated or full) or **managers** (the default when only a key is set: private unless said otherwise). Unmarked answers are never on the profile.
+- A key marked for members can also get a short **facet name** ("Universities", "Courses", "Year"): members then pick it in the [[search]] to browse its values.
 - Marks are written into the form's JSON; the simple form builder does not offer them, and a form with marks is always edited as JSON so they are not lost.
 - Answers inside groups and repeating groups count; a repeating group gives several values for one key (two exchange universities).
 - Values show with the form's own labels (the choice's text), free text as typed.

@@ -659,5 +659,15 @@
 	"theme.navSearch.content": "Articles and notes",
 	"theme.navSearch.article": "Article",
 	"theme.navSearch.note": "Note",
-	"theme.navSearch.viewAll": "View all results for \"{query}\""
+	"theme.navSearch.viewAll": "View all results",
+	"theme.navSearch.close": "Close search",
+	"theme.navSearch.lookingFor": "What are you looking for?",
+	"theme.navSearch.recent": "Recent",
+	"theme.navSearch.hint": "Type at least two letters, or pick what you are looking for.",
+	"theme.navSearch.members_one": "{count} member",
+	"theme.navSearch.members_other": "{count} members",
+	"theme.search.resultsFor": "Search results for ‘{query}’",
+	"theme.search.filters": "Filters",
+	"theme.search.removeFilter": "Remove filter {label}",
+	"theme.search.noMatches": "Nothing matches these filters."
 }

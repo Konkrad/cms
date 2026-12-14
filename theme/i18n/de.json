@@ -659,5 +659,15 @@
 	"theme.navSearch.content": "Artikel und Notizen",
 	"theme.navSearch.article": "Artikel",
 	"theme.navSearch.note": "Notiz",
-	"theme.navSearch.viewAll": "Alle Ergebnisse für „{query}“"
+	"theme.navSearch.viewAll": "Alle Ergebnisse anzeigen",
+	"theme.navSearch.close": "Suche schließen",
+	"theme.navSearch.lookingFor": "Was suchst du?",
+	"theme.navSearch.recent": "Zuletzt angesehen",
+	"theme.navSearch.hint": "Gib mindestens zwei Buchstaben ein oder wähle, was du suchst.",
+	"theme.navSearch.members_one": "{count} Mitglied",
+	"theme.navSearch.members_other": "{count} Mitglieder",
+	"theme.search.resultsFor": "Suchergebnisse für „{query}“",
+	"theme.search.filters": "Filter",
+	"theme.search.removeFilter": "Filter {label} entfernen",
+	"theme.search.noMatches": "Nichts passt zu diesen Filtern."
 }

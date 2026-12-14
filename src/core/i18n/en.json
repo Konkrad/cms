@@ -804,5 +804,7 @@
 	"admin.directory.person": "Member",
 	"admin.directory.roleAndPlace": "Role and place",
 	"admin.directory.pickCriterion": "Pick a filter or type at least {min} letters of a name.",
-	"admin.directory.noMatch": "No members match."
+	"admin.directory.noMatch": "No members match.",
+	"core.forms.marks.badFacet": "Question \"{name}\": a search facet is a short name (at most {max} characters) on a question marked for members.",
+	"core.search.location": "Location"
 }

@@ -34,6 +34,12 @@ export type SearchSection<T> = {
 	moreHref: string | null;
 };
 
+/** A filter of the people list that is on, with the address without it. */
+export type SearchActiveFilter = {
+	label: string;
+	removeHref: string;
+};
+
 export type SearchViewData = {
 	/** The query as typed (empty before the first search). */
 	query: string;
@@ -44,12 +50,16 @@ export type SearchViewData = {
 	/** The scope searched, when not the whole site. */
 	scopeName: string | null;
 	type: SearchType;
+	/** Something was searched: a query long enough, or a filter on the people list. */
+	searched: boolean;
 	/** Empty before the first search; no people chip for viewers who may not find people. */
 	chips: SearchChip[];
 	/** Matching people (null: the viewer may not find people, or another type is shown). */
 	people: SearchSection<DirectoryPersonData> | null;
 	/** The member directory's filters, on the people list. */
 	peopleFilters: DirectoryFilterData[];
+	/** Directory filters that are on, as chips to remove. */
+	activeFilters: SearchActiveFilter[];
 	/** Paging of the people list. */
 	peoplePaging: {
 		page: number;
@@ -79,11 +89,35 @@ export type SearchSuggestionItem = {
 	url: string;
 };
 
-/** Suggestions while typing, from `~/core/search/useSearchSuggestions`. */
+/**
+ * A facet of people in the search overlay ("Universities", "Year", "Location"): a filter of
+ * the member directory. Picking one lists its values matching the query.
+ */
+export type SearchFacet = {
+	/** The directory's query parameter (`v.university`, `country`). */
+	param: string;
+	title: string;
+};
+
+/** A value of the picked facet, with how many members have it. */
+export type SearchFacetValue = {
+	label: string;
+	count?: number;
+	/** The search page listing the members with this value. */
+	url: string;
+};
+
+/** Suggestions in the search overlay, from `~/core/search/useSearchSuggestions`. */
 export type SearchSuggestions = {
 	query: string;
+	/** The types the viewer may pick (no people for viewers who may not find people). */
+	types: Exclude<SearchType, "all">[];
+	/** Facets of people (only for viewers who may find people). */
+	facets: SearchFacet[];
 	people: SearchSuggestionPerson[];
 	items: SearchSuggestionItem[];
-	/** The results page for the query. */
+	/** Values of the picked facet. */
+	values: SearchFacetValue[];
+	/** The results page for the query and the picked type. */
 	allUrl: string;
 };

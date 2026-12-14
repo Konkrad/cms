@@ -2,6 +2,7 @@ import { and, asc, desc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { db } from "~/core/db/connection";
 import {
 	extractProfileValues,
+	facetNames,
 	type ProfileVisibility,
 } from "~/core/forms/profile-marks";
 import { isProfilePurpose, PROFILE_PURPOSES } from "~/core/forms/purposes";
@@ -90,6 +91,18 @@ function refreshCurrent(userId: string) {
 }
 
 export const profileValuesService = {
+	/**
+	 * The facet names of the keys (`university` -> "Universities", the `searchFacet` marks of
+	 * the forms with a profile purpose): the keys members pick in the search overlay.
+	 */
+	async facetNames(): Promise<Record<string, string>> {
+		const rows = await db
+			.select({ schema: forms.schema })
+			.from(forms)
+			.where(inArray(forms.purpose, [...PROFILE_PURPOSES]));
+		return Object.assign({}, ...rows.map((r) => facetNames(r.schema)));
+	},
+
 	/**
 	 * Writes the values of one result (after it was saved): its previous rows and those of the
 	 * person's older results of the same form are replaced. Results of other forms (surveys,

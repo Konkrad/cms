@@ -4,24 +4,29 @@ import type { FormSchema } from "~/core/forms/schema/forms";
 import { t } from "~/core/i18n";
 
 /**
- * Profile marks (#147): two custom SurveyJS question properties that say which answers of a
+ * Profile marks (#147): custom SurveyJS question properties that say which answers of a
  * form with a profile purpose may be shown on profiles and searched. Client-safe.
  *
  * - `searchKey`: what the value means, stable across forms (`university`); several questions
  *   may share one key.
  * - `searchVisibility`: `members` (members with a membership tier) or `managers` (the default
  *   when only a key is set: private unless said otherwise).
+ * - `searchFacet`: a short name ("Universities") under which members pick the key in the
+ *   search overlay (#149); only for keys marked for members.
  */
 
 export const PROFILE_VISIBILITIES = ["members", "managers"] as const;
 export type ProfileVisibility = (typeof PROFILE_VISIBILITIES)[number];
 
 const KEY_PATTERN = /^[a-z][a-z0-9_]{0,49}$/;
+/** Longest facet name. */
+const MAX_FACET_LENGTH = 30;
+const MARKS = new Set(["searchKey", "searchVisibility", "searchFacet"]);
 /** Longest free-text value kept (longer answers are cut). */
 const MAX_VALUE_LENGTH = 200;
 
 let registered = false;
-/** Registers the two properties with SurveyJS once, so its models keep and read them. */
+/** Registers the mark properties with SurveyJS once, so its models keep and read them. */
 export function registerProfileMarks(): void {
 	if (registered) return;
 	registered = true;
@@ -35,6 +40,11 @@ export function registerProfileMarks(): void {
 			name: "searchVisibility",
 			category: "general",
 			choices: [...PROFILE_VISIBILITIES],
+		});
+	if (!Serializer.findProperty("question", "searchFacet"))
+		Serializer.addProperty("question", {
+			name: "searchFacet",
+			category: "general",
 		});
 }
 registerProfileMarks();
@@ -94,8 +104,8 @@ function allQuestions(elements: Element[]): Element[] {
 
 /** Whether any question of the schema carries a mark. */
 export function schemaHasMarks(schema: FormSchema): boolean {
-	return allQuestions(topElements(schema)).some(
-		(q) => q.searchKey !== undefined || q.searchVisibility !== undefined,
+	return allQuestions(topElements(schema)).some((q) =>
+		[...MARKS].some((m) => q[m] !== undefined),
 	);
 }
 
@@ -113,6 +123,16 @@ export function markProblems(schema: FormSchema): string[] {
 			problems.push(t("core.forms.marks.badVisibility", { name }));
 		if (q.searchVisibility !== undefined && q.searchKey === undefined)
 			problems.push(t("core.forms.marks.visibilityWithoutKey", { name }));
+		if (
+			q.searchFacet !== undefined &&
+			(typeof q.searchFacet !== "string" ||
+				!q.searchFacet.trim() ||
+				q.searchFacet.length > MAX_FACET_LENGTH ||
+				q.searchVisibility !== "members")
+		)
+			problems.push(
+				t("core.forms.marks.badFacet", { name, max: MAX_FACET_LENGTH }),
+			);
 	}
 	return problems;
 }
@@ -120,9 +140,7 @@ export function markProblems(schema: FormSchema): string[] {
 /** The schema without its marks: two schemas that differ only in marks compare equal. */
 export function withoutMarks(schema: FormSchema): FormSchema {
 	return JSON.parse(
-		JSON.stringify(schema, (k, v) =>
-			k === "searchKey" || k === "searchVisibility" ? undefined : v,
-		),
+		JSON.stringify(schema, (k, v) => (MARKS.has(k) ? undefined : v)),
 	);
 }
 
@@ -212,4 +230,19 @@ export function extractProfileValues(
 		seen.add(id);
 		return true;
 	});
+}
+
+/** The facet names of a schema's keys (`university` -> "Universities"), for the search. */
+export function facetNames(schema: FormSchema): Record<string, string> {
+	const out: Record<string, string> = {};
+	for (const q of allQuestions(topElements(schema)))
+		if (
+			typeof q.searchKey === "string" &&
+			typeof q.searchFacet === "string" &&
+			q.searchFacet.trim() &&
+			q.searchVisibility === "members" &&
+			!(q.searchKey in out)
+		)
+			out[q.searchKey] = q.searchFacet.trim().slice(0, MAX_FACET_LENGTH);
+	return out;
 }

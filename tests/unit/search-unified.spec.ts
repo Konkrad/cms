@@ -36,6 +36,7 @@ const schema = {
 					title: "University",
 					searchKey: `uni_${tag}`,
 					searchVisibility: "members",
+					searchFacet: "Universities",
 					choices: [{ value: "q", text: `${UNI} University` }],
 				},
 				{
@@ -202,6 +203,49 @@ describe("suggestions", () => {
 		expect((await searchSuggestions({ id: people.Bert }, UNI)).people).toEqual(
 			[],
 		);
+	});
+
+	it("offer types and facets, and list a facet's values", async () => {
+		const opened = await searchSuggestions({ id: people.Anna }, "");
+		expect(opened.types).toEqual(["people", "articles", "notes"]);
+		expect(opened.facets).toContainEqual({
+			param: `v.uni_${tag}`,
+			title: "Universities",
+		});
+		// Values marked for managers are no facet for members.
+		expect(opened.facets.map((f) => f.param)).not.toContain(`v.src_${tag}`);
+		expect((await searchSuggestions(null, "")).facets).toEqual([]);
+		expect((await searchSuggestions(null, "")).types).toEqual([
+			"articles",
+			"notes",
+		]);
+
+		const values = await searchSuggestions(
+			{ id: people.Anna },
+			UNI.slice(0, 5),
+			{ facet: `v.uni_${tag}` },
+		);
+		expect(values.values).toEqual([
+			{
+				label: `${UNI} University`,
+				count: 1,
+				url: `/search?type=people&v.uni_${tag}=q`,
+			},
+		]);
+		expect(
+			(
+				await searchSuggestions({ id: people.Anna }, "zzz", {
+					facet: `v.uni_${tag}`,
+				})
+			).values,
+		).toEqual([]);
+
+		// One type only.
+		const onlyNotes = await searchSuggestions({ id: people.Anna }, UNI, {
+			type: "notes",
+		});
+		expect(onlyNotes.people).toEqual([]);
+		expect(onlyNotes.allUrl).toBe(`/search?q=${UNI}&type=notes`);
 	});
 
 	it("turns marked text into segments", () => {

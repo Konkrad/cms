@@ -108,7 +108,8 @@
 						}
 					],
 					"searchKey": "programme",
-					"searchVisibility": "members"
+					"searchVisibility": "members",
+					"searchFacet": "Courses"
 				},
 				{
 					"type": "dropdown",
@@ -150,7 +151,8 @@
 						}
 					],
 					"searchKey": "programme",
-					"searchVisibility": "members"
+					"searchVisibility": "members",
+					"searchFacet": "Courses"
 				},
 				{
 					"type": "dropdown",
@@ -192,7 +194,8 @@
 						}
 					],
 					"searchKey": "programme",
-					"searchVisibility": "members"
+					"searchVisibility": "members",
+					"searchFacet": "Courses"
 				},
 				{
 					"type": "dropdown",
@@ -234,7 +237,8 @@
 						}
 					],
 					"searchKey": "programme",
-					"searchVisibility": "members"
+					"searchVisibility": "members",
+					"searchFacet": "Courses"
 				},
 				{
 					"type": "dropdown",
@@ -272,7 +276,8 @@
 						}
 					],
 					"searchKey": "programme",
-					"searchVisibility": "members"
+					"searchVisibility": "members",
+					"searchFacet": "Courses"
 				},
 				{
 					"type": "dropdown",
@@ -298,7 +303,8 @@
 						}
 					],
 					"searchKey": "programme",
-					"searchVisibility": "members"
+					"searchVisibility": "members",
+					"searchFacet": "Courses"
 				},
 				{
 					"type": "dropdown",
@@ -324,7 +330,8 @@
 						}
 					],
 					"searchKey": "programme",
-					"searchVisibility": "members"
+					"searchVisibility": "members",
+					"searchFacet": "Courses"
 				},
 				{
 					"type": "radiogroup",
@@ -404,7 +411,8 @@
 						}
 					],
 					"searchKey": "graduation_year",
-					"searchVisibility": "members"
+					"searchVisibility": "members",
+					"searchFacet": "Year"
 				},
 				{
 					"type": "radiogroup",
@@ -495,7 +503,8 @@
 									"value": "tu_munich",
 									"text": "Technical University of Munich"
 								}
-							]
+							],
+							"searchFacet": "Universities"
 						},
 						{
 							"type": "dropdown",

@@ -72,7 +72,9 @@ export type EventPageData =
 			checkoutUrl: string;
 			photosUrl: string;
 			/** The organizer: first name only for guests, full name for members. */
-			user: { id: string; displayName: string };
+			user: { id: string; displayName: string; profileUrl: string };
+			/** The community the event belongs to (its owning scope): name and home page. */
+			host: { name: string; url: string };
 			salesStatus: Awaited<
 				ReturnType<typeof eventsService.validateSalesPeriod>
 			>;

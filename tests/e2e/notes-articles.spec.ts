@@ -166,7 +166,9 @@ test.describe("Stream blocks", () => {
 		await expect(note).toBeVisible({ timeout: 10_000 });
 		await expect(article).toBeVisible();
 		// A note is shown whole; an article links to its page and shows its image.
-		await expect(article).toHaveAttribute("href", `/articles/${articleId}`);
+		await expect(
+			article.getByRole("link", { name: ARTICLE_TITLE }),
+		).toHaveAttribute("href", `/articles/${articleId}`);
 		await expect(article.locator("img")).toHaveAttribute(
 			"src",
 			/public\/articles\/e2e-spring\.webp$/,

@@ -1,6 +1,10 @@
 import type { ArticleCardData } from "~/contracts/articles";
 import type { NoteCardData } from "~/contracts/notes";
-import type { ContentSubject, StreamItemData } from "~/contracts/stream";
+import type {
+	ContentAuthor,
+	ContentSubject,
+	StreamItemData,
+} from "~/contracts/stream";
 import { textExcerpt } from "~/core/content/content-items";
 import type { StreamRow } from "~/core/content/stream.service";
 import { publicImageUrlFromKey } from "~/core/media/images";
@@ -12,6 +16,7 @@ import {
 } from "~/core/registry/refs";
 import { buildProfileUrl } from "~/core/users/format";
 import type { PublicUser } from "~/core/users/public-user";
+import { usersService } from "~/core/users/users.service";
 
 /**
  * Server-only: notes and articles as the theme gets them (`StreamItemData`,
@@ -20,12 +25,38 @@ import type { PublicUser } from "~/core/users/public-user";
  */
 
 /** The author as a viewer may see them: first name for guests, full name when logged in. */
-export function toContentAuthor(author: PublicUser, loggedIn: boolean) {
+export function toContentAuthor(
+	author: PublicUser,
+	loggedIn: boolean,
+	avatarUrl: string | null,
+): ContentAuthor {
 	return {
 		id: author.id,
 		displayName: loggedIn ? `${author.name} ${author.familyName}` : author.name,
 		profileUrl: buildProfileUrl(author),
+		avatarUrl,
 	};
+}
+
+/** The subjects of these items (one lookup per distinct reference), by `<type>:<id>` reference. */
+async function subjectsOf(
+	rows: readonly { subjectType: string | null; subjectId: string | null }[],
+): Promise<Map<string, ContentSubject | null>> {
+	const refs = new Map<string, { subjectType: string; subjectId: string }>();
+	for (const r of rows) {
+		if (r.subjectType && r.subjectId) {
+			refs.set(`${r.subjectType}:${r.subjectId}`, {
+				subjectType: r.subjectType,
+				subjectId: r.subjectId,
+			});
+		}
+	}
+	const entries = await Promise.all(
+		[...refs].map(
+			async ([ref, item]) => [ref, await contentSubject(item)] as const,
+		),
+	);
+	return new Map(entries);
 }
 
 export async function toStreamCards(
@@ -34,11 +65,19 @@ export async function toStreamCards(
 ): Promise<StreamItemData[]> {
 	const notes = rows.filter((r) => r.type === "note");
 	const articles = rows.filter((r) => r.type === "article");
-	const [noteUrls, articleUrls, bodies] = await Promise.all([
+	const [noteUrls, articleUrls, bodies, avatars, subjects] = await Promise.all([
 		withItemUrls("core:note", notes),
 		withItemUrls("core:article", articles),
 		renderRichHtmlList(notes.map((n) => n.body)),
+		usersService.getThumbnailUrlsByIds(rows.map((r) => r.author.id)),
+		subjectsOf(rows),
 	]);
+	const author = (a: PublicUser) =>
+		toContentAuthor(a, options.loggedIn, avatars.get(a.id) ?? null);
+	const subject = (r: {
+		subjectType: string | null;
+		subjectId: string | null;
+	}) => subjects.get(`${r.subjectType}:${r.subjectId}`) ?? null;
 	const cards = new Map<string, StreamItemData>();
 	noteUrls.forEach((n, i) => {
 		const card: NoteCardData = {
@@ -48,8 +87,9 @@ export async function toStreamCards(
 			body: bodies[i],
 			publishedAt: n.publishedAt ?? n.updatedAt,
 			visibility: n.visibility,
-			author: toContentAuthor(n.author, options.loggedIn),
+			author: author(n.author),
 			source: options.sources?.[n.scopeId] ?? null,
+			subject: subject(n),
 		};
 		cards.set(`note:${n.id}`, card);
 	});
@@ -63,8 +103,9 @@ export async function toStreamCards(
 			imageUrl: publicImageUrlFromKey(a.featuredImage),
 			publishedAt: a.publishedAt ?? a.updatedAt,
 			visibility: a.visibility,
-			author: toContentAuthor(a.author, options.loggedIn),
+			author: author(a.author),
 			source: options.sources?.[a.scopeId] ?? null,
+			subject: subject(a),
 		};
 		cards.set(`article:${a.id}`, card);
 	}

@@ -74,10 +74,11 @@ export const notePage = definePage({
 			publishedAt: note.publishedAt ?? note.updatedAt,
 			updatedAt: note.updatedAt,
 			visibility: note.visibility,
-			author: {
-				...toContentAuthor(note.author, !!user),
-				avatarUrl: note.author.profilePictureSmallUrl,
-			},
+			author: toContentAuthor(
+				note.author,
+				!!user,
+				note.author.profilePictureSmallUrl,
+			),
 			subject: await contentSubject(note),
 			related: await related(user, note),
 		};
@@ -112,10 +113,11 @@ export const articlePage = definePage({
 			publishedAt: article.publishedAt ?? article.updatedAt,
 			updatedAt: article.updatedAt,
 			visibility: article.visibility,
-			author: {
-				...toContentAuthor(article.author, !!user),
-				avatarUrl: article.author.profilePictureSmallUrl,
-			},
+			author: toContentAuthor(
+				article.author,
+				!!user,
+				article.author.profilePictureSmallUrl,
+			),
 			subject: await contentSubject(article),
 			related: await related(user, article),
 		};

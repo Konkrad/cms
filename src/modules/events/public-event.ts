@@ -7,6 +7,7 @@ import {
 	currentScope,
 	currentScopeRest,
 	getCurrentUserData,
+	getScope,
 	itemUrl,
 	matchPath,
 	publicImageUrlFromKey,
@@ -15,6 +16,7 @@ import {
 	requirements,
 	reviews,
 	scopeLabels,
+	scopeUrl,
 	t,
 	toPublicUser,
 	updatesFor,
@@ -35,6 +37,13 @@ import { participationService } from "./services/participation";
 import { ticketsService } from "./services/tickets";
 
 /** Server-only: import from page loaders and actions only, never from components. */
+
+/** The community the event belongs to (its owning scope): name and home page. */
+async function hostOf(scopeId: string): Promise<{ name: string; url: string }> {
+	const scope = await getScope(scopeId);
+	if (!scope) throw new Error(`Event scope ${scopeId} not found`);
+	return { name: scope.name, url: scopeUrl(scope) };
+}
 
 /**
  * The id of the event whose page the action was posted from (the catch-all route has no
@@ -318,7 +327,9 @@ export async function loadEventPage(
 			displayName: isLoggedIn
 				? `${organizer.name} ${organizer.familyName}`
 				: organizer.name,
+			profileUrl: buildProfileUrl(organizer),
 		},
+		host: await hostOf(event.scopeId),
 		salesStatus: salesValidation,
 		userParticipation: participationStatus,
 		products: allProducts,

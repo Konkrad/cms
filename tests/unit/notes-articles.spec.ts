@@ -450,7 +450,9 @@ describe("updatesFor (notes and articles about an item)", () => {
 			/public\/articles\/ann\.webp$/,
 		);
 		expect(card?.url).toBe(`/na-${tag}/articles/${ids.publicArticle}`);
+		// The public shape only: the thumbnail URL, never the private picture key.
 		expect(Object.keys(card?.author ?? {}).sort()).toEqual([
+			"avatarUrl",
 			"displayName",
 			"id",
 			"profileUrl",
@@ -459,6 +461,9 @@ describe("updatesFor (notes and articles about an item)", () => {
 		expect(doors?.type).toBe("note");
 		expect(doors?.url).toBe(`/na-${tag}/notes/${ids.publicNote}`);
 		expect(doors?.type === "note" && doors.body).toContain(`doors ${tag}`);
+		// What it is about, as a link (listings show "About: …").
+		expect(doors?.subject?.url).toBeTruthy();
+		expect(doors?.subject).toEqual(card?.subject);
 	});
 
 	it("per type: notes.forSubject and articles.forSubject", async () => {

@@ -99,7 +99,9 @@ test.describe("Content flows between levels", () => {
 			visibility: "public",
 		});
 		await page.goto(URL_A);
-		const card = page.locator("a", { hasText: title });
+		const card = page.locator('[data-stream-type="article"]', {
+			hasText: title,
+		});
 		await expect(card).toBeVisible();
 		// The source label names the owning scope.
 		await expect(card).toContainText("Flow Region");

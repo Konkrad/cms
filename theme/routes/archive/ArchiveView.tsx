@@ -28,7 +28,10 @@ export const ArchiveView = component$<{ data: ArchiveViewData }>(({ data }) => {
 	const { title, page, items, totalPages, previousHref, nextHref } = data;
 
 	return (
-		<div class="max-w-6xl mx-auto px-4 py-12" data-archive={data.show}>
+		<div
+			class={`mx-auto px-4 py-12 ${data.show === "articles" ? "max-w-6xl" : "max-w-2xl"}`}
+			data-archive={data.show}
+		>
 			<div class="mb-8">
 				<h1 class="font-semibold text-[36px] md:text-[44px] leading-[1.1] text-text-heading">
 					{title}
@@ -40,7 +43,10 @@ export const ArchiveView = component$<{ data: ArchiveViewData }>(({ data }) => {
 					{t("theme.archive.nothingHereYet")}
 				</p>
 			) : (
-				<StreamList items={items} />
+				<StreamList
+					items={items}
+					layout={data.show === "articles" ? "grid" : "feed"}
+				/>
 			)}
 
 			{totalPages > 1 && (

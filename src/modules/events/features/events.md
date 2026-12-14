@@ -31,11 +31,12 @@ flowchart LR
 | Buy | Questions (food, photo consent), attendee names, then payment. A €0 ticket goes through the same steps and is issued at once. | [[ticket-checkout]] |
 | Team | Organisers run the event; volunteers, speakers and crew help at it and can get free team tickets that use the event's places. | [[event-organisers]] |
 | Check-in | Each ticket is a QR code under "My tickets"; scanned at the door with a phone, once only. Online, everyone joins with a personal link; organisers can also mark who came by hand. | [[rsvp-and-check-in]], [[online-meetings]] |
-| Updates | Notes and articles about the event appear on its page. | [[notes-and-articles]] |
+| Updates | Notes and articles about the event appear on its page, under "Updates from the organisers", right after the description. | [[notes-and-articles]] |
 | Afterwards | Photos visible only to people who came; participation badges awarded daily; the organiser is asked for a debrief. | [[rsvp-and-check-in]], [[badges]], [[event-proposals]] |
 
 ## Where events show up
 - **Public:** the Events page of each scope (its own and its parents' events, plus public events from scopes below: [[visibility]]), the event's own page, page-builder blocks, the scope's home page, the sitemap (public events only), a calendar file in the ticket email (never the online meeting address: [[online-meetings]]).
+- **The event's page** names the community (scope) it belongs to above the title and beside the organiser. Next to the description sits what a visitor needs to decide: when, where (with a map), the price, the sign-up, who is going. On a phone that part comes first, then the description, the updates and the tickets.
 - **Personal:** the events a person organises, goes to, holds tickets for or applied to are cards on their personal home ([[personal-home]]); "My tickets" is a tab of their own pages and in the user menu; the food preference / photo consent are in their settings.
 - **Admin:** the Events section in every scope's admin area, including the root. The list has a Statistics tab. Each event has flat tabs, no sub-pages: **Overview** (first a row of **steps** from preparing the event to its debrief, see below; then what needs the organiser: submitting a draft, the reviewer's comment, the debrief of a chapter event; then the figures: [[statistics]]), **Details** (what the event is: content, when and where, visibility; deleting it), **Sign-up** (how people sign up, then the ticket groups and their products, with team tickets and places left), **People** (applications waiting, then one table of the team and everyone signed up with check-in; the camera scanner opens from here), **Updates**, **Photos** (always there; before the event it says from when photos can be uploaded), and, only when the event sells tickets, **Orders**. Tabs that do not apply are left out. The status stays in the header under the title. The Statistics page of a scope adds an events section too ([[admin-area]]).
 
@@ -67,6 +68,7 @@ Each step is done (a check), due now (highlighted, with its link) or later (grey
 - 2026-12: the description is edited and shown as formatted text; until then the editor and the event page showed its formatting codes.
 - 2026-12: the event admin became flat tabs without a Show drop-down: Overview, Details, Tickets, People, Updates and Orders (only when tickets are sold). The status page went, since the header already says it; everything about people (organisers, applications, sign-ups, who came, check-in) is one tab.
 - 2026-12: Tickets became **Sign-up**: how people sign up moved there from the event form, so one tab answers "how do people get in?"; Details keeps only what the event is, in three parts. Photos got their own tab, at first shown only from the event's start (since always shown, see above), because they are something done afterwards for the people who came.
+- 2026-12: the event page was rebuilt around two questions, "what is it?" and "should I go?": the big tiles (save the date, map, participants) gave no hint which community runs the event, and the updates were at the very bottom.
 
 ## Also see
 The step-by-step guide for admins with screenshots: [event and ticketing flow](../../../../docs/event-ticketing-flow.md).

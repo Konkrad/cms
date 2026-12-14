@@ -132,6 +132,22 @@ export const usersService = {
 		}));
 	},
 
+	/** Public thumbnail URLs of these users (null without a picture), by user id. */
+	async getThumbnailUrlsByIds(
+		ids: string[],
+	): Promise<Map<string, string | null>> {
+		if (ids.length === 0) return new Map();
+		const rows = await db
+			.select({
+				id: users.id,
+				profilePicture: users.profilePicture,
+				profilePictureSmall: users.profilePictureSmall,
+			})
+			.from(users)
+			.where(inArray(users.id, [...new Set(ids)]));
+		return new Map(rows.map((r) => [r.id, publicUserThumbnailUrl(r)]));
+	},
+
 	/** The user's OWN private details for their own profile page (login email, birth period, sex). */
 	async getOwnPrivateDetails(id: string): Promise<{
 		email: string | null;

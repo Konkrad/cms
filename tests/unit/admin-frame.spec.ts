@@ -22,6 +22,8 @@ const NOT_YET = new Set<string>([
 const OWN_LAYOUT = new Set<string>([
 	// The page builder: blocks, a preview in the site's design and settings (decided 2026-12).
 	"pages/[id]/builder",
+	// The newsletter builder: blocks, the email preview and block settings (#40, like pages).
+	"newsletter/[id]",
 ]);
 
 function routeFiles(dir: string): string[] {

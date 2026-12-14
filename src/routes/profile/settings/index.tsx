@@ -7,11 +7,14 @@ import { buildFormPath } from "~/core/forms/forms";
 import { ONBOARDING_PURPOSE } from "~/core/forms/purposes";
 import { formatCountry, t } from "~/core/i18n";
 import { deriveThumbnailKey, publicImageUrlFromKey } from "~/core/media/images";
+import { newsletterService } from "~/core/newsletter/newsletter.service";
+import { NewsletterSettings } from "~/core/newsletter/profile/NewsletterSettings";
 import { listNotificationSettings } from "~/core/notifications/preferences";
 import { assertNoPrivateFields } from "~/core/shared/no-private-fields";
 import { formatAffiliationResultJson } from "~/core/users/affiliation";
 import { ownBirthPeriod } from "~/core/users/own-birth-period";
 import { ProfileSettingsView } from "~theme/routes/profile/ProfileSettingsView";
+import { useSetNewsletterSubscription } from "../../../core/newsletter/profile/useSetNewsletterSubscription";
 import { useSetNotificationPreference } from "../../../core/notifications/profile/useSetNotificationPreference";
 import { ModuleSlot } from "../../../core/registry/ModuleSlot";
 import { profileFrame } from "../../../core/registry/profile-frame";
@@ -31,6 +34,7 @@ export {
 	useUpdatePicture,
 	useUpdateDetails,
 	useSetNotificationPreference,
+	useSetNewsletterSubscription,
 };
 
 /**
@@ -93,8 +97,17 @@ export const useProfileSettings = routeLoader$(
 	},
 );
 
+/** The viewer's newsletter opt-in (#40); null while no newsletter platform is configured. */
+export const useNewsletterSubscription = routeLoader$(async (event) => {
+	const user = await requireAuth(event);
+	if (!(await newsletterService.enabled())) return null;
+	return { subscribed: await newsletterService.isSubscribed(user.id) };
+});
+
 export default component$(() => {
 	const data = useProfileSettings();
+	const newsletter = useNewsletterSubscription();
+	const setNewsletter = useSetNewsletterSubscription();
 	return (
 		<ProfileSettingsView
 			{...data.value}
@@ -104,6 +117,13 @@ export default component$(() => {
 			updateDetailsAction={useUpdateDetails()}
 			setNotificationPreferenceAction={useSetNotificationPreference()}
 		>
+			{newsletter.value && (
+				<NewsletterSettings
+					q:slot="settings"
+					subscribed={newsletter.value.subscribed}
+					action={setNewsletter}
+				/>
+			)}
 			<ModuleSlot q:slot="settings" name="profile.settings" props={{}} />
 		</ProfileSettingsView>
 	);

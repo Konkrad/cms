@@ -5,6 +5,7 @@ import type { SlotComponents, SlotName, SlotProps } from "~/contracts/slots";
 import type { AdminNavGroup } from "~/core/admin/nav";
 import type { ModuleSeed } from "~/core/db/seed";
 import type { FormPurpose } from "~/core/forms/purposes";
+import type { NewsletterProviderDefinition } from "~/core/newsletter/provider";
 import type { NotificationDefinition } from "~/core/notifications/define";
 import type { PaymentHandlers } from "~/core/payments/payments";
 import type { RequirementDefinition } from "~/core/requirements/define";
@@ -233,6 +234,12 @@ export interface ModuleDefinition {
 	 * modules' prefixes are accepted. Check stored keys against the prefix in the service.
 	 */
 	uploads?: UploadRule[];
+	/**
+	 * Newsletter platforms this module adds (#40), next to core's Brevo: `[{ id, create }]`.
+	 * `NEWSLETTER_PROVIDER=<id>` picks one; `create` returns null while the module's own
+	 * settings for it are missing. Only active modules' providers can be picked.
+	 */
+	newsletterProviders?: NewsletterProviderDefinition[];
 	/**
 	 * Demo data and e2e fixtures (spec 6): `scripts/seed.ts` and `scripts/seed-test.ts` seed core,
 	 * then call this for every ACTIVE module with `ctx.mode` "demo" or "test". Import the seed

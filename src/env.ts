@@ -102,6 +102,21 @@ const envSchema = z.object({
 		.max(1440)
 		.default(60),
 
+	// Newsletter (#40): the bulk-mail platform that keeps the subscriber list and sends the
+	// issues made in the admin. Brevo is configured when its API key and list id are set.
+	// NEWSLETTER_PROVIDER picks another platform a module adds (manifest
+	// `newsletterProviders`); unset = Brevo when configured. Without one the newsletter admin
+	// can design issues but not send them, and members are not offered the subscription.
+	NEWSLETTER_PROVIDER: z.string().min(1).optional(),
+	BREVO_API_KEY: z.string().min(1).optional(),
+	BREVO_LIST_ID: z.coerce.number().int().positive().optional(),
+	// Optional: point to a mock of the Brevo API in tests
+	BREVO_API_URL: z.url().default("https://api.brevo.com/v3"),
+	// Sender of the newsletter (must be a verified sender on the platform); defaults to the
+	// address of SMTP_FROM and APP_NAME.
+	NEWSLETTER_SENDER_EMAIL: z.email().optional(),
+	NEWSLETTER_SENDER_NAME: z.string().min(1).optional(),
+
 	// Telegram (optional: without them the telegram notification channel is unconfigured and
 	// its outbox rows are marked failed with a clear error, see src/core/notifications)
 	TELEGRAM_BOT_TOKEN: z.string().min(1).optional(),
@@ -227,6 +242,14 @@ export const env = {
 	SMTP_USER: _env.SMTP_USER,
 	SMTP_PASS: _env.SMTP_PASS,
 	SMTP_FROM: _env.SMTP_FROM,
+	NEWSLETTER_PROVIDER: _env.NEWSLETTER_PROVIDER,
+	BREVO_API_KEY: _env.BREVO_API_KEY,
+	BREVO_LIST_ID: _env.BREVO_LIST_ID,
+	BREVO_API_URL: _env.BREVO_API_URL,
+	NEWSLETTER_SENDER_EMAIL:
+		_env.NEWSLETTER_SENDER_EMAIL ??
+		(_env.SMTP_FROM.match(/<([^>]+)>/)?.[1] ?? _env.SMTP_FROM).trim(),
+	NEWSLETTER_SENDER_NAME: _env.NEWSLETTER_SENDER_NAME ?? _env.APP_NAME,
 	AWS_REGION: _env.AWS_REGION,
 	AWS_ENDPOINT: _env.AWS_ENDPOINT,
 	AWS_ACCESS_KEY_ID: _env.AWS_ACCESS_KEY_ID,

@@ -23,4 +23,15 @@ export const coreSchedules: ScheduleDefinition[] = [
 			).searchIndexService.indexPending();
 		},
 	},
+	// Newsletter (#40): pushes changed subscriptions to the platform, then sends the issues an
+	// admin pressed "Send" on. Does nothing without a configured platform.
+	{
+		id: "newsletter",
+		every: "1m",
+		run: async () => {
+			await (
+				await import("~/core/newsletter/newsletter.service")
+			).newsletterService.processQueue();
+		},
+	},
 ];

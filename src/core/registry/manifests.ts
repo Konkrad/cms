@@ -9,6 +9,7 @@ import {
 	userMenuLinksOf,
 } from "~/core/router/modules";
 import { reservedScopeSlugs } from "~/core/router/reserved-slugs";
+import { atprotoModule } from "../../modules/atproto/module";
 import { dealsModule } from "../../modules/deals/module";
 import { electionsModule } from "../../modules/elections/module";
 import { eventsModule } from "../../modules/events/module";
@@ -19,6 +20,7 @@ import { activeModuleIds } from "./active-modules";
 
 /** Every module that exists in the codebase; `modules.config.ts` (or `CMS_MODULES`) picks the active ones. */
 export const allModules: ModuleDefinition[] = [
+	atprotoModule,
 	dealsModule,
 	electionsModule,
 	eventsModule,

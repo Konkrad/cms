@@ -44,6 +44,7 @@ Start page of the knowledge base: what the CMS does, why, and how it is built. E
 - [[elections]]: board elections, candidates, external voting
 - [[qualifications]]: verify members, raise their tier
 - [[social-web]]: RSS feed and Fediverse profile
+- [[atproto]]: articles published to the AT Protocol (standard.site)
 
 ## Guides for admins
 Longer walkthroughs: [roles and permissions](docs/roles-and-permissions.md), [admin guide](docs/admin-guide.md), [event and ticketing flow](docs/event-ticketing-flow.md), [why inventory groups](docs/event-tickets.md), [qualifications](docs/qualifications.md).

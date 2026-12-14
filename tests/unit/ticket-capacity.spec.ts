@@ -163,11 +163,13 @@ describe("ticket capacity (#133)", () => {
 		);
 		expect(await places(productId)).toEqual({ sold: 1, held: 0 });
 
-		// Core's receipt (the money was taken) and the explanation that it is refunded.
+		// Core's receipt (the money was taken), the explanation that it is refunded and
+		// core's refund notice.
 		const sent = await db.select().from(notificationOutbox);
 		expect(sent.map((n) => n.notificationId).sort()).toEqual([
 			"events.tickets-refused",
 			"payments.receipt",
+			"payments.refunded",
 		]);
 		expect(
 			sent.find((n) => n.notificationId === "events.tickets-refused"),

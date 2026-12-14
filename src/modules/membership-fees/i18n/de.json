@@ -1,0 +1,23 @@
+{
+	"membership-fees.alreadyMember": "Du hast diese Mitgliedschaft bereits",
+	"membership-fees.alreadyRunning": "Dein Mitgliedsbeitrag läuft bereits",
+	"membership-fees.lineLabel": "Mitgliedsbeitrag ({tier})",
+	"membership-fees.notRunning": "Du hast keinen laufenden Mitgliedsbeitrag",
+	"membership-fees.notifications.ended.body": "Dein Mitgliedsbeitrag ist beendet; es werden keine Zahlungen mehr eingezogen. Du kannst jederzeit wieder beitreten.",
+	"membership-fees.notifications.ended.label": "Mitgliedschaft beendet",
+	"membership-fees.notifications.ended.subject": "Deine Mitgliedschaft ist beendet",
+	"membership-fees.notifications.fallbackName": "zusammen",
+	"membership-fees.notifications.open": "Mitgliedschaft öffnen",
+	"membership-fees.notifications.paymentFailed.body": "Wir konnten deinen Mitgliedsbeitrag nicht einziehen. Die Zahlung wird in den nächsten Tagen erneut versucht; bitte prüfe deine Zahlungsart. Deine Mitgliedschaft läuft so lange weiter.",
+	"membership-fees.notifications.paymentFailed.label": "Mitgliedsbeitrag nicht bezahlt",
+	"membership-fees.notifications.paymentFailed.subject": "Dein Mitgliedsbeitrag konnte nicht eingezogen werden",
+	"membership-fees.things.active": "Aktiv",
+	"membership-fees.things.ended": "Beendet",
+	"membership-fees.things.endsOn": "Endet am {date}",
+	"membership-fees.things.kind": "Mitgliedschaft",
+	"membership-fees.things.pastDue": "Zahlung überfällig",
+	"membership-fees.things.since": "Seit {date}",
+	"membership-fees.tier.associated": "Assoziierte Mitgliedschaft",
+	"membership-fees.tier.full": "Vollmitgliedschaft",
+	"membership-fees.unavailable": "Online-Zahlungen sind nicht verfügbar"
+}

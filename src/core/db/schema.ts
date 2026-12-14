@@ -16,7 +16,7 @@ import {
 	notificationPreferences,
 	userUpdates,
 } from "../notifications/schema";
-import { paymentEvents, payments } from "../payments/schema";
+import { paymentEvents, paymentRefunds, payments } from "../payments/schema";
 import { moduleTables, withModuleRelations } from "../registry/schemas";
 import { userRequirements } from "../requirements/schema";
 import { reviews } from "../reviews/schema";
@@ -72,6 +72,7 @@ export const schemaRelations = defineRelations(
 		articleSearchIndex,
 		payments,
 		paymentEvents,
+		paymentRefunds,
 		reviews,
 		userRequirements,
 		badgeDefinitions,

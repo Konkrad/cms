@@ -19,6 +19,12 @@ import eventsDe from "../../modules/events/i18n/de.json" with { type: "json" };
 import eventsEn from "../../modules/events/i18n/en.json" with { type: "json" };
 import jobsDe from "../../modules/jobs/i18n/de.json" with { type: "json" };
 import jobsEn from "../../modules/jobs/i18n/en.json" with { type: "json" };
+import membershipFeesDe from "../../modules/membership-fees/i18n/de.json" with {
+	type: "json",
+};
+import membershipFeesEn from "../../modules/membership-fees/i18n/en.json" with {
+	type: "json",
+};
 import qualificationsDe from "../../modules/qualifications/i18n/de.json" with {
 	type: "json",
 };
@@ -43,6 +49,7 @@ export const catalogSources = {
 		elections: { en: electionsEn, de: electionsDe },
 		events: { en: eventsEn, de: eventsDe },
 		jobs: { en: jobsEn, de: jobsDe },
+		"membership-fees": { en: membershipFeesEn, de: membershipFeesDe },
 		qualifications: { en: qualificationsEn, de: qualificationsDe },
 		"social-web": { en: socialWebEn, de: socialWebDe },
 	},

@@ -12,7 +12,7 @@ import { inventoryGroupsService } from "./services/inventory-groups";
 import { participantsService } from "./services/participants";
 import { productsService } from "./services/products";
 import { ticketsService } from "./services/tickets";
-import { transactionsService } from "./services/transactions";
+import { type RefundItems, transactionsService } from "./services/transactions";
 
 /**
  * Payment handlers for ticket orders (manifest `payments.tickets`, spec 4.7). `payment.refId`
@@ -58,7 +58,9 @@ export async function onTicketsPaid(
 					transactionId: order.id,
 				} satisfies TicketsRefusedData,
 			});
-		await payments.refund({ module: "events" }, payment.id, now);
+		// Once: a retried call finds nothing left to refund.
+		if ((await payments.refundableAmount({ module: "events" }, payment.id)) > 0)
+			await payments.refund({ module: "events" }, payment.id, {}, now);
 		return;
 	}
 
@@ -173,21 +175,32 @@ export async function onTicketsCanceled(payment: PaymentInfo): Promise<void> {
 	await transactionsService.cancelPending((await orderOf(payment)).id);
 }
 
-/** Refunded: the order is refunded, its unused tickets are canceled and their places freed. */
+/** Order items a refund made through the events module covers (`payments.refund` data). */
+export interface TicketRefundData {
+	items: RefundItems;
+}
+
+function refundItemsOf(
+	data: Record<string, unknown> | null,
+): RefundItems | null {
+	const items = (data as TicketRefundData | null)?.items;
+	return Array.isArray(items) ? items : null;
+}
+
+/**
+ * Refunded (in full or in part, once per refund): the refunded items' unused tickets are
+ * canceled and their places freed; a full refund covers everything left on the order. A partial
+ * refund made at the provider names no items: only its amount is recorded.
+ */
 export async function onTicketsRefunded(payment: PaymentInfo): Promise<void> {
 	const order = await orderOf(payment);
-	if (!(await transactionsService.markRefunded(order.id))) return;
-	const tickets = await ticketsService.getByTransactionId(order.id);
-	const scannedByProduct = new Map<string, number>();
-	for (const ticket of tickets)
-		if (ticket.scannedAt)
-			scannedByProduct.set(
-				ticket.productId,
-				(scannedByProduct.get(ticket.productId) ?? 0) + 1,
-			);
-	await ticketsService.deleteUnscannedByTransactionId(order.id);
-	for (const item of await transactionsService.itemsOf(order.id)) {
-		const freed = item.quantity - (scannedByProduct.get(item.productId) ?? 0);
-		if (freed > 0) await productsService.decrementSold(item.productId, freed);
-	}
+	const refund = payment.refund;
+	if (!refund) throw new Error(`Payment ${payment.id}: refund missing`);
+	await transactionsService.applyRefund(order.id, {
+		id: refund.id,
+		amount: refund.amount / 100,
+		items: refundItemsOf(refund.data),
+		// Everything left minus the processing fee covers the whole order too.
+		full: refund.full || refund.keptFee > 0,
+	});
 }

@@ -11,6 +11,7 @@ import type {
 	useUpdatePicture,
 } from "~/routes/profile/settings";
 import type {
+	useRefundOwnOrder,
 	useUpdateParticipants,
 	useUserDashboard,
 } from "~/routes/profile/tickets";
@@ -23,6 +24,8 @@ export type UpdateDetailsAction = ReturnType<typeof useUpdateDetails>;
 /** Core → theme data contract for `/profile/tickets`. */
 export type UserDashboardData = ReturnType<typeof useUserDashboard>["value"];
 export type UpdateParticipantsAction = ReturnType<typeof useUpdateParticipants>;
+/** The buyer cancels a paid order within its `refundUntil` and gets the money back. */
+export type RefundOrderAction = ReturnType<typeof useRefundOwnOrder>;
 
 /** Ticket with its event/product/participants relations, as returned by ticketsService/participantsService. */
 export type TicketWithRelations = Awaited<

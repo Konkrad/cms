@@ -10,7 +10,7 @@ import { users } from "../users/schema";
 
 /**
  * Payment statuses (spec 4.7). One-off payments: `pending` → `paid` | `failed` | `expired`,
- * `paid` → `refunded`. Subscriptions: `pending` → `active` (first payment) → `past_due` (a
+ * `paid` → `partially_refunded` (part of the amount went back) → `refunded` (all of it). Subscriptions: `pending` → `active` (first payment) → `past_due` (a
  * renewal failed) → `active` again, or `canceled`.
  */
 export const PAYMENT_STATUSES = [
@@ -18,6 +18,7 @@ export const PAYMENT_STATUSES = [
 	"paid",
 	"failed",
 	"expired",
+	"partially_refunded",
 	"refunded",
 	"active",
 	"past_due",
@@ -69,6 +70,8 @@ export const payments = sqliteTable(
 		amount: integer("amount").notNull(),
 		currency: text("currency").notNull(),
 		lines: text("lines", { mode: "json" }).$type<PaymentLine[]>().notNull(),
+		/** Minor units refunded so far (the sum of its completed refunds). */
+		refundedAmount: integer("refunded_amount").notNull().default(0),
 		/** The item the payment is for (a reference, `events:event:<id>`), for admin links. */
 		subjectRef: text("subject_ref"),
 		createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
@@ -76,6 +79,8 @@ export const payments = sqliteTable(
 		/** An unfinished checkout is marked expired after this (the core expiry schedule). */
 		expiresAt: text("expires_at"),
 		paidAt: text("paid_at"),
+		/** Subscriptions: canceled by the subscriber, it ends (and is canceled) at this time. */
+		cancelAt: text("cancel_at"),
 	},
 	(t) => [
 		index("payments_status_expires_idx").on(t.status, t.expiresAt),
@@ -111,3 +116,43 @@ export const paymentEvents = sqliteTable(
 );
 
 export type PaymentEvent = typeof paymentEvents.$inferSelect;
+
+export const REFUND_STATUSES = ["requested", "done", "failed"] as const;
+export type RefundStatus = (typeof REFUND_STATUSES)[number];
+
+/**
+ * One refund of a one-off payment, full or partial (#124). Core's own refunds are stored as
+ * `requested` before the provider is asked (so a webhook that arrives first finds the module's
+ * `data`) and become `done` when applied; refunds made at the provider (Stripe dashboard) are
+ * stored when their webhook arrives. A payment's `refundedAmount` is the sum of its `done` rows.
+ */
+export const paymentRefunds = sqliteTable(
+	"payment_refunds",
+	{
+		id: text("id").primaryKey(),
+		paymentId: text("payment_id")
+			.notNull()
+			.references(() => payments.id, { onDelete: "cascade" }),
+		/** Minor units. */
+		amount: integer("amount").notNull(),
+		/** Minor units of the provider's processing fee kept back (refund of all minus the fee). */
+		keptFee: integer("kept_fee").notNull().default(0),
+		status: text("status", { enum: REFUND_STATUSES })
+			.notNull()
+			.default("requested"),
+		/** The provider's refund (`re_…`), once known. */
+		providerRefundId: text("provider_refund_id"),
+		/** What the module refunded (e.g. which order items), passed back to `onRefunded`. */
+		data: text("data", { mode: "json" }).$type<Record<string, unknown>>(),
+		/** Who asked for it (an admin, or the buyer); null for refunds made at the provider. */
+		requestedBy: text("requested_by").references(() => users.id),
+		createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+		doneAt: text("done_at"),
+	},
+	(t) => [
+		index("payment_refunds_payment_idx").on(t.paymentId),
+		uniqueIndex("payment_refunds_provider_unique").on(t.providerRefundId),
+	],
+);
+
+export type PaymentRefund = typeof paymentRefunds.$inferSelect;

@@ -6,8 +6,10 @@ code:
   - src/modules/events/requirements.ts
   - src/modules/events/services/inventory-groups.ts
   - src/modules/events/services/capacity.ts
+  - src/modules/events/services/order-refunds.ts
   - src/modules/events/services/transactions.ts
   - src/modules/events/actions.ts
+  - src/modules/events/settings.ts
 tags: [events, payments, requirements]
 ---
 # Ticket checkout
@@ -40,7 +42,9 @@ sequenceDiagram
 - **Paid:** the held places become sold, tickets are issued (never twice), the buyer's RSVP becomes "yes", the buyer gets the tickets and the team channel gets a sale alert ([[notifications]]).
 - **Not paid** (declined or expired): the order is canceled and its places are freed.
 - **Late payment:** if a payment still arrives for an order that was already canceled, the order gets its places back if they are still free and the tickets are issued. If they are gone, no tickets are issued: the payment is refunded in full and the buyer gets an email saying the event filled up and the money is on its way back ([[payments]]).
-- **Refunded:** tickets not yet scanned at the door are canceled and their places freed; scanned tickets stay.
+- **Refunds** ([[payments]]): a refund names what it covers. That many tickets of each refunded product are canceled (the newest unused ones first) and their places freed; for products without a ticket the places are freed. When the whole order is refunded, everything left goes, except tickets already scanned at the door: they keep their place. The order shows what was refunded; it counts as refunded once nothing is left, and the event's revenue counts only what stayed paid.
+- **Buyers refund themselves** (#74): a buyer can cancel a paid order on their tickets page and get back everything left, within 24 hours of buying (a site setting; 0 turns it off), never once the event has started or a ticket of the order was scanned. A site setting decides whether they get everything back or everything minus the payment processing fee (default: everything); the question they confirm says which. They confirm first; the tickets stop working at once.
+- **Admins refund items:** on an event's Orders tab, platform admins refund chosen items of an order (how many of each), the whole order, or the whole order minus the payment processing fee, after confirming. Only unused tickets can be refunded there. A partial refund made in the Stripe dashboard is recorded on the order as an amount only; tickets are not touched.
 
 ## How it is stored
 
@@ -60,6 +64,8 @@ erDiagram
 - A **ticket** is what gets scanned at the door; a group ticket admits several participants.
 
 ## Decisions
+- 2026-12: buyers may refund their own order for 24 hours after buying (#74): long enough to fix a mistake, short enough that places do not change hands near the event. Refunds of single items by admins (#124). Only platform admins refund, because the money leaves the organisation's one Stripe account.
+- **Open:** a self-refund window per event, and refunds by the event's own organisers or chapter.
 - 2026-12: a ticket group can be changed after it was created (before, its sale dates and places were fixed once set); the QR tickets box now really turns them off when unticked.
 - 2026-10: tickets use the shared payment system instead of their own Stripe integration.
 - 2026-12: places are held during checkout and a late payment for places that are gone is refunded automatically (#133). Before, nothing was reserved, so two buyers paying for the last places at once, or a bank transfer confirming days later, could push an event over capacity. Holding places means an abandoned checkout blocks them for up to an hour; refusing tickets beyond capacity is safer than overselling a venue. Free orders also count against capacity now (before, €0 checkouts took no places).

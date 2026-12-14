@@ -65,7 +65,9 @@ function fakeProvider(overrides: Partial<PaymentProvider> = {}) {
 			throw new Error("not used");
 		}),
 		refund: vi.fn(async () => ({ refundId: "re_1" })),
-		cancelSubscription: vi.fn(async () => {}),
+		cancelSubscription: vi.fn(async () => ({ endsAt: null })),
+		resumeSubscription: vi.fn(async () => {}),
+		processingFee: vi.fn(async () => 85),
 		expireCheckout: vi.fn(async () => true),
 		...overrides,
 	} satisfies PaymentProvider;
@@ -388,16 +390,17 @@ describe("webhook", () => {
 			amount: 1250,
 		});
 
-		// A distinct change (a full refund) is a second call.
+		// A distinct change (a full refund, reported by the provider) is a second call.
 		const refund = {
 			id: "evt_refund_1",
 			object: "event",
-			type: "charge.refunded",
+			type: "refund.created",
 			data: {
 				object: {
-					id: "ch_1",
-					object: "charge",
-					refunded: true,
+					id: `re_${payment.id}`,
+					object: "refund",
+					amount: 1250,
+					status: "succeeded",
 					metadata: {},
 					payment_intent: `pi_${payment.id}`,
 				},
@@ -413,14 +416,15 @@ describe("webhook", () => {
 		expect(calls.filter((c) => c.owner === "shop").map((c) => c.hook)).toEqual(
 			expect.arrayContaining(["onPaid", "onRefunded"]),
 		);
-		expect(calls).toHaveLength(3);
+		// onPaid + receipt, onRefunded + refund notice.
+		expect(calls).toHaveLength(4);
 	});
 
 	it("ignores changes that are not allowed from the current status", async () => {
 		const payment = await insertPayment();
 		expect(
-			await applyPaymentChange(payment, "refunded", { providerEventId: "e" }),
-		).toEqual({ applied: false, reason: "refunded not allowed from pending" });
+			await applyPaymentChange(payment, "renewed", { providerEventId: "e" }),
+		).toEqual({ applied: false, reason: "renewed not allowed from pending" });
 		expect(await callsOf(payment.id)).toEqual([]);
 	});
 
@@ -624,13 +628,27 @@ describe("Stripe event mapping", () => {
 			}),
 		).toMatchObject({ change: "paid", providerPaymentRef: "sub_1" });
 
+		// Every refund, full or partial, is a refund.created event (charges are not tracked).
 		expect(
-			map("charge.refunded", { refunded: true, payment_intent: "pi_1" }),
-		).toMatchObject({ change: "refunded", providerPaymentRef: "pi_1" });
-		// A partial refund does not change the status.
+			map("refund.created", {
+				id: "re_1",
+				amount: 500,
+				status: "succeeded",
+				payment_intent: "pi_1",
+				metadata: { paymentId: "p1", refundId: "r1" },
+			}),
+		).toMatchObject({
+			change: "refunded",
+			paymentId: "p1",
+			providerPaymentRef: "pi_1",
+			occurrence: "re_1",
+			refund: { providerRefundId: "re_1", amount: 500, refundId: "r1" },
+		});
 		expect(
-			map("charge.refunded", { refunded: false, payment_intent: "pi_1" })
-				.change,
+			map("refund.created", { id: "re_2", amount: 5, status: "failed" }).change,
+		).toBeNull();
+		expect(
+			map("charge.refunded", { refunded: true, payment_intent: "pi_1" }).change,
 		).toBeNull();
 
 		const invoice = (billing_reason: string) => ({

@@ -6,13 +6,15 @@ import type {
 } from "~/core/payments/payments";
 import type { HandlerCall } from "~/core/scheduler/schema";
 
-/** Core's own payment handlers (`owner: "core"`): the generic receipt. */
+/** Core's own payment handlers (`owner: "core"`): the generic receipt and refund notice. */
 export const corePaymentHandlers: Record<string, PaymentHandlers> = {
 	receipt: {
 		onPaid: async (payment) =>
 			(await import("~/core/payments/receipt")).sendReceipt(payment),
 		onRenewed: async (payment) =>
 			(await import("~/core/payments/receipt")).sendReceipt(payment),
+		onRefunded: async (payment) =>
+			(await import("~/core/payments/receipt")).sendRefundNotice(payment),
 	},
 };
 

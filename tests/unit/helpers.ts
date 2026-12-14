@@ -184,17 +184,19 @@ export function createTestQualification(
 export function createTestMembership(
 	userId: string,
 	tier: "associated" | "full",
+	expiresAt: string | null = null,
 ): { membershipId: string; cleanup: () => void } {
 	const db = openDb();
 	const membershipId = crypto.randomUUID();
 	db.prepare(
-		`INSERT INTO user_memberships (id, user_id, tier, granted_at, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?)`,
+		`INSERT INTO user_memberships (id, user_id, tier, granted_at, expires_at, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
 	).run(
 		membershipId,
 		userId,
 		tier,
 		new Date().toISOString(),
+		expiresAt,
 		new Date().toISOString(),
 		new Date().toISOString(),
 	);

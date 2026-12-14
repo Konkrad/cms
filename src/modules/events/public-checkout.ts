@@ -9,6 +9,7 @@ import {
 	requirements,
 	t,
 } from "~/core";
+import { groupPlacesTaken, placesTaken } from "./capacity";
 import { getViewableEvent } from "./public-event";
 import { CHECKOUT_CONTEXT } from "./requirements";
 import { applicationsService } from "./services/applications";
@@ -47,11 +48,8 @@ export async function loadCheckoutPage(
 
 	// Remaining capacity, sales window and available products per group
 	const groupsWithCapacity = groups.map((group: any) => {
-		const soldQuantity =
-			group.products?.reduce(
-				(sum: number, p: any) => sum + (p.soldQuantity || 0),
-				0,
-			) || 0;
+		// Sold places plus those held by unpaid checkouts (#133).
+		const soldQuantity = groupPlacesTaken(group.products);
 		const remainingCapacity = group.maxCapacity - soldQuantity;
 
 		const salesStart = group.salesStartDate
@@ -68,7 +66,7 @@ export async function loadCheckoutPage(
 		const availableProducts = (group.products || []).filter((p: any) => {
 			const productRemaining =
 				p.maxQuantity && p.maxQuantity > 0
-					? p.maxQuantity - (p.soldQuantity || 0)
+					? p.maxQuantity - placesTaken(p)
 					: Infinity;
 			return (
 				isSalesOpen &&

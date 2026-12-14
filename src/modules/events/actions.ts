@@ -20,6 +20,7 @@ import { isValidEmail } from "./participant-validation";
 import { canViewEvent, eventIdOf } from "./public-event";
 import { CHECKOUT_CONTEXT } from "./requirements";
 import { applicationsService } from "./services/applications";
+import { CapacityError, capacityService } from "./services/capacity";
 import { checkoutService } from "./services/checkout";
 import { eventsService } from "./services/events";
 import { syncFreeRsvpTicketForStatus } from "./services/free-rsvp";
@@ -319,6 +320,13 @@ export const useCreateCheckoutSession = routeAction$(
 
 		// Handle free tickets - skip payment
 		if (totalAmount === 0) {
+			// Takes the places first, checked and taken at once (#133).
+			try {
+				capacityService.claimSold(normalizedItems);
+			} catch (error) {
+				if (!(error instanceof CapacityError)) throw error;
+				return event.fail(400, { message: error.message });
+			}
 			const createdTickets: any[] = [];
 			for (const item of normalizedItems) {
 				for (let i = 0; i < item.quantity; i++) {
@@ -375,17 +383,24 @@ export const useCreateCheckoutSession = routeAction$(
 				message: t("events.actions.onlinePaymentIsNotAvailable"),
 			});
 		}
-		const payment = await startTicketPayment({
-			eventId,
-			eventUrl: await itemUrl("events:event", eventData),
-			userId: user.id,
-			items: normalizedItems.map((item) => ({
-				productId: item.productId,
-				quantity: item.quantity,
-				participantUnits: item.participantUnits,
-			})),
-			donation,
-		});
+		let payment: Awaited<ReturnType<typeof startTicketPayment>>;
+		try {
+			payment = await startTicketPayment({
+				eventId,
+				eventUrl: await itemUrl("events:event", eventData),
+				userId: user.id,
+				items: normalizedItems.map((item) => ({
+					productId: item.productId,
+					quantity: item.quantity,
+					participantUnits: item.participantUnits,
+				})),
+				donation,
+			});
+		} catch (error) {
+			// Someone else took the last places since the check above (#133).
+			if (!(error instanceof CapacityError)) throw error;
+			return event.fail(400, { message: error.message });
+		}
 
 		// The browser goes to the provider's page; the result arrives by webhook only.
 		return { checkoutUrl: payment.url, paymentId: payment.paymentId };

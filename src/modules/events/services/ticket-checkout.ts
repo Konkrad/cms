@@ -17,8 +17,9 @@ function absoluteImageUrlFromKey(key: string | null): string | undefined {
 
 /**
  * Starts a paid ticket checkout (spec 4.7): a pending order and its core payment. Prices are
- * read from the products here, whatever the caller (or the request) had; nothing is reserved
- * until the payment arrives (`payments.ts`). Server-only.
+ * read from the products here, whatever the caller (or the request) had. The order holds its
+ * places until the payment arrives, fails or expires (`payments.ts`); throws `CapacityError`
+ * when they are no longer free (#133). Server-only.
  */
 export async function startTicketPayment(params: {
 	eventId: string;

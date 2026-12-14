@@ -1,5 +1,6 @@
 import { eq, sql } from "drizzle-orm";
 import { db, formatDate, t } from "~/core";
+import { groupPlacesTaken } from "../capacity";
 import {
 	type InsertInventoryGroup,
 	type InventoryGroup,
@@ -127,11 +128,8 @@ export const inventoryGroupsService = {
 			}
 		}
 
-		const soldQuantity = group.products.reduce(
-			(sum: number, p: any) => sum + (p.soldQuantity || 0),
-			0,
-		);
-		const remaining = group.maxCapacity - soldQuantity;
+		// Sold places plus those held by unpaid checkouts (#133).
+		const remaining = group.maxCapacity - groupPlacesTaken(group.products);
 
 		return {
 			allowed: remaining >= additionalQuantity,

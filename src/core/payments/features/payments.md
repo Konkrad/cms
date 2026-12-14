@@ -16,7 +16,7 @@ stateDiagram-v2
     pending --> paid: Stripe confirms
     pending --> failed: payment declined
     pending --> expired: not paid in time
-    paid --> refunded: refund by a platform admin
+    paid --> refunded: refund by a platform admin<br/>or by the feature
 ```
 
 ## Rules
@@ -28,6 +28,7 @@ stateDiagram-v2
 - Without Stripe configured, payments are switched off and features offer free alternatives.
 - A payment can carry a donation the payer chose, as a line of its own ([[donations]]).
 - Platform admins see all payments, newest first and 25 to a page, filtered by Module, Status and Kind (with a donation), and can refund them in full (or cancel a subscription), after confirming.
+- A feature can refund one of its own paid payments in full by itself, e.g. tickets paid after the event filled up ([[ticket-checkout]]). Asking again for a payment already refunded changes nothing.
 
 ## How it is stored
 One record per payment (what, for whom, amount, status) pointing to the feature's own record (e.g. the ticket order), plus a log of every status change so none is applied twice.

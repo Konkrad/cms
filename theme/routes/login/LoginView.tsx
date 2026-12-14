@@ -1,10 +1,10 @@
-import { $, component$, useSignal } from "@qwik.dev/core";
+import { $, component$, Slot, useSignal } from "@qwik.dev/core";
 import { Button } from "~/components/ui/Button";
 import { Input } from "~/components/ui/Input";
 import { t } from "~/contracts/i18n";
 import type { SendLoginAction, VerifyLoginAction } from "~/contracts/login";
 
-/** Themed view for the magic-link + OTP login flow (`/login`). */
+/** Themed view for the magic-link + OTP login flow (`/login`); core puts the passkey login in the `passkey` slot. */
 export const LoginView = component$<{
 	sendAction: SendLoginAction;
 	verifyAction: VerifyLoginAction;
@@ -128,6 +128,8 @@ export const LoginView = component$<{
 									: t("theme.login.sendSignInLinkCode")}
 							</Button>
 						</form>
+						{/* Core's "Log in with a passkey" (#55). */}
+						<Slot name="passkey" />
 					</>
 				) : (
 					<>

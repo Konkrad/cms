@@ -1,6 +1,9 @@
 import { component$ } from "@qwik.dev/core";
-import { routeAction$, routeLoader$ } from "@qwik.dev/router";
+import { routeAction$, routeLoader$, z, zod$ } from "@qwik.dev/router";
+import type { AuthenticationResponseJSON } from "@simplewebauthn/server";
 import { emailAuthService } from "~/core/auth/email-auth.service";
+import { PasskeyLogin } from "~/core/auth/passkeys/PasskeyLogin";
+import { PasskeyError, passkeysService } from "~/core/auth/passkeys.service";
 import { RateLimiter } from "~/core/auth/rate-limit";
 // Using email-based auth (magic link + OTP) instead of the old password-based auth
 import { getServerSession } from "~/core/auth/server-auth";
@@ -108,8 +111,77 @@ export const useVerifyAction = routeAction$(async (data: any, event: any) => {
 	throw event.redirect(302, "/");
 });
 
+/**
+ * Server action: options for logging in with a passkey (#55). Rate-limited per network address
+ * like the login emails; each call stores a short-lived, single-use challenge.
+ */
+export const usePasskeyLoginOptions = routeAction$(async (_, event) => {
+	const ip = clientIp(event) ?? "unknown";
+	const check = loginLimiter.check(`passkey:${ip}`, {
+		limit: env.LOGIN_IP_MAX_PER_WINDOW,
+		windowMs: env.LOGIN_IP_WINDOW_MINUTES * 60_000,
+	});
+	if (!check.allowed)
+		return event.fail(429, { message: t("core.auth.tooManyRequests") });
+	return { success: true as const, ...(await passkeysService.loginOptions()) };
+});
+
+/** Server action: check the passkey's answer, then log its owner in like the email code does. */
+export const usePasskeyLogin = routeAction$(
+	async (data, event) => {
+		let response: AuthenticationResponseJSON;
+		try {
+			response = JSON.parse(data.response);
+		} catch {
+			return event.fail(400, { message: t("core.passkeys.notAccepted") });
+		}
+		let session: { token: string; expiresAt: string };
+		try {
+			session = await passkeysService.login(data.challengeId, response, {
+				ip: clientIp(event),
+				userAgent: event.request.headers.get("user-agent") || undefined,
+			});
+		} catch (error) {
+			if (error instanceof PasskeyError)
+				return event.fail(400, { message: error.message });
+			throw error;
+		}
+		event.cookie.set("session", session.token, {
+			httpOnly: true,
+			secure: env.isProduction,
+			sameSite: "Strict",
+			path: "/",
+			expires: new Date(session.expiresAt),
+		});
+		throw event.redirect(302, "/");
+	},
+	zod$({
+		challengeId: z.string().uuid(),
+		response: z.string().min(1).max(20_000),
+	}),
+);
+
+function clientIp(event: {
+	request: { headers: Headers };
+}): string | undefined {
+	return (
+		event.request.headers.get("x-forwarded-for") ||
+		event.request.headers.get("cf-connecting-ip") ||
+		event.request.headers.get("x-real-ip") ||
+		undefined
+	);
+}
+
 export default component$(() => {
 	const sendAction = useSendAction();
 	const verifyAction = useVerifyAction();
-	return <LoginView sendAction={sendAction} verifyAction={verifyAction} />;
+	return (
+		<LoginView sendAction={sendAction} verifyAction={verifyAction}>
+			<PasskeyLogin
+				q:slot="passkey"
+				optionsAction={usePasskeyLoginOptions()}
+				loginAction={usePasskeyLogin()}
+			/>
+		</LoginView>
+	);
 });

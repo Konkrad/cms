@@ -351,7 +351,7 @@ async function createSessionForLogin(
 }
 
 /** Create a DB session row for a real user and return token + expiry */
-async function createSessionForUser(
+export async function createSessionForUser(
 	userId: string,
 	meta?: { ip?: string; userAgent?: string },
 ) {

@@ -30,6 +30,12 @@ export const PUBLIC_HANDLERS: Record<string, string> = {
 		"login: sends the OTP / magic link",
 	"src/routes/login/index.tsx#useVerifyAction":
 		"login: checks the emailed code",
+	// Passkey login (#55): options are rate-limited per address; the login checks the signature
+	// against a stored, single-use challenge.
+	"src/routes/login/index.tsx#usePasskeyLoginOptions":
+		"login: hands out a passkey challenge",
+	"src/routes/login/index.tsx#usePasskeyLogin":
+		"login: checks a passkey's signature",
 	// Logging out only deletes the caller's own session cookie and row.
 	"src/routes/layout.tsx#useLogoutAction": "logout of the caller's own session",
 	// RFC 8058 one-click unsubscribe: mail clients POST without a session; the signed,

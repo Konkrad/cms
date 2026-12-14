@@ -532,6 +532,7 @@
 	"theme.purchaseList.refunding": "Refunding…",
 	"theme.purchaseList.refundFailed": "The refund failed",
 	"theme.purchaseList.refundRequested": "Canceled. The refund is on its way; you get an email about it.",
+	"theme.purchaseList.refundQuestionMinusFee": "Cancel this order and get {amount} back, minus the payment provider's processing fee? Its tickets stop working. This cannot be undone.",
 	"theme.qrTicketWall.alreadyScanned": "✓ Already scanned",
 	"theme.qrTicketWall.myTickets": "My Tickets",
 	"theme.qrTicketWall.nextTicket": "Next ticket",

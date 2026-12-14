@@ -123,6 +123,21 @@ export function createStripeProvider(
 		client ??= stripeClient(config);
 		return client;
 	};
+	/** The PaymentIntent of a paid one-off payment (looked up on its session when not stored). */
+	const paymentIntentOf = async (payment: {
+		providerRef: string | null;
+		providerPaymentRef: string | null;
+	}): Promise<string> => {
+		let paymentIntent = payment.providerPaymentRef;
+		if (!paymentIntent && payment.providerRef) {
+			const session = await stripe().checkout.sessions.retrieve(
+				payment.providerRef,
+			);
+			paymentIntent = idOf(session.payment_intent);
+		}
+		if (!paymentIntent) throw new Error("No Stripe payment found");
+		return paymentIntent;
+	};
 
 	return {
 		id: "stripe",
@@ -182,14 +197,7 @@ export function createStripeProvider(
 		},
 
 		async refund(payment, request) {
-			let paymentIntent = payment.providerPaymentRef;
-			if (!paymentIntent && payment.providerRef) {
-				const session = await stripe().checkout.sessions.retrieve(
-					payment.providerRef,
-				);
-				paymentIntent = idOf(session.payment_intent);
-			}
-			if (!paymentIntent) throw new Error("No Stripe payment to refund");
+			const paymentIntent = await paymentIntentOf(payment);
 			const refund = await stripe().refunds.create({
 				payment_intent: paymentIntent,
 				amount: request.amount,
@@ -199,6 +207,31 @@ export function createStripeProvider(
 				},
 			});
 			return { refundId: refund.id };
+		},
+
+		async processingFee(payment) {
+			const intent = await stripe().paymentIntents.retrieve(
+				await paymentIntentOf(payment),
+				{ expand: ["latest_charge.balance_transaction"] },
+			);
+			const charge = intent.latest_charge;
+			const balance =
+				charge && typeof charge !== "string"
+					? charge.balance_transaction
+					: null;
+			if (
+				!charge ||
+				typeof charge === "string" ||
+				!balance ||
+				typeof balance === "string"
+			)
+				throw new Error(
+					"Stripe returned no balance transaction for the charge",
+				);
+			// The fee is in the account's currency: scale it to the charge's currency.
+			return balance.amount > 0
+				? Math.round((balance.fee * charge.amount) / balance.amount)
+				: 0;
 		},
 
 		async cancelSubscription(payment, options = {}) {

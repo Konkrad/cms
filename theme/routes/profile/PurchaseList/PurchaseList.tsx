@@ -293,12 +293,17 @@ export default component$<PurchaseListProps>(
 											{confirmRefund[tx.id] ? (
 												<div class="space-y-2">
 													<p class="text-text">
-														{t("theme.purchaseList.refundQuestion", {
-															amount: formatCurrency(
-																tx.totalAmount - tx.refundedAmount,
-																"EUR",
-															),
-														})}
+														{t(
+															tx.refundKeepsFee
+																? "theme.purchaseList.refundQuestionMinusFee"
+																: "theme.purchaseList.refundQuestion",
+															{
+																amount: formatCurrency(
+																	tx.totalAmount - tx.refundedAmount,
+																	"EUR",
+																),
+															},
+														)}
 													</p>
 													<div class="flex justify-end gap-2">
 														<button

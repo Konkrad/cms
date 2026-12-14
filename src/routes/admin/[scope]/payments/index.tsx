@@ -116,9 +116,11 @@ export const useRefundPayment = routeAction$(
 			return event.fail(400, {
 				message: t("core.payments.refundAmountMissing"),
 			});
-		const amount = data.amount ? toMinorUnits(data.amount) : undefined;
+		const keepFee = data.keepFee === "1";
+		const amount =
+			data.amount && !keepFee ? toMinorUnits(data.amount) : undefined;
 		try {
-			await refundPayment(data.id, { amount, requestedBy: user.id });
+			await refundPayment(data.id, { amount, keepFee, requestedBy: user.id });
 		} catch (error) {
 			if (error instanceof PaymentActionError)
 				return event.fail(400, { message: error.message });
@@ -130,6 +132,8 @@ export const useRefundPayment = routeAction$(
 		id: z.string().uuid(),
 		amount: z.string().max(20).optional(),
 		part: z.string().optional(),
+		/** "1": everything left minus the provider's processing fee. */
+		keepFee: z.string().optional(),
 	}),
 );
 
@@ -301,6 +305,25 @@ export default component$(() => {
 														class={ROW_MENU_DANGER}
 													>
 														{t("admin.payments.refund")}
+													</ConfirmButton>
+												</Form>
+												<Form action={refund}>
+													<input type="hidden" name="id" value={p.id} />
+													<input type="hidden" name="keepFee" value="1" />
+													<ConfirmButton
+														question={t(
+															"admin.payments.confirmRefundMinusFee",
+															{
+																amount: p.left,
+																payer: p.payer,
+															},
+														)}
+														details={t("admin.payments.refundMinusFeeDetails")}
+														label={t("admin.payments.refundMinusFee")}
+														class={ROW_MENU_DANGER}
+														data-testid="payment-refund-minus-fee"
+													>
+														{t("admin.payments.refundMinusFee")}
 													</ConfirmButton>
 												</Form>
 												<FormDialog

@@ -43,6 +43,7 @@ function fakeProvider() {
 		refund: vi.fn(async () => ({ refundId: `re_${crypto.randomUUID()}` })),
 		cancelSubscription: vi.fn(async () => ({ endsAt: null })),
 		resumeSubscription: vi.fn(async () => {}),
+		processingFee: vi.fn(async () => 85),
 		expireCheckout: vi.fn(async () => true),
 	} satisfies PaymentProvider;
 }
@@ -200,6 +201,7 @@ describe("ticket order refunds", () => {
 			id: crypto.randomUUID(),
 			amount: 3500,
 			full: false,
+			keptFee: 0,
 			data: {
 				items: [
 					{ itemId: o.ticketItem, quantity: 1 },
@@ -230,6 +232,7 @@ describe("ticket order refunds", () => {
 				id: crypto.randomUUID(),
 				amount: 6000,
 				full: true,
+				keptFee: 0,
 				data: null,
 			}),
 		);
@@ -248,6 +251,7 @@ describe("ticket order refunds", () => {
 				id: crypto.randomUUID(),
 				amount: 500,
 				full: false,
+				keptFee: 0,
 				data: null,
 			}),
 		);
@@ -256,6 +260,26 @@ describe("ticket order refunds", () => {
 			refundedAmount: 5,
 		});
 		expect(await ticketsOf(o.orderId)).toHaveLength(3);
+	});
+
+	it("refunds the whole order minus the processing fee: every unused ticket goes", async () => {
+		const o = await paidOrder();
+		await onTicketsRefunded(
+			info(o.paymentId, o.orderId, o.buyerId, {
+				id: crypto.randomUUID(),
+				amount: 9500 - 85,
+				full: false,
+				keptFee: 85,
+				data: null,
+			}),
+		);
+		expect(await ticketsOf(o.orderId)).toHaveLength(0);
+		expect(await sold(o.ticketProduct)).toBe(0);
+		expect(await sold(o.shirtProduct)).toBe(0);
+		expect(await transactionsService.getById(o.orderId)).toMatchObject({
+			status: "refunded",
+			refundedAmount: 94.15,
+		});
 	});
 
 	it("asks the provider for the items' prices and refuses more than is left", async () => {

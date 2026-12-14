@@ -532,6 +532,7 @@
 	"theme.purchaseList.refunding": "Wird erstattet…",
 	"theme.purchaseList.refundFailed": "Die Erstattung ist fehlgeschlagen",
 	"theme.purchaseList.refundRequested": "Storniert. Die Erstattung ist unterwegs; du bekommst eine E-Mail dazu.",
+	"theme.purchaseList.refundQuestionMinusFee": "Diese Bestellung stornieren und {amount} abzüglich der Bearbeitungsgebühr des Zahlungsanbieters zurückbekommen? Ihre Tickets werden ungültig. Das lässt sich nicht rückgängig machen.",
 	"theme.qrTicketWall.alreadyScanned": "✓ Bereits gescannt",
 	"theme.qrTicketWall.myTickets": "Meine Tickets",
 	"theme.qrTicketWall.nextTicket": "Nächstes Ticket",

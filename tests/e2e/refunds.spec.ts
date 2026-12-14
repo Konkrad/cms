@@ -12,7 +12,6 @@ import {
 	createUserSession,
 	expect,
 	getPaymentById,
-	getTransactionStatus,
 	openDb,
 	requireModules,
 	test,
@@ -118,7 +117,7 @@ test.describe("Refunds", () => {
 		}
 	});
 
-	test("a platform admin refunds one ticket of an order on the Orders tab", async ({
+	test("a platform admin refunds one ticket of an order on the Orders tab, then the rest minus the fee", async ({
 		adminPage: page,
 		request,
 	}) => {
@@ -163,6 +162,14 @@ test.describe("Refunds", () => {
 			await expect(page.getByTestId("order-refunded")).toHaveText(
 				"€10.00 refunded",
 			);
+
+			// The rest minus the processing fee (stripe-mock reports a fee of 0).
+			await page.getByText("Rita Refund").click();
+			await page.getByTestId("refund-order-minus-fee").click();
+			await confirmInDialog(page);
+			await expect
+				.poll(() => orderOf(order.paymentId), { timeout: 15_000 })
+				.toMatchObject({ status: "refunded", refundedAmount: 30, tickets: 0 });
 		} finally {
 			cleanupRefunds(order.paymentId);
 			order.cleanup();

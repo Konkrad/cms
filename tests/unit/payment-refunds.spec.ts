@@ -56,6 +56,7 @@ function fakeProvider(overrides: Partial<PaymentProvider> = {}) {
 			endsAt: new Date("2027-01-31T00:00:00Z"),
 		})),
 		resumeSubscription: vi.fn(async () => {}),
+		processingFee: vi.fn(async () => 85),
 		expireCheckout: vi.fn(async () => true),
 		...overrides,
 	} satisfies PaymentProvider;
@@ -192,6 +193,7 @@ describe("refunds", () => {
 				id: first.refundId,
 				amount: 1000,
 				full: false,
+				keptFee: 0,
 				data: { items: [{ itemId: "a", quantity: 1 }] },
 			},
 			expect.objectContaining({ amount: 2000, full: true, data: null }),
@@ -201,6 +203,47 @@ describe("refunds", () => {
 		await expect(refundPayment(payment.id)).rejects.toBeInstanceOf(
 			PaymentActionError,
 		);
+	});
+
+	it("refunds everything left minus the provider's processing fee", async () => {
+		const provider = fakeProvider();
+		setPaymentProvider(provider);
+		const payment = await paidPayment();
+		await refundPayment(payment.id, { amount: 1000 });
+
+		const { refundId } = await refundPayment(payment.id, { keepFee: true });
+		expect(provider.processingFee).toHaveBeenCalledWith(
+			expect.objectContaining({ providerPaymentRef: `pi_${payment.id}` }),
+		);
+		expect(provider.refund).toHaveBeenLastCalledWith(expect.anything(), {
+			amount: 2000 - 85,
+			paymentId: payment.id,
+			refundId,
+		});
+		expect(await paymentsService.getRefund(refundId)).toMatchObject({
+			amount: 1915,
+			keptFee: 85,
+			status: "done",
+		});
+		// The fee stays paid.
+		expect(await paymentsService.getById(payment.id)).toMatchObject({
+			status: "partially_refunded",
+			refundedAmount: 2915,
+		});
+		const shop = (await refundCalls(payment.id)).filter(
+			(c) => c.owner === "shop",
+		);
+		expect(shop.at(-1)?.payload.refund).toMatchObject({
+			amount: 1915,
+			full: false,
+			keptFee: 85,
+		});
+
+		// Nothing is refunded when the fee is not less than what is left.
+		await expect(
+			refundPayment(payment.id, { keepFee: true }),
+		).rejects.toBeInstanceOf(PaymentActionError);
+		expect(provider.refund).toHaveBeenCalledTimes(2);
 	});
 
 	it("rejects amounts above what is left, other modules' payments and unpaid payments", async () => {

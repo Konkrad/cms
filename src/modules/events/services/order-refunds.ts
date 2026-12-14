@@ -52,19 +52,22 @@ export const orderRefundsService = {
 	},
 
 	/**
-	 * Refunds a paid order through its payment: these `items`, or (null) everything left in
-	 * full. Throws `PaymentActionError` (show its message) when nothing of that can be refunded.
+	 * Refunds a paid order through its payment: these `items`, or (null) everything left, in
+	 * full or (`keepFee`) minus the payment provider's processing fee. Throws
+	 * `PaymentActionError` (show its message) when nothing of that can be refunded.
 	 */
 	async refund(
 		order: TransactionSummary,
 		items: RefundItems | null,
 		requestedBy: string,
+		options: { keepFee?: boolean } = {},
 	): Promise<void> {
 		if (order.status !== "paid" || !order.paymentId)
 			throw new PaymentActionError(t("events.refunds.notRefundable"));
 		if (items === null) {
 			await payments.refund({ module: "events" }, order.paymentId, {
 				requestedBy,
+				keepFee: options.keepFee,
 			});
 			return;
 		}

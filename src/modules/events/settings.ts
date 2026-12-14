@@ -3,7 +3,8 @@ import { z } from "zod";
 /**
  * Deployment settings of the events module, read as `moduleSettings("events")`. Environment
  * variables `EVENTS_<KEY>`: `EVENTS_ENGAGEMENT_WINDOW`, `EVENTS_CORE_PERCENT`,
- * `EVENTS_REGULAR_PERCENT`, `EVENTS_ENGAGEMENT_MIN_EVENTS`, `EVENTS_SELF_REFUND_HOURS`. Pure (zod only): src/env.ts validates it at startup while the
+ * `EVENTS_REGULAR_PERCENT`, `EVENTS_ENGAGEMENT_MIN_EVENTS`, `EVENTS_SELF_REFUND_HOURS`,
+ * `EVENTS_SELF_REFUND_KEEP_FEE`. Pure (zod only): src/env.ts validates it at startup while the
  * module is active.
  */
 export const eventsSettings = z.object({
@@ -24,4 +25,12 @@ export const eventsSettings = z.object({
 	 * was scanned. 0 = only platform admins refund.
 	 */
 	selfRefundHours: z.coerce.number().int().min(0).max(720).default(24),
+	/**
+	 * Whether a buyer's own refund keeps back the payment provider's processing fee ("true"):
+	 * they get everything minus the fee. "false" (default): everything.
+	 */
+	selfRefundKeepFee: z
+		.enum(["true", "false"])
+		.default("false")
+		.transform((value) => value === "true"),
 });

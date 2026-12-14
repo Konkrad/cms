@@ -121,14 +121,18 @@ export const paymentRefundNotification = defineNotification<{
 					],
 					total: amount,
 					note:
-						payment.refundedAmount < payment.amount
-							? t("core.payments.refundNotice.stillPaid", {
-									amount: formatMoney(
-										payment.amount - payment.refundedAmount,
-										payment.currency,
-									),
+						refund.keptFee > 0
+							? t("core.payments.refundNotice.feeKept", {
+									fee: formatMoney(refund.keptFee, payment.currency),
 								})
-							: null,
+							: payment.refundedAmount < payment.amount
+								? t("core.payments.refundNotice.stillPaid", {
+										amount: formatMoney(
+											payment.amount - payment.refundedAmount,
+											payment.currency,
+										),
+									})
+								: null,
 				}),
 			};
 		},

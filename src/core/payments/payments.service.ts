@@ -234,6 +234,7 @@ export const paymentsService = {
 		data: {
 			paymentId: string;
 			amount: number;
+			keptFee?: number;
 			status: "requested" | "done";
 			providerRefundId?: string | null;
 			data?: Record<string, unknown> | null;
@@ -247,6 +248,7 @@ export const paymentsService = {
 				id: crypto.randomUUID(),
 				paymentId: data.paymentId,
 				amount: data.amount,
+				keptFee: data.keptFee ?? 0,
 				status: data.status,
 				providerRefundId: data.providerRefundId ?? null,
 				data: data.data ?? null,

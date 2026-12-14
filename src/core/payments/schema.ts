@@ -135,6 +135,8 @@ export const paymentRefunds = sqliteTable(
 			.references(() => payments.id, { onDelete: "cascade" }),
 		/** Minor units. */
 		amount: integer("amount").notNull(),
+		/** Minor units of the provider's processing fee kept back (refund of all minus the fee). */
+		keptFee: integer("kept_fee").notNull().default(0),
 		status: text("status", { enum: REFUND_STATUSES })
 			.notNull()
 			.default("requested"),

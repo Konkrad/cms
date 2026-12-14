@@ -1,7 +1,7 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "083777ea-2e68-4fff-b55f-474b2d34ba00",
+  "id": "17540376-0ef9-47f2-a3c5-6dbffa4a38cb",
   "prevIds": [
     "e4043b39-a28f-4945-863a-35c226ea3211"
   ],
@@ -1573,6 +1573,16 @@
       "default": null,
       "generated": null,
       "name": "amount",
+      "entityType": "columns",
+      "table": "payment_refunds"
+    },
+    {
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "0",
+      "generated": null,
+      "name": "kept_fee",
       "entityType": "columns",
       "table": "payment_refunds"
     },

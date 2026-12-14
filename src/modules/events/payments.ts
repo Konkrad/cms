@@ -185,6 +185,7 @@ export async function onTicketsRefunded(payment: PaymentInfo): Promise<void> {
 		id: refund.id,
 		amount: refund.amount / 100,
 		items: refundItemsOf(refund.data),
-		full: refund.full,
+		// Everything left minus the processing fee covers the whole order too.
+		full: refund.full || refund.keptFee > 0,
 	});
 }

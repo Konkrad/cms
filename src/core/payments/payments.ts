@@ -60,6 +60,11 @@ export interface RefundInfo {
 	/** Whether the payment is now refunded in full (this refund made it so, or it was). */
 	full: boolean;
 	/**
+	 * Minor units of the processing fee kept back: this refund was everything left minus the
+	 * fee (`keepFee`), so it covers the whole purchase although `full` is false. 0 otherwise.
+	 */
+	keptFee: number;
+	/**
 	 * What the module passed to `payments.refund` (e.g. which order items); null for a refund
 	 * made at the provider (Stripe dashboard) or a full refund by a platform admin.
 	 */
@@ -263,14 +268,16 @@ export const payments = {
 	/**
 	 * Refunds `amount` minor units (default: what is left) of one of the module's paid
 	 * payments through the provider. `data` (e.g. which order items) comes back to the
-	 * module's `onRefunded` as `payment.refund.data`. Decide who may refund before calling
-	 * (an admin, the buyer within a window). Throws `PaymentActionError` (show its message).
+	 * module's `onRefunded` as `payment.refund.data`. `keepFee` refunds what is left minus the
+	 * provider's processing fee instead (not with `amount`). Decide who may refund before
+	 * calling (an admin, the buyer within a window). Throws `PaymentActionError` (show its message).
 	 */
 	async refund(
 		ctx: { module: string },
 		paymentId: string,
 		options: {
 			amount?: number;
+			keepFee?: boolean;
 			data?: Record<string, unknown> | null;
 			requestedBy: string;
 		},
@@ -527,6 +534,7 @@ export async function applyRefund(
 			id: refund.id,
 			amount: refund.amount,
 			full: updated.status === "refunded",
+			keptFee: refund.keptFee,
 			data: refund.data ?? null,
 		},
 	};
@@ -740,6 +748,8 @@ export async function refundPayment(
 	id: string,
 	options: {
 		amount?: number;
+		/** Refund everything left minus the provider's processing fee (not with `amount`). */
+		keepFee?: boolean;
 		data?: Record<string, unknown> | null;
 		requestedBy?: string | null;
 		module?: string;
@@ -754,7 +764,15 @@ export async function refundPayment(
 	const provider = providerFor(payment);
 	const left =
 		payment.amount - (await paymentsService.refundedOrRequested(payment.id));
-	const amount = options.amount ?? left;
+	const keptFee = options.keepFee ? await provider.processingFee(payment) : 0;
+	if (options.keepFee && keptFee >= left)
+		throw new PaymentActionError(
+			t("core.payments.feeExceedsLeft", {
+				fee: formatMoney(keptFee, payment.currency),
+				left: formatMoney(Math.max(0, left), payment.currency),
+			}),
+		);
+	const amount = options.keepFee ? left - keptFee : (options.amount ?? left);
 	if (!Number.isInteger(amount) || amount <= 0 || amount > left)
 		throw new PaymentActionError(
 			t("core.payments.refundTooHigh", {
@@ -765,6 +783,7 @@ export async function refundPayment(
 		{
 			paymentId: payment.id,
 			amount,
+			keptFee,
 			status: "requested",
 			data: options.data ?? null,
 			requestedBy: options.requestedBy ?? null,

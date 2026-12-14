@@ -24,6 +24,7 @@ export const useRefundOrder = routeAction$(
 				order,
 				data.all ? null : (data.items ?? []),
 				user.id,
+				{ keepFee: !!data.all && data.keepFee === "1" },
 			);
 		} catch (error) {
 			if (error instanceof PaymentActionError)
@@ -35,6 +36,8 @@ export const useRefundOrder = routeAction$(
 	zod$({
 		transactionId: z.string().uuid(),
 		all: z.string().optional(),
+		/** With `all`: everything left minus the payment provider's processing fee. */
+		keepFee: z.string().optional(),
 		items: z
 			.array(
 				z.object({

@@ -2,6 +2,7 @@ CREATE TABLE `payment_refunds` (
 	`id` text PRIMARY KEY,
 	`payment_id` text NOT NULL,
 	`amount` integer NOT NULL,
+	`kept_fee` integer DEFAULT 0 NOT NULL,
 	`status` text DEFAULT 'requested' NOT NULL,
 	`provider_refund_id` text,
 	`data` text,

@@ -1,6 +1,11 @@
 import { component$, useStore } from "@qwik.dev/core";
 import { routeAction$, z, zod$ } from "@qwik.dev/router";
-import { PaymentActionError, requireModuleAuth, usersService } from "~/core";
+import {
+	moduleSettings,
+	PaymentActionError,
+	requireModuleAuth,
+	usersService,
+} from "~/core";
 import { t } from "~/core/ui";
 import PurchaseList from "~theme/routes/profile/PurchaseList";
 import QrTicketWall from "~theme/routes/profile/QrTicketWall";
@@ -11,8 +16,9 @@ import { ticketsService } from "./services/tickets";
 import { transactionsService } from "./services/transactions";
 
 /**
- * The buyer cancels their own paid order and gets everything left refunded (#74): only within
- * the self-refund window (hours after buying, before the event starts, no ticket scanned).
+ * The buyer cancels their own paid order and gets everything left refunded (#74; minus the
+ * processing fee with `selfRefundKeepFee`): only within the self-refund window (hours after
+ * buying, before the event starts, no ticket scanned).
  */
 export const useRefundOwnOrder = routeAction$(
 	async (input, event) => {
@@ -27,7 +33,9 @@ export const useRefundOwnOrder = routeAction$(
 				message: t("events.refunds.windowClosed"),
 			});
 		try {
-			await orderRefundsService.refund(order, null, userData.id);
+			await orderRefundsService.refund(order, null, userData.id, {
+				keepFee: moduleSettings("events").selfRefundKeepFee,
+			});
 		} catch (error) {
 			if (error instanceof PaymentActionError)
 				return event.fail(400, { message: error.message });

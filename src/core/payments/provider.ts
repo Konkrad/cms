@@ -83,6 +83,14 @@ export interface PaymentProvider {
 		request: { amount: number; paymentId: string; refundId: string },
 	): Promise<{ refundId: string }>;
 	/**
+	 * The processing fee the provider kept for this payment, in the payment's currency (minor
+	 * units). It is not given back on a refund, so a refund of "all minus the fee" deducts it.
+	 */
+	processingFee(payment: {
+		providerRef: string | null;
+		providerPaymentRef: string | null;
+	}): Promise<number>;
+	/**
 	 * Cancels a subscription: at once, or at the end of the period already paid for. Returns
 	 * when it ends (null: at once).
 	 */

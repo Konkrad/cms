@@ -1,5 +1,5 @@
 import type { RequestEventLoader } from "@qwik.dev/router";
-import { requireModuleAuth } from "~/core";
+import { moduleSettings, requireModuleAuth } from "~/core";
 import { orderRefundsService } from "./services/order-refunds";
 import { participantsService } from "./services/participants";
 import { ticketsService } from "./services/tickets";
@@ -44,6 +44,7 @@ export async function loadUserDashboard(event: RequestEventLoader) {
 	}
 
 	const now = new Date();
+	const refundKeepsFee = moduleSettings("events").selfRefundKeepFee;
 	const refundUntil = await Promise.all(
 		transactions.map((tx) => orderRefundsService.selfRefundUntil(tx, now)),
 	);
@@ -53,6 +54,8 @@ export async function loadUserDashboard(event: RequestEventLoader) {
 			tickets: ticketsByTxId.get(tx.id) ?? [],
 			/** Until when the buyer may cancel and refund this order themselves (null: not). */
 			refundUntil: refundUntil[i],
+			/** The buyer's own refund keeps back the payment provider's processing fee. */
+			refundKeepsFee,
 		}))
 		.sort((a, b) => {
 			const aDate = new Date(a.event.startDate);

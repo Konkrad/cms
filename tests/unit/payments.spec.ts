@@ -67,6 +67,7 @@ function fakeProvider(overrides: Partial<PaymentProvider> = {}) {
 		refund: vi.fn(async () => ({ refundId: "re_1" })),
 		cancelSubscription: vi.fn(async () => ({ endsAt: null })),
 		resumeSubscription: vi.fn(async () => {}),
+		processingFee: vi.fn(async () => 85),
 		expireCheckout: vi.fn(async () => true),
 		...overrides,
 	} satisfies PaymentProvider;

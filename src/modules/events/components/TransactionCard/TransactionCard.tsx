@@ -199,6 +199,27 @@ export default component$<TransactionCardProps>(
 										{t("events.transactionCard.refundAll")}
 									</ConfirmButton>
 								</Form>
+								<Form action={refundAction}>
+									<input
+										type="hidden"
+										name="transactionId"
+										value={transaction.id}
+									/>
+									<input type="hidden" name="all" value="1" />
+									<input type="hidden" name="keepFee" value="1" />
+									<ConfirmButton
+										question={t(
+											"events.transactionCard.confirmRefundAllMinusFee",
+											{ buyer },
+										)}
+										details={t("events.transactionCard.refundMinusFeeDetails")}
+										label={t("events.transactionCard.refund")}
+										variant="danger"
+										data-testid="refund-order-minus-fee"
+									>
+										{t("events.transactionCard.refundAllMinusFee")}
+									</ConfirmButton>
+								</Form>
 							</div>
 						)}
 

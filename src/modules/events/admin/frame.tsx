@@ -7,8 +7,8 @@ import type { AdminEventFrameData } from "./frame-data";
  * One event's admin: flat tabs, no sub-pages. Overview (what needs you, then the figures),
  * Details (what the event is: content, when and where, visibility; delete), Sign-up (how people
  * sign up, then the ticket groups and products), People (organisers, applications, everyone
- * signed up and check-in), Updates, Photos (uploads open once the event has started), and Orders only when the
- * event sells tickets. Tabs that do not apply are left out. Rules: `.claude/skills/admin-ui/SKILL.md`.
+ * signed up and check-in), Updates, Photos (uploads open once the event has started), Costs (the
+ * cost report next to the income), and Orders only when the event sells tickets. Tabs that do not apply are left out. Rules: `.claude/skills/admin-ui/SKILL.md`.
  */
 export const EVENT_TABS: {
 	path: string;
@@ -21,6 +21,7 @@ export const EVENT_TABS: {
 	{ path: "people", label: () => t("events.admin.frame.people") },
 	{ path: "updates", label: () => t("events.admin.frame.updates") },
 	{ path: "photos", label: () => t("events.admin.frame.photos") },
+	{ path: "costs", label: () => t("events.admin.frame.costs") },
 	{
 		path: "orders",
 		label: () => t("events.admin.frame.orders"),

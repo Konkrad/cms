@@ -21,6 +21,7 @@ import {
 import { ProfileEvents } from "~theme/routes/profile/ProfileEvents/ProfileEvents";
 import { ScopeEvents } from "~theme/routes/scopes/ScopeEvents";
 import { RequirementStep } from "~theme/shared/RequirementStep/RequirementStep";
+import { MoneyTiles } from "./admin/MoneyTiles";
 import type { ChapterRow } from "./services/statistics";
 import {
 	useEventSettings,
@@ -331,6 +332,21 @@ export const StatisticsEvents = component$<
 							})}
 						/>
 					</div>
+					<h4 class="text-base font-semibold text-gray-900">
+						{t("events.statistics.money")}
+					</h4>
+					<MoneyTiles
+						income={s.money.income}
+						costs={s.money.costs}
+						balance={s.money.balance}
+						testId="statistics-money"
+					/>
+					<p class="text-xs text-gray-500">
+						{t("events.statistics.moneyHint", {
+							count: s.money.endedEvents,
+							reported: s.money.eventsWithCosts,
+						})}
+					</p>
 					<h4 class="text-base font-semibold text-gray-900">
 						{t("events.statistics.whoCame")}
 					</h4>

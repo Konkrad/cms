@@ -4,6 +4,7 @@ code:
   - src/modules/events/module.ts
   - src/modules/events/admin/steps-data.ts
   - src/modules/events/pages.ts
+  - src/modules/events/services/costs.ts
 tags: [events, overview]
 ---
 # Events
@@ -32,12 +33,12 @@ flowchart LR
 | Team | Organisers run the event; volunteers, speakers and crew help at it and can get free team tickets that use the event's places. | [[event-organisers]] |
 | Check-in | Each ticket is a QR code under "My tickets"; scanned at the door with a phone, once only. Online, everyone joins with a personal link; organisers can also mark who came by hand. | [[rsvp-and-check-in]], [[online-meetings]] |
 | Updates | Notes and articles about the event appear on its page. | [[notes-and-articles]] |
-| Afterwards | Photos visible only to people who came; participation badges awarded daily; the organiser is asked for a debrief. | [[rsvp-and-check-in]], [[badges]], [[event-proposals]] |
+| Afterwards | Photos visible only to people who came; participation badges awarded daily; the organiser is asked for a debrief and reports what the event cost. | [[rsvp-and-check-in]], [[badges]], [[event-proposals]] |
 
 ## Where events show up
 - **Public:** the Events page of each scope (its own and its parents' events, plus public events from scopes below: [[visibility]]), the event's own page, page-builder blocks, the scope's home page, the sitemap (public events only), a calendar file in the ticket email (never the online meeting address: [[online-meetings]]).
 - **Personal:** the events a person organises, goes to, holds tickets for or applied to are cards on their personal home ([[personal-home]]); "My tickets" is a tab of their own pages and in the user menu; the food preference / photo consent are in their settings.
-- **Admin:** the Events section in every scope's admin area, including the root. The list has a Statistics tab. Each event has flat tabs, no sub-pages: **Overview** (first a row of **steps** from preparing the event to its debrief, see below; then what needs the organiser: submitting a draft, the reviewer's comment, the debrief of a chapter event; then the figures: [[statistics]]), **Details** (what the event is: content, when and where, visibility; deleting it), **Sign-up** (how people sign up, then the ticket groups and their products, with team tickets and places left), **People** (applications waiting, then one table of the team and everyone signed up with check-in; the camera scanner opens from here), **Updates**, **Photos** (always there; before the event it says from when photos can be uploaded), and, only when the event sells tickets, **Orders**. Tabs that do not apply are left out. The status stays in the header under the title. The Statistics page of a scope adds an events section too ([[admin-area]]).
+- **Admin:** the Events section in every scope's admin area, including the root. The list has a Statistics tab. Each event has flat tabs, no sub-pages: **Overview** (first a row of **steps** from preparing the event to its debrief, see below; then what needs the organiser: submitting a draft, the reviewer's comment, the debrief of a chapter event; then the figures: [[statistics]]), **Details** (what the event is: content, when and where, visibility; deleting it), **Sign-up** (how people sign up, then the ticket groups and their products, with team tickets and places left), **People** (applications waiting, then one table of the team and everyone signed up with check-in; the camera scanner opens from here), **Updates**, **Photos** (always there; before the event it says from when photos can be uploaded), **Costs** (the cost report, see below), and, only when the event sells tickets, **Orders**. Tabs that do not apply are left out. The status stays in the header under the title. The Statistics page of a scope adds an events section too ([[admin-area]]).
 
 ## Steps on the Overview
 One row at the top of every event's Overview shows where the event stands, for its organisers, the chapter's managers and reviewers alike. It changes nothing; it only shows the flow and links to where each step is done.
@@ -53,6 +54,10 @@ One row at the top of every event's Overview shows where the event stands, for i
 
 Each step is done (a check), due now (highlighted, with its link) or later (grey).
 
+## Cost report
+
+The organisers (and the scope's managers) list what an event cost the chapter on its **Costs** tab: a category (venue, food and drinks, material, travel, other), what it was for and the amount in euros. Next to it the tab shows the income (what paid ticket orders brought in, refunds left out) and the balance. The events part of a scope's statistics adds the same three figures for the ended events of the last 12 months of the scope and everything below it, and says how many of them have a cost report, so the board sees the real financial picture and not only ticket sales.
+
 ## Rules that hold everywhere
 - Every event belongs to one scope and has one address under it ([[urls-and-pages]]).
 - New event and an event's Details show the same fields in the same sections (Content, When and where, Visibility); New also asks how people sign up. An address is needed unless the event is online only, a meeting link unless it is in person only; picking the address from the suggestions stores where it is. The description is formatted text (headings, lists, links) written in the same editor as articles; unsafe parts are removed when it is saved, and links to the site keep working after renames.
@@ -61,6 +66,7 @@ Each step is done (a check), due now (highlighted, with its link) or later (grey
 - Messages (ticket email, sale alert, debrief, "ticket sales are open" to the waitlist) go through [[notifications]].
 
 ## Decisions
+- 2026-12: costs are their own list per event, not negative orders, so income and spending never mix in the orders and payments (#117). Anyone who runs the event can add and remove costs; there is no approval. **Open:** no receipts are uploaded and the debrief does not yet ask for the costs.
 - 2026-12: the Photos tab is always shown, and before the event it says from when photos can be uploaded: hidden until the start, people told to upload photos there could not find it. Uploads before the start are refused.
 - 2026-12: New event uses the same sections as the Details tab instead of one long list; until then it never sent an end time, so creating an event failed, and Details asked an online event for an address.
 - 2026-12: a row of steps on the event's Overview shows the whole flow up front (approval, sign-up, photos, debrief), because each part only appeared when it was due, spread over three tabs and another chapter's review queue, so organisers could not see what comes next.

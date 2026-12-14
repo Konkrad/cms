@@ -1,6 +1,7 @@
 import { defineModuleSchema } from "~/core/schema";
 import { eventApplications } from "./event-applications";
 import { eventAttendance, eventJoinLinks } from "./event-attendance";
+import { eventCosts } from "./event-costs";
 import { eventOrganizers } from "./event-organizers";
 import { eventPhotos } from "./event-photos";
 import { events } from "./events";
@@ -14,6 +15,7 @@ import { transactions } from "./transactions";
 
 export * from "./event-applications";
 export * from "./event-attendance";
+export * from "./event-costs";
 export * from "./event-organizers";
 export * from "./event-photos";
 export * from "./events";
@@ -40,6 +42,7 @@ export default defineModuleSchema({
 		eventJoinLinks,
 		eventOrganizers,
 		eventApplications,
+		eventCosts,
 	},
 	relations: (r) => ({
 		events: {

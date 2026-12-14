@@ -22,6 +22,7 @@ import { tickets } from "../schema/tickets";
 import { transactionItems } from "../schema/transaction-items";
 import { transactions } from "../schema/transactions";
 import { attendanceService } from "./attendance";
+import { eventCostsService } from "./costs";
 
 /**
  * Event statistics (aggregates only, server-only). "Came" = on a scanned ticket (a scan checks in
@@ -222,6 +223,17 @@ export interface ScopeEventStatistics {
 	};
 	/** People with an account by how many of the subtree's events they came to (all time). */
 	visits: { once: number; twoToFour: number; fivePlus: number };
+	/**
+	 * Money of the ended events of the last 12 months (#117): income from paid orders, the
+	 * costs their organisers reported, and how many of them have a cost report.
+	 */
+	money: {
+		income: number;
+		costs: number;
+		balance: number;
+		eventsWithCosts: number;
+		endedEvents: number;
+	};
 	/** Who came to the subtree's events in the last 12 months. */
 	whoCame: Demographics;
 	homes: StatBucket[];
@@ -772,10 +784,11 @@ export const eventStatisticsService = {
 		}
 
 		const recentUsers = distinctUsers(cameRecently);
-		const [whoCame, homes, breakdowns] = await Promise.all([
+		const [whoCame, homes, breakdowns, money] = await Promise.all([
 			statisticsService.demographicsOf(recentUsers),
 			statisticsService.homesOf(recentUsers, homeScopeId),
 			peopleBreakdowns(recentUsers),
+			eventCostsService.totals(ended.map((e) => e.id)),
 		]);
 
 		return {
@@ -794,6 +807,7 @@ export const eventStatisticsService = {
 			eventKinds,
 			formats,
 			visits,
+			money: { ...money, endedEvents: ended.length },
 			whoCame,
 			homes,
 			breakdowns,

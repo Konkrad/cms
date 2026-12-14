@@ -20,7 +20,10 @@ export const products = sqliteTable("products", {
 	participantCapacity: integer("participant_capacity").notNull().default(1),
 	features: text("features", { mode: "json" }).notNull().$type<string[]>(),
 	imageKey: text("image_key"),
+	/** Places taken by paid and free orders. */
 	soldQuantity: integer("sold_quantity").notNull().default(0),
+	/** Places held by unpaid checkouts until they are paid, fail or expire (#133). */
+	heldQuantity: integer("held_quantity").notNull().default(0),
 	createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
 	updatedAt: text("updated_at").notNull().default(sql`CURRENT_TIMESTAMP`),
 });
@@ -46,6 +49,7 @@ export const insertProductSchema = baseInsertSchema
 		participantCapacity: true,
 		imageKey: true,
 		soldQuantity: true,
+		heldQuantity: true,
 		createdAt: true,
 		updatedAt: true,
 	});
@@ -56,6 +60,7 @@ export const formProductSchema = insertProductSchema
 		id: true,
 		eventId: true,
 		soldQuantity: true,
+		heldQuantity: true,
 		createdAt: true,
 		updatedAt: true,
 	})
@@ -81,7 +86,12 @@ export const formProductSchema = insertProductSchema
 	});
 
 export const updateProductSchema = baseInsertSchema
-	.omit({ id: true, createdAt: true, soldQuantity: true })
+	.omit({
+		id: true,
+		createdAt: true,
+		soldQuantity: true,
+		heldQuantity: true,
+	})
 	.partial()
 	.extend({
 		updatedAt: z.string().default(() => new Date().toISOString()),

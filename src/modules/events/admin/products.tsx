@@ -8,6 +8,7 @@ import {
 	formatDate,
 	t,
 } from "~/core/ui";
+import { groupPlacesTaken } from "../capacity";
 import {
 	InventoryGroupFields,
 	type InventoryGroupValues,
@@ -87,9 +88,11 @@ export const useUpdateInventoryGroup = routeAction$(
 			return event.fail(404, {
 				message: t("events.admin.products.invalidInventoryGroup"),
 			});
-		const taken = (
-			(group as { products?: { soldQuantity: number }[] }).products ?? []
-		).reduce((sum, p) => sum + p.soldQuantity, 0);
+		// Sold places and those held by unpaid checkouts (#133).
+		const taken = groupPlacesTaken(
+			(group as { products?: { soldQuantity: number; heldQuantity: number }[] })
+				.products,
+		);
 		if (data.maxCapacity < taken)
 			return event.fail(400, {
 				message: t("events.admin.products.fewerPlacesThanTaken", { taken }),

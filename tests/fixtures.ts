@@ -2174,12 +2174,25 @@ export function createPendingTicketPaymentInDb(opts: {
 		quantity,
 		opts.unitPrice,
 	);
+	// The checkout holds the order's places until it is paid, fails or expires.
+	db.prepare(
+		"UPDATE products SET held_quantity = held_quantity + ? WHERE id = ?",
+	).run(quantity, opts.productId);
 	db.close();
 	return {
 		paymentId,
 		transactionId,
 		cleanup() {
 			const d = openDb();
+			const status = (
+				d
+					.prepare("SELECT status FROM transactions WHERE id = ?")
+					.get(transactionId) as { status: string } | undefined
+			)?.status;
+			if (status === "pending")
+				d.prepare(
+					"UPDATE products SET held_quantity = MAX(held_quantity - ?, 0) WHERE id = ?",
+				).run(quantity, opts.productId);
 			d.prepare("DELETE FROM tickets WHERE transaction_id = ?").run(
 				transactionId,
 			);

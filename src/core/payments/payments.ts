@@ -233,6 +233,23 @@ export const payments = {
 	},
 
 	/**
+	 * Refunds one of the module's own paid one-off payments in full through the provider (e.g.
+	 * a payment that arrived for places that are gone) and calls its `onRefunded`. Safe to
+	 * repeat: a payment that is already refunded is left alone.
+	 */
+	async refund(
+		ctx: { module: string },
+		id: string,
+		now: Date = new Date(),
+	): Promise<void> {
+		const payment = await paymentsService.getById(id);
+		if (!payment || payment.moduleId !== ctx.module)
+			throw new PaymentInputError(`Payment ${id} not found`);
+		if (payment.status === "refunded") return;
+		await refundPayment(id, now);
+	},
+
+	/**
 	 * The status of the viewer's own payment (the page the buyer returns to); undefined for
 	 * another user's or an unknown payment. Show it as it is: the return is no proof.
 	 */

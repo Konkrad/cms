@@ -13,6 +13,7 @@ import { dealsModule } from "../../modules/deals/module";
 import { electionsModule } from "../../modules/elections/module";
 import { eventsModule } from "../../modules/events/module";
 import { jobsModule } from "../../modules/jobs/module";
+import { marketingModule } from "../../modules/marketing/module";
 import { qualificationsModule } from "../../modules/qualifications/module";
 import { socialWebModule } from "../../modules/social-web/module";
 import { activeModuleIds } from "./active-modules";
@@ -23,6 +24,7 @@ export const allModules: ModuleDefinition[] = [
 	electionsModule,
 	eventsModule,
 	jobsModule,
+	marketingModule,
 	qualificationsModule,
 	socialWebModule,
 ];

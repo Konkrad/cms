@@ -5,6 +5,7 @@ export default {
 		"elections",
 		"events",
 		"jobs",
+		"marketing",
 		"qualifications",
 		"social-web",
 	],

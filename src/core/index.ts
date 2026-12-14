@@ -185,6 +185,7 @@ export {
 export {
 	type AdminUpdate,
 	type ArticleInput,
+	adminRecentContent,
 	adminUpdatesFor,
 	articles,
 	ContentInputError,

@@ -70,6 +70,7 @@ describe("moduleUploadRulesOf", () => {
 			"deals public/deals/ representative",
 			"events public/events/ representative",
 			"events private/events/ admin",
+			"marketing public/marketing/ admin",
 		]);
 	});
 });

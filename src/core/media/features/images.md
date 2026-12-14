@@ -5,6 +5,7 @@ code:
   - src/core/media/image-processing.service.ts
   - src/core/media/secure-urls.ts
   - src/core/media/images.ts
+  - src/routes/api/images/index.ts
 tags: [foundation, privacy]
 ---
 # Images and uploads
@@ -25,6 +26,7 @@ flowchart LR
 ## Rules
 - Who may upload where: anyone logged in may upload their own profile picture; scope images, article images and page-builder images need a managing role on a scope; each module declares its own folders and the role they need (e.g. event photos need an admin). A switched-off module's folders accept nothing.
 - Profile pictures are split: the small thumbnail is public (it shows next to the name), the full-size picture is private.
+- Videos (marketing clips, [[marketing]]) are stored as uploaded, without converting: MP4, MOV or WebM up to a size the installation sets (200 MB unless changed).
 - Event photos are private and shown only to people checked in at that event ([[events]]).
 - A stored image reference is always checked against the folder it must be in, so nobody can point a record at someone else's private file.
 

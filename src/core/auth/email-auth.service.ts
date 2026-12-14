@@ -14,6 +14,7 @@ import {
 	OTP_ATTEMPTS_LIMIT,
 	verifyMagicToken,
 } from "~/core/auth/email-auth";
+import { isEmailDomainBlocked } from "~/core/auth/email-domains";
 import { db } from "~/core/db/connection";
 import { logins, sessions, users } from "~/core/db/schema";
 import { t } from "~/core/i18n";
@@ -34,6 +35,24 @@ import { env } from "~/env";
  *       HTTP-only cookie appropriately in the response.
  */
 export const emailAuthService = {
+	/**
+	 * True when `email` may not get a login email: its domain is blocked for new accounts
+	 * (`BLOCKED_EMAIL_DOMAINS`, #61) and no account exists for it yet.
+	 */
+	async isRegistrationBlocked(email: string) {
+		const normalizedEmail = email.trim().toLowerCase();
+		if (!isEmailDomainBlocked(normalizedEmail, env.BLOCKED_EMAIL_DOMAINS)) {
+			return false;
+		}
+		const existing = await db
+			.select({ id: users.id })
+			.from(users)
+			.innerJoin(logins, eq(users.loginId, logins.id))
+			.where(eq(logins.email, normalizedEmail))
+			.limit(1);
+		return existing.length === 0;
+	},
+
 	/**
 	 * Create (or replace) a login row for `email` and send the login email (magic link + OTP).
 	 * Returns { success: true } on success.
@@ -180,7 +199,7 @@ export const emailAuthService = {
 			.where(eq(logins.id, login.id));
 
 		// Ensure a user exists for this login (create if missing)
-		const { user, created } = await ensureUserForLogin(login.id);
+		const { user, created } = await ensureUserForLogin(login);
 
 		// Create a session for the (existing or newly created) user
 		const session = await createSessionForUser(user.id, meta);
@@ -256,7 +275,7 @@ export const emailAuthService = {
 			.where(eq(logins.id, login.id));
 
 		// Ensure a user exists for this login (create if missing)
-		const { user, created } = await ensureUserForLogin(login.id);
+		const { user, created } = await ensureUserForLogin(login);
 
 		// Create a session for the (existing or newly created) user
 		const session = await createSessionForUser(user.id, meta);
@@ -293,11 +312,16 @@ export const emailAuthService = {
    ------------------------- */
 
 /** Create a minimal user for a login if user doesn't exist yet */
-async function ensureUserForLogin(loginId: string) {
+async function ensureUserForLogin(login: { id: string; email: string }) {
+	const loginId = login.id;
 	// Look up user by loginId
 	const found = await db.select().from(users).where(eq(users.loginId, loginId));
 	if (found.length > 0) {
 		return { user: found[0] as any, created: false };
+	}
+	// A login row may predate the blocklist: still create no account for a blocked domain.
+	if (isEmailDomainBlocked(login.email, env.BLOCKED_EMAIL_DOMAINS)) {
+		throw new Error(t("core.auth.emailDomainBlocked"));
 	}
 
 	// create minimal user (name is required in schema -> use empty strings)

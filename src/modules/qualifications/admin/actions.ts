@@ -16,7 +16,24 @@ export const useCreateType = routeAction$(
 		label: z.string().min(1),
 		description: z.string().optional(),
 		grantsMembershipTier: z.enum(["associated", "full"]),
+		// Members may find holders in the member directory (#148).
+		findableByMembers: z
+			.string()
+			.optional()
+			.transform((v) => v === "on"),
 	}),
+);
+
+/** Whether members may find a type's holders in the member directory (#148). */
+export const useSetTypeFindable = routeAction$(
+	async (data, event) => {
+		await requireModuleAdmin(event, { module: "qualifications" });
+		await qualificationsService.updateType(data.typeId, {
+			findableByMembers: data.findable === "1",
+		});
+		return { success: true };
+	},
+	zod$({ typeId: z.string().uuid(), findable: z.enum(["0", "1"]) }),
 );
 
 export const useDeleteType = routeAction$(

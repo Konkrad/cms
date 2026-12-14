@@ -34,7 +34,7 @@ One row across the top, the same order for everyone; a person sees fewer entries
 |---|---|
 | Start | Overview, Reviews (with the number of submissions waiting for this person) |
 | Daily work | Events, notes, articles, members |
-| More ▾ | Pages, deals and jobs (organisation only), elections, forms |
+| More ▾ | Member directory ([[member-directory]]), pages, deals and jobs (organisation only), elections, forms |
 | Setup ▾ | Badges and the organisation's settings (organisation), qualifications, the chapter's settings (chapter) |
 | System ▾ | Payments, system health (organisation only) |
 

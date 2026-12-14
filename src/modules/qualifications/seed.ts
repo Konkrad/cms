@@ -29,6 +29,8 @@ export async function seedQualifications(ctx: SeedContext): Promise<void> {
 			label: "Summer School Graduate",
 			description: "Completed our summer school programme.",
 			grantsMembershipTier: "associated" as const,
+			// Members find fellow graduates in the member directory.
+			findableByMembers: true,
 		},
 		{
 			slug: "phd",
@@ -61,6 +63,8 @@ export async function seedQualifications(ctx: SeedContext): Promise<void> {
 					label: qt.label,
 					description: qt.description,
 					grantsMembershipTier: qt.grantsMembershipTier,
+					findableByMembers:
+						"findableByMembers" in qt ? qt.findableByMembers : false,
 					createdAt: now(),
 					updatedAt: now(),
 				})

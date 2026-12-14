@@ -1,4 +1,5 @@
 import { coreViews } from "~/core/content/stream-views";
+import { directoryViews } from "~/core/directory/directory-views";
 import type { PageViews } from "~/core/router/page-views";
 import { searchViews } from "~/core/search/search-views";
 import { dealsViews } from "../../modules/deals/views";
@@ -11,6 +12,7 @@ import { qualificationsViews } from "../../modules/qualifications/views";
 export const moduleViews: PageViews = {
 	...coreViews,
 	...searchViews,
+	...directoryViews,
 	...dealsViews,
 	...electionsViews,
 	...eventsViews,

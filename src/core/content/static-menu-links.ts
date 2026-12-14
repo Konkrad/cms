@@ -12,6 +12,8 @@ const CORE_MENU_LINKS: StaticMenuLink[] = [
 		url: "/communities",
 	},
 	{ key: "archive", label: t("core.menu.archive"), url: "/archive/all" },
+	// For members with a tier; others see a page saying so (#148).
+	{ key: "members", label: t("core.menu.members"), url: "/members" },
 	{ key: "login", label: t("core.menu.login"), url: "/login" },
 ];
 

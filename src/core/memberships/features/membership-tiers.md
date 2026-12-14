@@ -25,7 +25,7 @@ flowchart LR
 - A tier can have an **end date**, which admins see and set in the same menu (empty = no end). From that day on the membership counts as none everywhere: it unlocks nothing and is left out of the statistics. The admin list still shows it, marked as ended. Changing the tier keeps the end date.
 - An approved qualification can raise the tier automatically, never lower it ([[qualifications]]). A running membership keeps its end date; an ended one is replaced by one without an end date.
 - "Full" includes everything "associated" allows.
-- What a tier unlocks today: standing in elections that require a tier ([[elections]]) and the steps of deals that require one ([[deals]]).
+- What a tier unlocks today: standing in elections that require a tier ([[elections]]), the steps of deals that require one ([[deals]]), seeing profile values marked for members ([[profile-fields]]), and the member directory and finding people in the search, where only members with a tier are listed ([[member-directory]], [[search]]).
 
 ## Decisions
 - 2026-12: an ended membership counts as none (#134). Before, the end date was stored but nothing read it.

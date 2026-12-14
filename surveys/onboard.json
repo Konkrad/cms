@@ -1,198 +1,616 @@
 {
-  "pages": [
-    {
-      "name": "academic_info",
-      "title": "Your Academic Background",
-      "elements": [
-        {
-          "type": "radiogroup",
-          "name": "status",
-          "title": "What is your current status?",
-          "isRequired": true,
-          "choices": [
-            { "value": "current_student", "text": "Current student" },
-            { "value": "graduate",        "text": "Graduate / Alumnus" },
-            { "value": "staff",           "text": "Academic staff or researcher" },
-            { "value": "other",           "text": "Other" }
-          ]
-        },
-        {
-          "type": "dropdown",
-          "name": "faculty",
-          "title": "Which faculty or school are you affiliated with?",
-          "isRequired": true,
-          "choices": [
-            { "value": "science",         "text": "Faculty of Science" },
-            { "value": "engineering",     "text": "Faculty of Engineering & Technology" },
-            { "value": "arts",            "text": "Faculty of Arts & Humanities" },
-            { "value": "social_sciences", "text": "Faculty of Social Sciences & Business" },
-            { "value": "medicine",        "text": "Faculty of Medicine & Health Sciences" },
-            { "value": "law",             "text": "Faculty of Law" },
-            { "value": "architecture",    "text": "Faculty of Architecture & Design" }
-          ]
-        },
-        {
-          "type": "dropdown",
-          "name": "programme_science",
-          "visibleIf": "{faculty} = 'science'",
-          "title": "Programme",
-          "choices": [
-            { "value": "computer_science",     "text": "Computer Science" },
-            { "value": "mathematics",          "text": "Mathematics" },
-            { "value": "physics",              "text": "Physics" },
-            { "value": "chemistry",            "text": "Chemistry" },
-            { "value": "biology",              "text": "Biology & Life Sciences" },
-            { "value": "data_science",         "text": "Data Science" },
-            { "value": "statistics",           "text": "Statistics" },
-            { "value": "environmental_science","text": "Environmental Science" }
-          ]
-        },
-        {
-          "type": "dropdown",
-          "name": "programme_engineering",
-          "visibleIf": "{faculty} = 'engineering'",
-          "title": "Programme",
-          "choices": [
-            { "value": "software_engineering",  "text": "Software Engineering" },
-            { "value": "civil_engineering",     "text": "Civil Engineering" },
-            { "value": "mechanical_engineering","text": "Mechanical Engineering" },
-            { "value": "electrical_engineering","text": "Electrical Engineering" },
-            { "value": "chemical_engineering",  "text": "Chemical Engineering" },
-            { "value": "biomedical_engineering","text": "Biomedical Engineering" },
-            { "value": "computer_engineering",  "text": "Computer Engineering" },
-            { "value": "industrial_engineering","text": "Industrial Engineering" }
-          ]
-        },
-        {
-          "type": "dropdown",
-          "name": "programme_arts",
-          "visibleIf": "{faculty} = 'arts'",
-          "title": "Programme",
-          "choices": [
-            { "value": "history",         "text": "History" },
-            { "value": "philosophy",      "text": "Philosophy" },
-            { "value": "literature",      "text": "Literature & Linguistics" },
-            { "value": "fine_arts",       "text": "Fine Arts" },
-            { "value": "music",           "text": "Music" },
-            { "value": "media_studies",   "text": "Media & Communication Studies" },
-            { "value": "languages",       "text": "Modern Languages" },
-            { "value": "cultural_studies","text": "Cultural Studies" }
-          ]
-        },
-        {
-          "type": "dropdown",
-          "name": "programme_social",
-          "visibleIf": "{faculty} = 'social_sciences'",
-          "title": "Programme",
-          "choices": [
-            { "value": "economics",           "text": "Economics" },
-            { "value": "business_admin",      "text": "Business Administration" },
-            { "value": "psychology",          "text": "Psychology" },
-            { "value": "sociology",           "text": "Sociology" },
-            { "value": "political_science",   "text": "Political Science" },
-            { "value": "marketing",           "text": "Marketing" },
-            { "value": "international_relations","text": "International Relations" },
-            { "value": "public_administration","text": "Public Administration" }
-          ]
-        },
-        {
-          "type": "dropdown",
-          "name": "programme_medicine",
-          "visibleIf": "{faculty} = 'medicine'",
-          "title": "Programme",
-          "choices": [
-            { "value": "medicine",      "text": "Medicine (MD)" },
-            { "value": "nursing",       "text": "Nursing" },
-            { "value": "pharmacy",      "text": "Pharmacy" },
-            { "value": "public_health", "text": "Public Health" },
-            { "value": "dentistry",     "text": "Dentistry" },
-            { "value": "physiotherapy", "text": "Physiotherapy" },
-            { "value": "nutrition",     "text": "Nutrition & Dietetics" }
-          ]
-        },
-        {
-          "type": "dropdown",
-          "name": "programme_law",
-          "visibleIf": "{faculty} = 'law'",
-          "title": "Programme",
-          "choices": [
-            { "value": "law",               "text": "Law (LLB / LLM)" },
-            { "value": "international_law", "text": "International Law" },
-            { "value": "commercial_law",    "text": "Commercial Law" },
-            { "value": "human_rights_law",  "text": "Human Rights Law" }
-          ]
-        },
-        {
-          "type": "dropdown",
-          "name": "programme_architecture",
-          "visibleIf": "{faculty} = 'architecture'",
-          "title": "Programme",
-          "choices": [
-            { "value": "architecture",    "text": "Architecture" },
-            { "value": "urban_planning",  "text": "Urban Planning" },
-            { "value": "interior_design", "text": "Interior Design" },
-            { "value": "landscape",       "text": "Landscape Architecture" }
-          ]
-        },
-        {
-          "type": "radiogroup",
-          "name": "degree_level",
-          "title": "Degree level",
-          "isRequired": true,
-          "choices": [
-            { "value": "bachelor", "text": "Bachelor's" },
-            { "value": "master",   "text": "Master's" },
-            { "value": "phd",      "text": "PhD / Doctorate" },
-            { "value": "exchange", "text": "Exchange / Erasmus student" }
-          ]
-        },
-        {
-          "type": "dropdown",
-          "name": "graduation_year",
-          "visibleIf": "{status} = 'graduate'",
-          "title": "Year of graduation",
-          "choices": [
-            { "value": 2015, "text": "2015" },
-            { "value": 2016, "text": "2016" },
-            { "value": 2017, "text": "2017" },
-            { "value": 2018, "text": "2018" },
-            { "value": 2019, "text": "2019" },
-            { "value": 2020, "text": "2020" },
-            { "value": 2021, "text": "2021" },
-            { "value": 2022, "text": "2022" },
-            { "value": 2023, "text": "2023" },
-            { "value": 2024, "text": "2024" },
-            { "value": 2025, "text": "2025" }
-          ]
-        },
-        {
-          "type": "radiogroup",
-          "name": "current_year",
-          "visibleIf": "{status} = 'current_student'",
-          "title": "Current year of study",
-          "choices": [
-            { "value": "year_1",       "text": "1st year" },
-            { "value": "year_2",       "text": "2nd year" },
-            { "value": "year_3",       "text": "3rd year" },
-            { "value": "year_4",       "text": "4th year" },
-            { "value": "year_5_plus",  "text": "5th year or above" },
-            { "value": "postgrad_year","text": "Postgraduate year" }
-          ]
-        },
-        {
-          "type": "radiogroup",
-          "name": "how_did_you_hear",
-          "title": "How did you hear about the community?",
-          "choices": [
-            { "value": "classmate",      "text": "Through a classmate or colleague" },
-            { "value": "professor",      "text": "Professor or staff recommendation" },
-            { "value": "uni_email",      "text": "University notice board or email" },
-            { "value": "social_media",   "text": "Social media" },
-            { "value": "event",          "text": "University fair or community event" },
-            { "value": "other",          "text": "Other" }
-          ]
-        }
-      ]
-    }
-  ]
+	"pages": [
+		{
+			"name": "academic_info",
+			"title": "Your Academic Background",
+			"elements": [
+				{
+					"type": "radiogroup",
+					"name": "status",
+					"title": "What is your current status?",
+					"isRequired": true,
+					"choices": [
+						{
+							"value": "current_student",
+							"text": "Current student"
+						},
+						{
+							"value": "graduate",
+							"text": "Graduate / Alumnus"
+						},
+						{
+							"value": "staff",
+							"text": "Academic staff or researcher"
+						},
+						{
+							"value": "other",
+							"text": "Other"
+						}
+					],
+					"searchKey": "status",
+					"searchVisibility": "members"
+				},
+				{
+					"type": "dropdown",
+					"name": "faculty",
+					"title": "Which faculty or school are you affiliated with?",
+					"isRequired": true,
+					"choices": [
+						{
+							"value": "science",
+							"text": "Faculty of Science"
+						},
+						{
+							"value": "engineering",
+							"text": "Faculty of Engineering & Technology"
+						},
+						{
+							"value": "arts",
+							"text": "Faculty of Arts & Humanities"
+						},
+						{
+							"value": "social_sciences",
+							"text": "Faculty of Social Sciences & Business"
+						},
+						{
+							"value": "medicine",
+							"text": "Faculty of Medicine & Health Sciences"
+						},
+						{
+							"value": "law",
+							"text": "Faculty of Law"
+						},
+						{
+							"value": "architecture",
+							"text": "Faculty of Architecture & Design"
+						}
+					],
+					"searchKey": "faculty",
+					"searchVisibility": "members"
+				},
+				{
+					"type": "dropdown",
+					"name": "programme_science",
+					"visibleIf": "{faculty} = 'science'",
+					"title": "Programme",
+					"choices": [
+						{
+							"value": "computer_science",
+							"text": "Computer Science"
+						},
+						{
+							"value": "mathematics",
+							"text": "Mathematics"
+						},
+						{
+							"value": "physics",
+							"text": "Physics"
+						},
+						{
+							"value": "chemistry",
+							"text": "Chemistry"
+						},
+						{
+							"value": "biology",
+							"text": "Biology & Life Sciences"
+						},
+						{
+							"value": "data_science",
+							"text": "Data Science"
+						},
+						{
+							"value": "statistics",
+							"text": "Statistics"
+						},
+						{
+							"value": "environmental_science",
+							"text": "Environmental Science"
+						}
+					],
+					"searchKey": "programme",
+					"searchVisibility": "members",
+					"searchFacet": "Courses"
+				},
+				{
+					"type": "dropdown",
+					"name": "programme_engineering",
+					"visibleIf": "{faculty} = 'engineering'",
+					"title": "Programme",
+					"choices": [
+						{
+							"value": "software_engineering",
+							"text": "Software Engineering"
+						},
+						{
+							"value": "civil_engineering",
+							"text": "Civil Engineering"
+						},
+						{
+							"value": "mechanical_engineering",
+							"text": "Mechanical Engineering"
+						},
+						{
+							"value": "electrical_engineering",
+							"text": "Electrical Engineering"
+						},
+						{
+							"value": "chemical_engineering",
+							"text": "Chemical Engineering"
+						},
+						{
+							"value": "biomedical_engineering",
+							"text": "Biomedical Engineering"
+						},
+						{
+							"value": "computer_engineering",
+							"text": "Computer Engineering"
+						},
+						{
+							"value": "industrial_engineering",
+							"text": "Industrial Engineering"
+						}
+					],
+					"searchKey": "programme",
+					"searchVisibility": "members",
+					"searchFacet": "Courses"
+				},
+				{
+					"type": "dropdown",
+					"name": "programme_arts",
+					"visibleIf": "{faculty} = 'arts'",
+					"title": "Programme",
+					"choices": [
+						{
+							"value": "history",
+							"text": "History"
+						},
+						{
+							"value": "philosophy",
+							"text": "Philosophy"
+						},
+						{
+							"value": "literature",
+							"text": "Literature & Linguistics"
+						},
+						{
+							"value": "fine_arts",
+							"text": "Fine Arts"
+						},
+						{
+							"value": "music",
+							"text": "Music"
+						},
+						{
+							"value": "media_studies",
+							"text": "Media & Communication Studies"
+						},
+						{
+							"value": "languages",
+							"text": "Modern Languages"
+						},
+						{
+							"value": "cultural_studies",
+							"text": "Cultural Studies"
+						}
+					],
+					"searchKey": "programme",
+					"searchVisibility": "members",
+					"searchFacet": "Courses"
+				},
+				{
+					"type": "dropdown",
+					"name": "programme_social",
+					"visibleIf": "{faculty} = 'social_sciences'",
+					"title": "Programme",
+					"choices": [
+						{
+							"value": "economics",
+							"text": "Economics"
+						},
+						{
+							"value": "business_admin",
+							"text": "Business Administration"
+						},
+						{
+							"value": "psychology",
+							"text": "Psychology"
+						},
+						{
+							"value": "sociology",
+							"text": "Sociology"
+						},
+						{
+							"value": "political_science",
+							"text": "Political Science"
+						},
+						{
+							"value": "marketing",
+							"text": "Marketing"
+						},
+						{
+							"value": "international_relations",
+							"text": "International Relations"
+						},
+						{
+							"value": "public_administration",
+							"text": "Public Administration"
+						}
+					],
+					"searchKey": "programme",
+					"searchVisibility": "members",
+					"searchFacet": "Courses"
+				},
+				{
+					"type": "dropdown",
+					"name": "programme_medicine",
+					"visibleIf": "{faculty} = 'medicine'",
+					"title": "Programme",
+					"choices": [
+						{
+							"value": "medicine",
+							"text": "Medicine (MD)"
+						},
+						{
+							"value": "nursing",
+							"text": "Nursing"
+						},
+						{
+							"value": "pharmacy",
+							"text": "Pharmacy"
+						},
+						{
+							"value": "public_health",
+							"text": "Public Health"
+						},
+						{
+							"value": "dentistry",
+							"text": "Dentistry"
+						},
+						{
+							"value": "physiotherapy",
+							"text": "Physiotherapy"
+						},
+						{
+							"value": "nutrition",
+							"text": "Nutrition & Dietetics"
+						}
+					],
+					"searchKey": "programme",
+					"searchVisibility": "members",
+					"searchFacet": "Courses"
+				},
+				{
+					"type": "dropdown",
+					"name": "programme_law",
+					"visibleIf": "{faculty} = 'law'",
+					"title": "Programme",
+					"choices": [
+						{
+							"value": "law",
+							"text": "Law (LLB / LLM)"
+						},
+						{
+							"value": "international_law",
+							"text": "International Law"
+						},
+						{
+							"value": "commercial_law",
+							"text": "Commercial Law"
+						},
+						{
+							"value": "human_rights_law",
+							"text": "Human Rights Law"
+						}
+					],
+					"searchKey": "programme",
+					"searchVisibility": "members",
+					"searchFacet": "Courses"
+				},
+				{
+					"type": "dropdown",
+					"name": "programme_architecture",
+					"visibleIf": "{faculty} = 'architecture'",
+					"title": "Programme",
+					"choices": [
+						{
+							"value": "architecture",
+							"text": "Architecture"
+						},
+						{
+							"value": "urban_planning",
+							"text": "Urban Planning"
+						},
+						{
+							"value": "interior_design",
+							"text": "Interior Design"
+						},
+						{
+							"value": "landscape",
+							"text": "Landscape Architecture"
+						}
+					],
+					"searchKey": "programme",
+					"searchVisibility": "members",
+					"searchFacet": "Courses"
+				},
+				{
+					"type": "radiogroup",
+					"name": "degree_level",
+					"title": "Degree level",
+					"isRequired": true,
+					"choices": [
+						{
+							"value": "bachelor",
+							"text": "Bachelor's"
+						},
+						{
+							"value": "master",
+							"text": "Master's"
+						},
+						{
+							"value": "phd",
+							"text": "PhD / Doctorate"
+						},
+						{
+							"value": "exchange",
+							"text": "Exchange / Erasmus student"
+						}
+					],
+					"searchKey": "degree_level",
+					"searchVisibility": "members"
+				},
+				{
+					"type": "dropdown",
+					"name": "graduation_year",
+					"visibleIf": "{status} = 'graduate'",
+					"title": "Year of graduation",
+					"choices": [
+						{
+							"value": 2015,
+							"text": "2015"
+						},
+						{
+							"value": 2016,
+							"text": "2016"
+						},
+						{
+							"value": 2017,
+							"text": "2017"
+						},
+						{
+							"value": 2018,
+							"text": "2018"
+						},
+						{
+							"value": 2019,
+							"text": "2019"
+						},
+						{
+							"value": 2020,
+							"text": "2020"
+						},
+						{
+							"value": 2021,
+							"text": "2021"
+						},
+						{
+							"value": 2022,
+							"text": "2022"
+						},
+						{
+							"value": 2023,
+							"text": "2023"
+						},
+						{
+							"value": 2024,
+							"text": "2024"
+						},
+						{
+							"value": 2025,
+							"text": "2025"
+						}
+					],
+					"searchKey": "graduation_year",
+					"searchVisibility": "members",
+					"searchFacet": "Year"
+				},
+				{
+					"type": "radiogroup",
+					"name": "current_year",
+					"visibleIf": "{status} = 'current_student'",
+					"title": "Current year of study",
+					"choices": [
+						{
+							"value": "year_1",
+							"text": "1st year"
+						},
+						{
+							"value": "year_2",
+							"text": "2nd year"
+						},
+						{
+							"value": "year_3",
+							"text": "3rd year"
+						},
+						{
+							"value": "year_4",
+							"text": "4th year"
+						},
+						{
+							"value": "year_5_plus",
+							"text": "5th year or above"
+						},
+						{
+							"value": "postgrad_year",
+							"text": "Postgraduate year"
+						}
+					]
+				},
+				{
+					"type": "paneldynamic",
+					"name": "further_studies",
+					"title": "Exchange or further studies",
+					"description": "Semesters abroad, exchanges or a further degree at another university.",
+					"maxPanelCount": 5,
+					"panelCount": 0,
+					"panelAddText": "Add a university",
+					"templateElements": [
+						{
+							"type": "dropdown",
+							"name": "university",
+							"title": "University",
+							"isRequired": true,
+							"searchKey": "university",
+							"searchVisibility": "members",
+							"choices": [
+								{
+									"value": "tu_berlin",
+									"text": "Technical University of Berlin"
+								},
+								{
+									"value": "kth",
+									"text": "KTH Royal Institute of Technology"
+								},
+								{
+									"value": "tu_delft",
+									"text": "Delft University of Technology"
+								},
+								{
+									"value": "polimi",
+									"text": "Politecnico di Milano"
+								},
+								{
+									"value": "aalto",
+									"text": "Aalto University"
+								},
+								{
+									"value": "sorbonne",
+									"text": "Sorbonne University"
+								},
+								{
+									"value": "uni_bologna",
+									"text": "University of Bologna"
+								},
+								{
+									"value": "eth_zurich",
+									"text": "ETH Zurich"
+								},
+								{
+									"value": "ucl",
+									"text": "University College London"
+								},
+								{
+									"value": "tu_munich",
+									"text": "Technical University of Munich"
+								}
+							],
+							"searchFacet": "Universities"
+						},
+						{
+							"type": "dropdown",
+							"name": "year",
+							"title": "Year",
+							"searchKey": "study_year",
+							"searchVisibility": "members",
+							"choices": [
+								{
+									"value": 2012,
+									"text": "2012"
+								},
+								{
+									"value": 2013,
+									"text": "2013"
+								},
+								{
+									"value": 2014,
+									"text": "2014"
+								},
+								{
+									"value": 2015,
+									"text": "2015"
+								},
+								{
+									"value": 2016,
+									"text": "2016"
+								},
+								{
+									"value": 2017,
+									"text": "2017"
+								},
+								{
+									"value": 2018,
+									"text": "2018"
+								},
+								{
+									"value": 2019,
+									"text": "2019"
+								},
+								{
+									"value": 2020,
+									"text": "2020"
+								},
+								{
+									"value": 2021,
+									"text": "2021"
+								},
+								{
+									"value": 2022,
+									"text": "2022"
+								},
+								{
+									"value": 2023,
+									"text": "2023"
+								},
+								{
+									"value": 2024,
+									"text": "2024"
+								},
+								{
+									"value": 2025,
+									"text": "2025"
+								},
+								{
+									"value": 2026,
+									"text": "2026"
+								}
+							]
+						}
+					]
+				},
+				{
+					"type": "radiogroup",
+					"name": "how_did_you_hear",
+					"title": "How did you hear about the community?",
+					"choices": [
+						{
+							"value": "classmate",
+							"text": "Through a classmate or colleague"
+						},
+						{
+							"value": "professor",
+							"text": "Professor or staff recommendation"
+						},
+						{
+							"value": "uni_email",
+							"text": "University notice board or email"
+						},
+						{
+							"value": "social_media",
+							"text": "Social media"
+						},
+						{
+							"value": "event",
+							"text": "University fair or community event"
+						},
+						{
+							"value": "other",
+							"text": "Other"
+						}
+					],
+					"searchKey": "source",
+					"searchVisibility": "managers"
+				}
+			]
+		}
+	]
 }

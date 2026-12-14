@@ -13,6 +13,7 @@ import { reviewAfterEdit, submitNewItem } from "~/core/content/content-review";
 import { type Note, notes } from "~/core/content/schema/notes";
 import { tombstonesService } from "~/core/content/tombstones.service";
 import { db } from "~/core/db/connection";
+import { searchIndexService } from "~/core/search/search-index.service";
 import {
 	type PublicUser,
 	publicUserColumns,
@@ -226,6 +227,7 @@ export const notesService = {
 				updatedAt: now,
 			})
 			.returning();
+		await searchIndexService.syncNote(row.id);
 		return (await submitNewItem(
 			"note",
 			row,
@@ -277,6 +279,7 @@ export const notesService = {
 		}
 		// Made members-only (or back to public): the public feeds follow (spec 5.3).
 		await tombstonesService.sync("note", current, result);
+		await searchIndexService.syncNote(row.id);
 		return result;
 	},
 
@@ -295,5 +298,6 @@ export const notesService = {
 	async delete(id: string): Promise<void> {
 		const [row] = await db.delete(notes).where(eq(notes.id, id)).returning();
 		await tombstonesService.sync("note", row, null);
+		await searchIndexService.removeNote(id);
 	},
 };

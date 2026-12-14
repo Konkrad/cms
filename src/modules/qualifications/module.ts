@@ -29,6 +29,16 @@ export const qualificationsModule = defineModule({
 			count: (userIds) => qualificationsService.countHoldersByType(userIds),
 		},
 	],
+	// Member directory (#148): "holds qualification X"; members only by types marked findable.
+	directoryFilters: [
+		{
+			id: "qualifications.type",
+			title: () => t("qualifications.directory.filter"),
+			options: (level) => qualificationsService.directoryOptions(level),
+			match: (values, level) =>
+				qualificationsService.directoryHolders(values, level),
+		},
+	],
 	// Demo qualification types and user qualifications; lazy (dev dependencies stay out of the server).
 	seed: async (ctx) => (await import("./seed")).seedQualifications(ctx),
 });

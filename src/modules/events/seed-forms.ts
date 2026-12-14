@@ -4,7 +4,6 @@ import type { WorkflowFormSeed } from "~/core";
 export const eventProposalFormSeed = (): WorkflowFormSeed => ({
 	purpose: "events.proposal",
 	title: "Event proposal",
-	slug: "event-proposal",
 	description: "Tell the coordinators about the event you plan.",
 	schema: {
 		pages: [
@@ -47,7 +46,6 @@ export const eventProposalFormSeed = (): WorkflowFormSeed => ({
 export const eventDebriefFormSeed = (): WorkflowFormSeed => ({
 	purpose: "events.debrief",
 	title: "Event debrief",
-	slug: "event-debrief",
 	description: "How did the event go?",
 	schema: {
 		pages: [

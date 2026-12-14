@@ -76,6 +76,41 @@ export const qualificationsService = {
 		];
 	},
 
+	/**
+	 * Member directory (#148): the qualification types this viewer may filter by. Members only
+	 * those marked findable by members; managers every type.
+	 */
+	async directoryOptions(
+		level: "members" | "managers",
+	): Promise<Array<{ value: string; label: string }>> {
+		const types = await this.getTypes();
+		return types
+			.filter((type) => level === "managers" || type.findableByMembers)
+			.map((type) => ({ value: type.id, label: type.label }));
+	},
+
+	/** Ids of the people holding (approved) any of these types the viewer may filter by. */
+	async directoryHolders(
+		typeIds: readonly string[],
+		level: "members" | "managers",
+	): Promise<string[]> {
+		const allowed = new Set(
+			(await this.directoryOptions(level)).map((o) => o.value),
+		);
+		const ids = typeIds.filter((id) => allowed.has(id));
+		if (ids.length === 0) return [];
+		const rows = await db
+			.selectDistinct({ userId: userQualifications.userId })
+			.from(userQualifications)
+			.where(
+				and(
+					inArray(userQualifications.typeId, ids),
+					eq(userQualifications.status, "approved"),
+				),
+			);
+		return rows.map((r) => r.userId);
+	},
+
 	// Qualification types (admin-managed)
 
 	async getTypes(): Promise<QualificationType[]> {
@@ -94,6 +129,7 @@ export const qualificationsService = {
 		label: string;
 		description?: string;
 		grantsMembershipTier: "associated" | "full";
+		findableByMembers?: boolean;
 	}): Promise<QualificationType> {
 		const validated = insertQualificationTypeSchema.parse({
 			id: crypto.randomUUID(),
@@ -113,6 +149,7 @@ export const qualificationsService = {
 			label: string;
 			description: string | null;
 			grantsMembershipTier: "associated" | "full";
+			findableByMembers: boolean;
 		}>,
 	): Promise<QualificationType> {
 		const validated = updateQualificationTypeSchema.parse(data);

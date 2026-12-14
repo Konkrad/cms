@@ -50,7 +50,7 @@ flowchart LR
 - An update's text and link are written when it is shown, so they follow the item; updates about something that no longer exists are left out. Opening one marks it read and leads to where it is about now; "Mark all as read" clears the rest.
 - The home's side column shows the newest 8 updates and the newest 8 notes and articles of the communities they belong to, as each community's own page lists them for them, labelled with the community.
 - **Settings** has two parts:
-  - **Your profile:** picture, name, location and affiliation, edited in place. Members of the communities see these on the person's profile page; guests never do.
+  - **Your profile:** picture, name and location, edited in place, and the profile fields from their onboarding answers, changed with **Change answers** ([[profile-fields]]). Members of the communities see picture, name and location on the person's profile page; guests never do.
   - **Only visible to you:** email, birth period and gender, submitted forms, the features' settings (food preference, photo consent) and which notifications they get.
 - The count on the user menu (and next to "My home") is what waits for them plus their unread updates.
 

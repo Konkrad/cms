@@ -50,9 +50,8 @@ export const AdminJobEdit = component$<{ data: AdminJobData }>(({ data }) => {
 			<FormCard>
 				<form
 					preventdefault:submit
-					onSubmit$={() => {
-						const form = document.querySelector("form") as HTMLFormElement;
-						if (form) updateAction.submit(new FormData(form));
+					onSubmit$={(_, form) => {
+						updateAction.submit(new FormData(form));
 					}}
 					class="space-y-6"
 				>

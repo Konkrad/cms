@@ -4,12 +4,16 @@ import type { PublicProfileViewData } from "~/contracts/users";
 import { getCurrentUserData, requireAuth } from "~/core/auth/server-auth";
 import { formResultsService } from "~/core/forms/form-results.service";
 import { buildFormPath } from "~/core/forms/forms";
-import { ONBOARDING_PURPOSE } from "~/core/forms/purposes";
+import {
+	profileAccess,
+	profileValuesService,
+} from "~/core/forms/profile-values.service";
+import { isSurveyForm } from "~/core/forms/purposes";
 import { scopeUrl } from "~/core/router/scope-path";
 import { scopesService } from "~/core/scopes/scopes.service";
 import { assertNoPrivateFields } from "~/core/shared/no-private-fields";
-import { formatAffiliationResultJson } from "~/core/users/affiliation";
 import { ownBirthPeriod } from "~/core/users/own-birth-period";
+import { PROFILE_ANSWERS_PATH } from "~/core/users/profile-answers";
 import { usersService } from "~/core/users/users.service";
 import { PublicProfileView } from "~theme/routes/users/PublicProfileView";
 import { ModuleSlot } from "../../../core/registry/ModuleSlot";
@@ -35,11 +39,17 @@ export const usePublicProfile = routeLoader$(
 			: null;
 
 		const { badgesService } = await import("~/core/badges/badges.service");
-		const [groups, badges, submittedFormRows] = await Promise.all([
-			scopesService.listUserScopes(user.id),
-			badgesService.getByUser(user.id),
-			formResultsService.getByUser(user.id),
-		]);
+		const access = await profileAccess(currentUser?.id, user.id);
+		const [groups, badges, submittedFormRows, profileFields, shownResults] =
+			await Promise.all([
+				scopesService.listUserScopes(user.id),
+				badgesService.getByUser(user.id),
+				isOwner ? formResultsService.getByUser(user.id) : [],
+				profileValuesService.forPerson(user.id, access),
+				isOwner
+					? profileValuesService.resultIdsShown(user.id)
+					: new Set<string>(),
+			]);
 
 		const formatResponseValue = (value: unknown): string => {
 			if (value === null || value === undefined) return "-";
@@ -85,27 +95,26 @@ export const usePublicProfile = routeLoader$(
 							...ownBirthPeriod(ownDetails.birthPeriod),
 						}
 					: {}),
-				affiliationEntries: (() => {
-					const onboarding = submittedFormRows.find(
-						(s) => s.formPurpose === ONBOARDING_PURPOSE,
-					);
-					return onboarding
-						? formatAffiliationResultJson(onboarding.answers || {})
-						: [];
-				})(),
+				profileFields,
+				...(isOwner ? { profileEditPath: PROFILE_ANSWERS_PATH } : {}),
 				submittedForms: isOwner
-					? submittedFormRows.map((s) => ({
-							id: s.id,
-							title: s.formTitle,
-							submittedAt: s.createdAt,
-							path: buildFormPath({ id: s.formId, slug: s.formSlug }),
-							responseEntries: Object.entries(s.answers || {}).map(
-								([question, value]) => ({
-									question,
-									answer: formatResponseValue(value),
-								}),
-							),
-						}))
+					? submittedFormRows
+							// Answers already shown as profile fields are not listed again.
+							.filter((s) => !shownResults.has(s.id))
+							.map((s) => ({
+								id: s.id,
+								title: s.formTitle,
+								submittedAt: s.createdAt,
+								path: isSurveyForm({ purpose: s.formPurpose })
+									? buildFormPath({ id: s.formId, slug: s.formSlug })
+									: null,
+								responseEntries: Object.entries(s.answers || {}).map(
+									([question, value]) => ({
+										question,
+										answer: formatResponseValue(value),
+									}),
+								),
+							}))
 					: undefined,
 			},
 			{

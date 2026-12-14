@@ -1,5 +1,5 @@
 import crypto from "crypto";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { db } from "~/core/db/connection";
 import {
 	insertUserMembershipSchema,
@@ -17,6 +17,20 @@ export function isMembershipActive(
 	if (!membership.expiresAt) return true;
 	const end = new Date(membership.expiresAt);
 	return Number.isNaN(end.getTime()) || end > now;
+}
+
+/**
+ * The users whose membership counts now (no end date, or one still ahead), as a subquery for
+ * listings of members (directory, search); the same rule as `isMembershipActive`.
+ */
+export function activeMemberIds() {
+	const end = userMemberships.expiresAt;
+	return db
+		.select({ id: userMemberships.userId })
+		.from(userMemberships)
+		.where(
+			sql`${end} IS NULL OR julianday(${end}) IS NULL OR julianday(${end}) > julianday('now')`,
+		);
 }
 
 export const membershipsService = {

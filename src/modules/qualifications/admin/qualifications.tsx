@@ -20,6 +20,7 @@ import {
 	useDeleteType,
 	useGenerateToken,
 	useRevokeToken,
+	useSetTypeFindable,
 } from "./actions";
 import type { AdminQualificationsData } from "./data";
 
@@ -31,6 +32,7 @@ export const AdminQualifications = component$<{
 	const deleteTypeAction = useDeleteType();
 	const generateTokenAction = useGenerateToken();
 	const revokeTokenAction = useRevokeToken();
+	const setFindableAction = useSetTypeFindable();
 	const activeTab = useSignal<"pending" | "all" | "types">("pending");
 	// The type whose QR code dialog is open.
 	const qrTypeId = useSignal<string | null>(null);
@@ -200,6 +202,10 @@ export const AdminQualifications = component$<{
 									</option>
 								</Select>
 							</div>
+							<label class="flex items-center gap-2 text-sm text-gray-700">
+								<input type="checkbox" name="findableByMembers" />
+								{t("qualifications.admin.qualifications.findableByMembers")}
+							</label>
 							<div>
 								<Input
 									id="qt-description"
@@ -220,6 +226,9 @@ export const AdminQualifications = component$<{
 						columns={[
 							{ label: t("qualifications.admin.qualifications.type") },
 							{ label: t("qualifications.admin.qualifications.grants") },
+							{
+								label: t("qualifications.admin.qualifications.inDirectory"),
+							},
 							{ label: t("qualifications.admin.qualifications.qrCodes") },
 							{
 								label: t("qualifications.admin.qualifications.actions"),
@@ -251,6 +260,32 @@ export const AdminQualifications = component$<{
 											{item.grantsMembershipTier === "full"
 												? t("qualifications.admin.qualifications.full")
 												: t("qualifications.admin.qualifications.associated")}
+										</td>
+										<td class="text-gray-600">
+											{/* One value of the row, changed in place: who may find holders. */}
+											<Form action={setFindableAction}>
+												<input type="hidden" name="typeId" value={item.id} />
+												<input
+													type="hidden"
+													name="findable"
+													value={item.findableByMembers ? "0" : "1"}
+												/>
+												<label class="flex items-center gap-2">
+													<input
+														type="checkbox"
+														checked={item.findableByMembers}
+														data-testid="type-findable"
+														onChange$={(_, el) => el.form?.requestSubmit()}
+													/>
+													{item.findableByMembers
+														? t(
+																"qualifications.admin.qualifications.membersAndManagers",
+															)
+														: t(
+																"qualifications.admin.qualifications.managersOnly",
+															)}
+												</label>
+											</Form>
 										</td>
 										<td class="text-gray-600">
 											{codes.length > 0 ? (

@@ -96,6 +96,8 @@ export function buildAdminNav(input: AdminNavInput): AdminNavModel {
 			link(isRoot ? "users" : "members", t("admin.nav.members"), 40),
 		],
 		more: [
+			// Members with a tier, found by their profiles (#148).
+			link("directory", t("admin.nav.directory"), 5),
 			...(isRoot ? [link("pages", t("admin.nav.pages"), 10)] : []),
 			link("forms", t("admin.nav.forms"), 50),
 		],

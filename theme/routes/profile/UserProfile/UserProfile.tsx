@@ -1,6 +1,8 @@
 import { component$, Slot } from "@qwik.dev/core";
 import { Link } from "@qwik.dev/router";
 import { t } from "~/contracts/i18n";
+import type { ProfileFieldData } from "~/contracts/users";
+import { ProfileFields } from "~theme/shared/ProfileFields/ProfileFields";
 
 interface Badge {
 	id: string;
@@ -22,10 +24,10 @@ export interface UserProfileProps {
 	profilePictureUrl?: string | null;
 	badges: Badge[];
 	communities: Community[];
-	/** The viewer's own profile: shows the affiliation edit link. */
+	/** The viewer's own profile: shows the link to change their answers. */
 	isOwner: boolean;
-	affiliationEntries?: { question: string; answer: string }[];
-	affiliationEditPath?: string | null;
+	profileFields?: ProfileFieldData[];
+	profileEditPath?: string | null;
 }
 
 /**
@@ -42,8 +44,8 @@ export const UserProfile = component$<UserProfileProps>((props) => {
 		badges,
 		communities,
 		isOwner,
-		affiliationEntries,
-		affiliationEditPath,
+		profileFields,
+		profileEditPath,
 	} = props;
 
 	const displayName = `${name} ${familyName}`.trim();
@@ -121,39 +123,11 @@ export const UserProfile = component$<UserProfileProps>((props) => {
 			{/* Sections of active modules (`profile.sections` / `userPage.sections`: events, …) */}
 			<Slot name="sections" />
 
-			{/* Relations / Affiliation */}
-			{affiliationEntries && affiliationEntries.length > 0 && (
-				<section>
-					<div class="flex items-center justify-between mb-3">
-						<h2 class="text-xl font-semibold text-text">
-							{t("theme.userProfile.relationsAffiliation")}
-						</h2>
-						{isOwner && affiliationEditPath && (
-							<Link
-								href={affiliationEditPath}
-								class="text-sm font-medium text-primary hover:underline"
-							>
-								{t("theme.userProfile.edit")}
-							</Link>
-						)}
-					</div>
-					<div class="border border-border rounded-lg p-4">
-						<dl class="space-y-2">
-							{affiliationEntries.map((entry) => (
-								<div
-									key={entry.question}
-									class="grid grid-cols-1 md:grid-cols-3 gap-1"
-								>
-									<dt class="text-sm text-text-muted">{entry.question}</dt>
-									<dd class="text-sm text-text-heading md:col-span-2 font-medium">
-										{entry.answer}
-									</dd>
-								</div>
-							))}
-						</dl>
-					</div>
-				</section>
-			)}
+			{/* What the profile says (#147): only what the viewer may see */}
+			<ProfileFields
+				fields={profileFields ?? []}
+				editPath={isOwner ? profileEditPath : null}
+			/>
 		</div>
 	);
 });

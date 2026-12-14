@@ -60,10 +60,9 @@ export const JobFormView = component$<{
 				<div class="bg-white border border-border rounded-lg p-6">
 					<form
 						preventdefault:submit
-						onSubmit$={() => {
+						onSubmit$={(_, form) => {
 							isSubmitting.value = true;
-							const form = document.querySelector("form") as HTMLFormElement;
-							if (form) action.submit(new FormData(form));
+							action.submit(new FormData(form));
 						}}
 						class="space-y-6"
 					>

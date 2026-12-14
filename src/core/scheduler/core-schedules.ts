@@ -23,4 +23,15 @@ export const coreSchedules: ScheduleDefinition[] = [
 			).searchIndexService.indexPending();
 		},
 	},
+	// Profile values (#147): marked answers of results written another way (seeds, imports) and
+	// of forms whose marks changed; saved results are written at once.
+	{
+		id: "profile-values",
+		every: "1m",
+		run: async () => {
+			await (
+				await import("~/core/forms/profile-values.service")
+			).profileValuesService.syncPending();
+		},
+	},
 ];

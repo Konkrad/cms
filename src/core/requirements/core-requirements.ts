@@ -163,9 +163,7 @@ async function activeOnboardingForm() {
 }
 
 const answersSchema = z.object({
-	answers: z
-		.record(z.string(), z.union([z.string(), z.array(z.string())]))
-		.optional(),
+	answers: z.record(z.string(), z.unknown()).optional(),
 });
 
 /**

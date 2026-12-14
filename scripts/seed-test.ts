@@ -378,6 +378,16 @@ console.log("  scope tree: root → germany → berlin, hamburg");
 	console.log(`  modules seeded: ${seeded.join(", ") || "none"}`);
 }
 
+// ─── Profile values ───────────────────────────────────────────────────────────
+// Marked onboarding answers of seeded results, as profiles and the directory read them (#147).
+
+{
+	const { profileValuesService } = await import(
+		"../src/core/forms/profile-values.service.ts"
+	);
+	await profileValuesService.rebuildAll();
+}
+
 // ─── User requirements ────────────────────────────────────────────────────────
 // Seeded users (admin, QA checkout users, user1–10, …) have completed every requirement
 // (spec 4.6), so e2e logins are not sent to /profile/setup or asked at checkout.

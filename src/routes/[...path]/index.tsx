@@ -6,6 +6,7 @@ import { loadCmsPage } from "~/core/content/cms-page";
 import type { BlockData } from "~/core/content/schema/shared";
 import { canonicalUrl, htmlToDescription } from "~/core/content/seo";
 import { corePages } from "~/core/content/stream-pages";
+import { directoryPage } from "~/core/directory/directory-page";
 import { t } from "~/core/i18n";
 import { matchPage } from "~/core/router/pages";
 import {
@@ -75,7 +76,10 @@ export const usePathPage = routeLoader$(async (event) => {
 	// Core pages (notes, articles) first, then the active modules' pages, in declared order. Referenced
 	// only inside the loader: a top-level constant would pull the server graph into the
 	// client's route module.
-	const match = matchPage([...corePages, searchPage, ...modulePages], rest);
+	const match = matchPage(
+		[...corePages, searchPage, directoryPage, ...modulePages],
+		rest,
+	);
 	if (match) {
 		const data = await match.page.load(event, {
 			params: match.params,

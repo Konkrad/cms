@@ -1,6 +1,8 @@
 import { Model } from "survey-core";
 import type { FormSchema } from "~/core/forms/schema/forms";
 import { t } from "~/core/i18n";
+// The profile marks (#147) are known to every model built here.
+import "~/core/forms/profile-marks";
 
 /**
  * Server-side answer validation against a form's SurveyJS schema (spec 4.10). The browser's
@@ -41,6 +43,10 @@ export interface FormQuestion {
 	/** Explicit rating values (overrides the min/max range when set). */
 	rateValues: Array<string | number>;
 	hasOther: boolean;
+	/** Repeating panels (`paneldynamic`): the questions of one entry. */
+	templateQuestions?: FormQuestion[];
+	/** Repeating panels: the most entries a person may add. */
+	maxEntries?: number;
 }
 
 /** Questions that carry no answer (static content). */
@@ -48,6 +54,8 @@ const DISPLAY_ONLY = new Set(["html", "image", "expression"]);
 const MAX_TEXT = 5_000;
 const MAX_COMMENT = 20_000;
 const MAX_OTHER_JSON = 20_000;
+/** Most entries of a repeating panel, whatever its own limit says. */
+const MAX_PANEL_ENTRIES = 20;
 
 const choiceOf = (item: any): FormChoice => ({
 	value: item?.value as string | number,
@@ -58,6 +66,7 @@ function questionInfo(q: any): FormQuestion {
 	const rateValues = Array.isArray(q.rateValues)
 		? q.rateValues.map((v: any) => (typeof v === "object" ? v.value : v))
 		: [];
+	const isPanel = q.getType() === "paneldynamic";
 	return {
 		name: String(q.name),
 		title: String(q.title || q.name),
@@ -70,6 +79,19 @@ function questionInfo(q: any): FormQuestion {
 		rateMax: Number(q.rateMax ?? 5),
 		rateValues,
 		hasOther: Boolean(q.hasOther || q.showOtherItem),
+		...(isPanel
+			? {
+					templateQuestions: (q.template?.questions ?? [])
+						.filter((tq: any) => !DISPLAY_ONLY.has(tq.getType()))
+						.map(questionInfo),
+					maxEntries: Math.min(
+						Number(q.maxPanelCount) > 0
+							? Number(q.maxPanelCount)
+							: MAX_PANEL_ENTRIES,
+						MAX_PANEL_ENTRIES,
+					),
+				}
+			: {}),
 	};
 }
 
@@ -147,6 +169,8 @@ function coerce(q: FormQuestion, value: unknown): unknown {
 			if (s === "false" || s === "off" || s === "no") return false;
 			throw new Error("must be yes or no");
 		}
+		case "paneldynamic":
+			return coercePanel(q, value);
 		case "rating": {
 			if (q.rateValues.length) {
 				const match = q.rateValues.find((v) => String(v) === String(value));
@@ -166,6 +190,46 @@ function coerce(q: FormQuestion, value: unknown): unknown {
 			return JSON.parse(json);
 		}
 	}
+}
+
+/**
+ * A repeating panel's entries: each validated against the panel's questions like a small
+ * form of its own (unknown keys dropped, required ones checked); empty entries are left out.
+ */
+function coercePanel(q: FormQuestion, value: unknown): unknown[] {
+	const raw = Array.isArray(value)
+		? value
+		: value && typeof value === "object"
+			? Object.values(value)
+			: null;
+	if (!raw) throw new Error("is not a valid answer");
+	const questions = q.templateQuestions ?? [];
+	const entries: Record<string, unknown>[] = [];
+	for (const item of raw) {
+		if (!item || typeof item !== "object" || Array.isArray(item))
+			throw new Error("is not a valid answer");
+		const input = item as Record<string, unknown>;
+		const entry: Record<string, unknown> = {};
+		for (const sub of questions) {
+			const v = input[sub.name];
+			if (isEmpty(v)) continue;
+			entry[sub.name] = coerce(sub, v);
+		}
+		if (Object.keys(entry).length === 0) continue;
+		for (const sub of questions)
+			if (sub.required && !(sub.name in entry))
+				throw new Error(
+					t("core.forms.panelEntryMissing", { title: sub.title }),
+				);
+		entries.push(entry);
+	}
+	if (entries.length > (q.maxEntries ?? MAX_PANEL_ENTRIES))
+		throw new Error(
+			t("core.forms.panelTooManyEntries", {
+				max: q.maxEntries ?? MAX_PANEL_ENTRIES,
+			}),
+		);
+	return entries;
 }
 
 /**
@@ -220,7 +284,14 @@ export function validateAnswers(
 					errors[info.name] = t("core.forms.isRequired", { title: info.title });
 				continue;
 			}
-			answers[info.name] = coerced[info.name];
+			const answer = coerced[info.name];
+			// A repeating panel whose entries were all empty counts as not answered.
+			if (isEmpty(answer)) {
+				if (info.required && !errors[info.name])
+					errors[info.name] = t("core.forms.isRequired", { title: info.title });
+				continue;
+			}
+			answers[info.name] = answer;
 			const other = input[`${info.name}-Comment`];
 			if (info.hasOther && !isEmpty(other)) {
 				try {
@@ -245,8 +316,24 @@ export function formatAnswer(
 	value: unknown,
 ): string {
 	if (value === null || value === undefined) return "";
-	if (Array.isArray(value))
+	if (Array.isArray(value)) {
+		const sub = question?.templateQuestions;
+		if (sub)
+			return value
+				.map((entry) =>
+					entry && typeof entry === "object"
+						? sub
+								.filter((q) => q.name in entry)
+								.map(
+									(q) =>
+										`${q.title}: ${formatAnswer(q, (entry as Record<string, unknown>)[q.name])}`,
+								)
+								.join(", ")
+						: formatAnswer(undefined, entry),
+				)
+				.join("; ");
 		return value.map((v) => formatAnswer(question, v)).join(", ");
+	}
 	if (typeof value === "boolean")
 		return value ? t("core.common.yes") : t("core.common.no");
 	if (typeof value === "string" || typeof value === "number") {

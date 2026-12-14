@@ -13,6 +13,7 @@ import { NotificationSettings } from "~theme/shared/NotificationSettings/Notific
 import { PrivacyBadge } from "~theme/shared/PrivacyBadge/PrivacyBadge";
 import { ProfileAvatarEdit } from "~theme/shared/ProfileAvatarEdit/ProfileAvatarEdit";
 import { ProfileDetailsEdit } from "~theme/shared/ProfileDetailsEdit/ProfileDetailsEdit";
+import { ProfileFields } from "~theme/shared/ProfileFields/ProfileFields";
 import { ProfileLocationEdit } from "~theme/shared/ProfileLocationEdit/ProfileLocationEdit";
 import { ProfileNameEdit } from "~theme/shared/ProfileNameEdit/ProfileNameEdit";
 import { ProfileFrame } from "./ProfileFrame";
@@ -81,36 +82,11 @@ export const ProfileSettingsView = component$<Props>((props) => {
 							/>
 						</div>
 					</div>
-					{props.affiliationEntries.length > 0 && (
-						<div class="rounded-lg border border-border bg-white p-4">
-							<div class="mb-3 flex items-center justify-between">
-								<h3 class="font-semibold text-text">
-									{t("theme.userProfile.relationsAffiliation")}
-								</h3>
-								{props.affiliationEditPath && (
-									<Link
-										href={props.affiliationEditPath}
-										class="text-sm font-medium text-primary hover:underline"
-									>
-										{t("theme.userProfile.edit")}
-									</Link>
-								)}
-							</div>
-							<dl class="space-y-2">
-								{props.affiliationEntries.map((entry) => (
-									<div
-										key={entry.question}
-										class="grid grid-cols-1 gap-1 md:grid-cols-3"
-									>
-										<dt class="text-sm text-text-muted">{entry.question}</dt>
-										<dd class="text-sm font-medium text-text-heading md:col-span-2">
-											{entry.answer}
-										</dd>
-									</div>
-								))}
-							</dl>
-						</div>
-					)}
+					<ProfileFields
+						fields={props.profileFields}
+						editPath={props.profileEditPath}
+						heading="h3"
+					/>
 				</section>
 
 				{/* Private: only the viewer sees these */}
@@ -151,12 +127,18 @@ export const ProfileSettingsView = component$<Props>((props) => {
 										key={submission.id}
 										class="rounded-lg border border-border bg-white p-4"
 									>
-										<a
-											href={submission.path}
-											class="font-medium text-primary hover:underline"
-										>
-											{submission.title}
-										</a>
+										{submission.path ? (
+											<a
+												href={submission.path}
+												class="font-medium text-primary hover:underline"
+											>
+												{submission.title}
+											</a>
+										) : (
+											<span class="font-medium text-text-heading">
+												{submission.title}
+											</span>
+										)}
 										<p class="mt-1 text-sm text-text-muted">
 											{t("theme.userProfile.submitted", {
 												submittedAt: formatDate(

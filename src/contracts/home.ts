@@ -8,7 +8,7 @@ import type {
 	PersonalUpdate,
 } from "~/contracts/notifications";
 import type { StreamItemData } from "~/contracts/stream";
-import type { BirthPeriodChoice } from "~/contracts/users";
+import type { BirthPeriodChoice, ProfileFieldData } from "~/contracts/users";
 
 /** The frame of the viewer's own pages: their tabs and their profile page. */
 export interface ProfileFrameData {
@@ -37,8 +37,10 @@ export interface ProfileSettingsData {
 	countryCode: string | null;
 	profilePictureUrl: string | null;
 	frame: ProfileFrameData;
-	affiliationEntries: { question: string; answer: string }[];
-	affiliationEditPath: string | null;
+	/** The person's own profile fields (#147): all their marked onboarding answers. */
+	profileFields: ProfileFieldData[];
+	/** Where they change those answers; null without an onboarding form. */
+	profileEditPath: string | null;
 	// Private: only the viewer sees these.
 	email: string | null;
 	birthPeriod: BirthPeriodChoice | null;
@@ -48,7 +50,8 @@ export interface ProfileSettingsData {
 		id: string;
 		title: string;
 		submittedAt: string;
-		path: string;
+		/** The survey's page; null for workflow forms (no public page). */
+		path: string | null;
 	}[];
 	notificationSettings: NotificationSetting[];
 }

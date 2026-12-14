@@ -118,6 +118,70 @@ export const ticketConfirmationNotification =
 		},
 	});
 
+export interface TicketsRefusedData extends Record<string, unknown> {
+	eventId: string;
+	/** The order whose payment is refunded. */
+	transactionId: string;
+}
+
+/**
+ * To the buyer: a payment arrived after their checkout had expired and the places are gone
+ * meanwhile, so no tickets are issued and the payment is refunded in full (#133). Required.
+ */
+export const ticketsRefusedNotification =
+	defineNotification<TicketsRefusedData>({
+		id: "events.tickets-refused",
+		label: t("events.notifications.ticketsRefused.label"),
+		channels: ["email"],
+		optional: false,
+		site: async (data) => {
+			const event = await eventsService.getById(data.eventId);
+			return event
+				? {
+						text: t("events.notifications.ticketsRefused.subject", {
+							title: event.title,
+						}),
+						href: await itemUrl("events:event", event),
+						ref: `events:event:${event.id}`,
+					}
+				: null;
+		},
+		render: {
+			async email(data, ctx) {
+				const event = await eventsService.getById(data.eventId);
+				if (!event) throw new Error(`Event ${data.eventId} not found`);
+				return {
+					subject: t("events.notifications.ticketsRefused.subject", {
+						title: event.title,
+					}),
+					react: createElement(NoticeEmail, {
+						baseUrl: ctx.appUrl,
+						recipientName:
+							ctx.recipient.name ?? t("events.notifications.fallbackName"),
+						title: t("events.notifications.ticketsRefused.title"),
+						subtitle: event.title,
+						paragraphs: [
+							t("events.notifications.ticketsRefused.body", {
+								title: event.title,
+								date: formatDate(event.startDate),
+							}),
+							t("events.notifications.ticketsRefused.refund", {
+								order: data.transactionId,
+							}),
+						],
+						quote: null,
+						buttonLabel: t("events.notifications.ticketsRefused.button"),
+						buttonUrl: new URL(
+							await itemUrl("events:event", event),
+							ctx.appUrl,
+						).toString(),
+						unsubscribeUrl: ctx.unsubscribeUrl,
+					}),
+				};
+			},
+		},
+	});
+
 export interface SaleAlertData extends Record<string, unknown> {
 	productName: string;
 	quantity: number;

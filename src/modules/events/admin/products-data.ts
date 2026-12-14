@@ -1,4 +1,5 @@
 import type { RequestEventLoader } from "@qwik.dev/router";
+import { groupPlacesTaken } from "../capacity";
 import { inventoryGroupsService } from "../services/inventory-groups";
 import { teamService } from "../services/team";
 import { requireAdminEvent } from "./event-guards";
@@ -32,17 +33,15 @@ export async function loadAdminProducts(event: RequestEventLoader) {
 		}
 	// A group's places are shared by its products: each sale (team tickets included) takes one.
 	for (const group of groups as Array<{
-		products?: Array<{ soldQuantity?: number }>;
+		products?: Array<{ soldQuantity?: number; heldQuantity?: number }>;
 		taken?: number;
 		salesStartDate?: string | null;
 		salesEndDate?: string | null;
 		salesStartInput?: string;
 		salesEndInput?: string;
 	}>) {
-		group.taken = (group.products ?? []).reduce(
-			(sum, p) => sum + (p.soldQuantity ?? 0),
-			0,
-		);
+		// Places held by unpaid checkouts are taken too until they are freed (#133).
+		group.taken = groupPlacesTaken(group.products);
 		group.salesStartInput = dateInput(group.salesStartDate);
 		group.salesEndInput = dateInput(group.salesEndDate);
 	}

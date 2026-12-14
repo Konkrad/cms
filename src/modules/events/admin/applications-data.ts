@@ -1,6 +1,7 @@
 import type { RequestEventLoader } from "@qwik.dev/router";
 import { reviews } from "~/core";
 import { applicationRef, applicationsCloseAt } from "../applications";
+import { groupPlacesTaken } from "../capacity";
 import { applicationsService } from "../services/applications";
 import { inventoryGroupsService } from "../services/inventory-groups";
 import { requireAdminEvent } from "./event-guards";
@@ -24,15 +25,9 @@ export async function loadAdminApplications(event: RequestEventLoader) {
 	const capacity = (
 		groups as unknown as Array<{
 			maxCapacity: number;
-			products?: Array<{ soldQuantity?: number }>;
+			products?: Array<{ soldQuantity?: number; heldQuantity?: number }>;
 		}>
-	).reduce(
-		(sum, g) =>
-			sum +
-			g.maxCapacity -
-			(g.products ?? []).reduce((s, p) => s + (p.soldQuantity ?? 0), 0),
-		0,
-	);
+	).reduce((sum, g) => sum + g.maxCapacity - groupPlacesTaken(g.products), 0);
 	return {
 		event: {
 			id: target.id,

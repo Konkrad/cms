@@ -10,6 +10,13 @@ import {
 	type TransactionStatus,
 	transactions,
 } from "../schema/transactions";
+import {
+	CapacityError,
+	type CapacityTx,
+	claimPlaces,
+	releaseHeld,
+	sellHeld,
+} from "./capacity";
 import { type OwnTicket, ownTicketEventColumns } from "./tickets";
 
 /** An order without who its tickets are for (participant emails stay server-side). */
@@ -40,6 +47,30 @@ async function moveStatus(
 	return updated.length === 1;
 }
 
+/** An order's line items as place claims, inside a transaction. */
+function itemsIn(tx: CapacityTx, id: string) {
+	return tx
+		.select({
+			productId: transactionItems.productId,
+			quantity: transactionItems.quantity,
+		})
+		.from(transactionItems)
+		.where(eq(transactionItems.transactionId, id))
+		.all();
+}
+
+function setStatus(
+	tx: CapacityTx,
+	id: string,
+	status: TransactionStatus,
+	paymentDate?: string,
+): void {
+	tx.update(transactions)
+		.set(paymentDate ? { status, paymentDate } : { status })
+		.where(eq(transactions.id, id))
+		.run();
+}
+
 export const transactionsService = {
 	async create(data: InsertTransaction): Promise<Transaction> {
 		const validated = insertTransactionSchema.parse(data);
@@ -60,7 +91,8 @@ export const transactionsService = {
 
 	/**
 	 * A pending order for a paid checkout: its line items at the DB prices and who the
-	 * tickets are for. Nothing is reserved; tickets are issued when the payment arrives.
+	 * tickets are for. Its places are held until the payment arrives, fails or expires;
+	 * throws `CapacityError` (and stores nothing) when they are no longer free (#133).
 	 */
 	async createPending(data: {
 		eventId: string;
@@ -70,7 +102,7 @@ export const transactionsService = {
 		/** The campaign channel the buyer came by, if any (#145). */
 		channel?: string | null;
 	}): Promise<Transaction> {
-		const transaction = await this.create({
+		const validated = insertTransactionSchema.parse({
 			eventId: data.eventId,
 			userId: data.userId,
 			channel: data.channel ?? null,
@@ -82,30 +114,45 @@ export const transactionsService = {
 			status: "pending",
 			participants: data.participants,
 		});
-		await db.insert(transactionItems).values(
-			data.items.map((item) => ({
-				id: crypto.randomUUID(),
-				transactionId: transaction.id,
-				productId: item.productId,
-				quantity: item.quantity,
-				unitPrice: item.unitPrice,
-				createdAt: new Date().toISOString(),
-			})),
-		);
-		return transaction;
+		const now = new Date().toISOString();
+		return db.transaction((tx) => {
+			claimPlaces(tx, data.items, "held");
+			const transaction = tx
+				.insert(transactions)
+				.values(validated as any)
+				.returning()
+				.get();
+			tx.insert(transactionItems)
+				.values(
+					data.items.map((item) => ({
+						id: crypto.randomUUID(),
+						transactionId: transaction.id,
+						productId: item.productId,
+						quantity: item.quantity,
+						unitPrice: item.unitPrice,
+						createdAt: now,
+					})),
+				)
+				.run();
+			return transaction;
+		});
 	},
 
-	/** Removes a pending order whose checkout could not be created. */
+	/** Removes a pending order whose checkout could not be created, and frees its places. */
 	async deletePending(id: string): Promise<void> {
-		const [pending] = await db
-			.select({ id: transactions.id })
-			.from(transactions)
-			.where(and(eq(transactions.id, id), eq(transactions.status, "pending")));
-		if (!pending) return;
-		await db
-			.delete(transactionItems)
-			.where(eq(transactionItems.transactionId, id));
-		await db.delete(transactions).where(eq(transactions.id, id));
+		db.transaction((tx) => {
+			const pending = tx
+				.select({ id: transactions.id })
+				.from(transactions)
+				.where(and(eq(transactions.id, id), eq(transactions.status, "pending")))
+				.get();
+			if (!pending) return;
+			releaseHeld(tx, itemsIn(tx, id));
+			tx.delete(transactionItems)
+				.where(eq(transactionItems.transactionId, id))
+				.run();
+			tx.delete(transactions).where(eq(transactions.id, id)).run();
+		});
 	},
 
 	async setPaymentId(id: string, paymentId: string): Promise<void> {
@@ -123,16 +170,55 @@ export const transactionsService = {
 			.where(eq(transactionItems.transactionId, id));
 	},
 
-	/** Pending (or canceled: a late payment) → paid. */
-	markPaid(id: string, now: Date): Promise<boolean> {
-		return moveStatus(id, ["pending", "canceled"], "paid", {
-			paymentDate: now.toISOString(),
+	/**
+	 * The payment of an order arrived (#133). Pending → paid: its held places become sold.
+	 * Canceled (a late payment after the checkout expired) → paid only while its places are
+	 * still free; otherwise → refunded without tickets, and the caller refunds the money.
+	 * `changed` says whether this call moved the order. Safe to repeat.
+	 */
+	async confirmPaid(
+		id: string,
+		now: Date,
+	): Promise<{ outcome: "paid" | "refused"; changed: boolean }> {
+		return db.transaction((tx) => {
+			const order = tx
+				.select({ status: transactions.status })
+				.from(transactions)
+				.where(eq(transactions.id, id))
+				.get();
+			if (!order) throw new Error(`Order ${id} not found`);
+			if (order.status === "paid") return { outcome: "paid", changed: false };
+			if (order.status === "refunded")
+				return { outcome: "refused", changed: false };
+			const items = itemsIn(tx, id);
+			if (order.status === "pending") sellHeld(tx, items);
+			else {
+				try {
+					claimPlaces(tx, items, "sold");
+				} catch (error) {
+					if (!(error instanceof CapacityError)) throw error;
+					setStatus(tx, id, "refunded");
+					return { outcome: "refused", changed: true };
+				}
+			}
+			setStatus(tx, id, "paid", now.toISOString());
+			return { outcome: "paid", changed: true };
 		});
 	},
 
-	/** Pending → canceled (the checkout failed or expired). */
-	cancelPending(id: string): Promise<boolean> {
-		return moveStatus(id, ["pending"], "canceled");
+	/** Pending → canceled (the checkout failed or expired); its held places are freed. */
+	async cancelPending(id: string): Promise<boolean> {
+		return db.transaction((tx) => {
+			const moved = tx
+				.update(transactions)
+				.set({ status: "canceled" })
+				.where(and(eq(transactions.id, id), eq(transactions.status, "pending")))
+				.returning({ id: transactions.id })
+				.all();
+			if (moved.length === 0) return false;
+			releaseHeld(tx, itemsIn(tx, id));
+			return true;
+		});
 	},
 
 	/** Paid → refunded. */

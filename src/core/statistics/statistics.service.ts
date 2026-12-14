@@ -3,6 +3,7 @@ import { articles } from "~/core/content/schema/articles";
 import { notes } from "~/core/content/schema/notes";
 import { db } from "~/core/db/connection";
 import { formatCountry } from "~/core/i18n";
+import { isMembershipActive } from "~/core/memberships/memberships.service";
 import { userMemberships } from "~/core/memberships/schema";
 import { type Scope, scopeMemberships } from "~/core/scopes/schema/scopes";
 import { scopesService } from "~/core/scopes/scopes.service";
@@ -173,14 +174,24 @@ async function profilesOf(userIds: readonly string[]) {
 	);
 }
 
+/** The tier each person holds now (an expired membership counts as none). */
 async function tiersOf(userIds: readonly string[]) {
 	const rows = await inChunks(userIds, (chunk) =>
 		db
-			.select({ userId: userMemberships.userId, tier: userMemberships.tier })
+			.select({
+				userId: userMemberships.userId,
+				tier: userMemberships.tier,
+				expiresAt: userMemberships.expiresAt,
+			})
 			.from(userMemberships)
 			.where(inArray(userMemberships.userId, chunk)),
 	);
-	return new Map(rows.map((r) => [r.userId, r.tier]));
+	const now = new Date();
+	return new Map(
+		rows
+			.filter((r) => isMembershipActive(r, now))
+			.map((r) => [r.userId, r.tier]),
+	);
 }
 
 export const statisticsService = {

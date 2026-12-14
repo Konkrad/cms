@@ -19,7 +19,9 @@ import { type Article, articles } from "~/core/content/schema/articles";
 import { tombstonesService } from "~/core/content/tombstones.service";
 import { db } from "~/core/db/connection";
 import { t } from "~/core/i18n";
+import { redirectsService } from "~/core/router/redirects.service";
 import { searchIndexService } from "~/core/search/search-index.service";
+import { slugify, uniqueSlug } from "~/core/shared/slug";
 import {
 	type PublicUser,
 	publicUserColumns,
@@ -59,6 +61,32 @@ function cleanImage(key: string | null | undefined): string | null {
 	if (!isArticleImageKey(clean))
 		throw new ContentInputError(t("core.content.invalidArticleImage"));
 	return clean;
+}
+
+/** `base`, or `base-2`, … : the first slug no other article of the scope has. */
+async function freeSlug(
+	scopeId: string,
+	title: string,
+	exceptId?: string,
+): Promise<string> {
+	return uniqueSlug(slugify(title) || "article", async (slug) => {
+		const taken = await db.query.articles.findFirst({
+			where: { scopeId, slug },
+			columns: { id: true },
+		});
+		return Boolean(taken && taken.id !== exceptId);
+	});
+}
+
+/** The public path of an article with this slug (null: its id) in its scope. */
+async function articlePath(article: {
+	id: string;
+	scopeId: string;
+	slug: string | null;
+}): Promise<string> {
+	// Imported on use: the reference registry imports this service.
+	const { itemUrl } = await import("~/core/registry/refs");
+	return itemUrl("core:article", article);
 }
 
 /**
@@ -180,16 +208,21 @@ export const articlesService = {
 	},
 
 	/** Owning scope, title and visibility of the articles with these ids (reference resolution). */
-	async locate(
-		ids: readonly string[],
-	): Promise<
-		Array<{ id: string; scopeId: string; title: string; visibility: string }>
+	async locate(ids: readonly string[]): Promise<
+		Array<{
+			id: string;
+			scopeId: string;
+			slug: string | null;
+			title: string;
+			visibility: string;
+		}>
 	> {
 		if (!ids.length) return [];
 		return db
 			.select({
 				id: articles.id,
 				scopeId: articles.scopeId,
+				slug: articles.slug,
 				title: articles.title,
 				visibility: articles.visibility,
 			})
@@ -197,15 +230,42 @@ export const articlesService = {
 			.where(inArray(articles.id, [...ids]));
 	},
 
+	/**
+	 * The id of the article a URL names in a scope: the scope's article with that slug, else the
+	 * article with that id (articles without a slug, old `/articles/<id>` links), else the only
+	 * article anywhere with that slug. The page then redirects to the canonical URL.
+	 */
+	async findByParam(scopeId: string, param: string): Promise<string | null> {
+		const inScope = await db.query.articles.findFirst({
+			where: { scopeId, slug: param },
+			columns: { id: true },
+		});
+		if (inScope) return inScope.id;
+		const byId = await db.query.articles.findFirst({
+			where: { id: param },
+			columns: { id: true },
+		});
+		if (byId) return byId.id;
+		const bySlug = await db.query.articles.findMany({
+			where: { slug: param },
+			columns: { id: true },
+			limit: 2,
+		});
+		return bySlug.length === 1 ? bySlug[0].id : null;
+	},
+
 	/** Published public articles whose title or text contains `query`, newest first (link picker). */
 	async searchPublic(
 		query: string,
 		limit: number,
-	): Promise<Array<{ id: string; scopeId: string; title: string }>> {
+	): Promise<
+		Array<{ id: string; scopeId: string; slug: string | null; title: string }>
+	> {
 		return db
 			.select({
 				id: articles.id,
 				scopeId: articles.scopeId,
+				slug: articles.slug,
 				title: articles.title,
 			})
 			.from(articles)
@@ -237,6 +297,11 @@ export const articlesService = {
 		await checkVisibility(input.authorId, input.scopeId, input.visibility);
 		const subject = await validateSubject(input.subjectType, input.subjectId);
 		const now = new Date().toISOString();
+		const slug = await freeSlug(input.scopeId, title);
+		// An old address redirected away from here is an article again.
+		await redirectsService.release(
+			await articlePath({ id: "", scopeId: input.scopeId, slug }),
+		);
 		const [row] = await db
 			.insert(articles)
 			.values({
@@ -244,6 +309,7 @@ export const articlesService = {
 				scopeId: input.scopeId,
 				...subject,
 				title,
+				slug,
 				featuredImage,
 				body: await cleanArticleBody(input.body),
 				visibility: input.visibility,
@@ -272,7 +338,12 @@ export const articlesService = {
 		const current = await db.query.articles.findFirst({ where: { id } });
 		if (!current) return undefined;
 		const changes: Partial<Article> = { updatedAt: new Date().toISOString() };
-		if (input.title !== undefined) changes.title = cleanTitle(input.title);
+		if (input.title !== undefined) {
+			changes.title = cleanTitle(input.title);
+			// The address follows the title; an article from before slugs gets one now.
+			if (changes.title !== current.title || current.slug === null)
+				changes.slug = await freeSlug(current.scopeId, changes.title, id);
+		}
 		if (input.featuredImage !== undefined)
 			changes.featuredImage = cleanImage(input.featuredImage);
 		if (input.body !== undefined)
@@ -292,6 +363,12 @@ export const articlesService = {
 			.where(eq(articles.id, id))
 			.returning();
 		if (!row) return row;
+		// A changed address: the old one (bookmarks, links elsewhere) redirects to the new one.
+		if (row.slug !== current.slug) {
+			const to = await articlePath(row);
+			await redirectsService.release(to);
+			await redirectsService.add(await articlePath(current), to);
+		}
 		const next = await reviewAfterEdit("article", current, row, editorId);
 		let result = row;
 		if (next === "publish") result = (await this.publish(row.id)) ?? row;

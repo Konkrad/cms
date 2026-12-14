@@ -17,6 +17,7 @@ import type {
 	ParticipantSlotInput,
 } from "~theme/routes/events/checkout/types";
 import { ApplicationError, applyToEvent } from "./applications";
+import { channelOf } from "./channel";
 import type { TicketConfirmationData } from "./emails";
 import { isValidEmail } from "./participant-validation";
 import { canViewEvent, eventIdOf } from "./public-event";
@@ -68,7 +69,12 @@ export const useUpdateParticipation = routeAction$(
 			});
 		}
 
-		await participationService.upsert(userData.id, eventId, data.status);
+		await participationService.upsert(
+			userData.id,
+			eventId,
+			data.status,
+			channelOf(event),
+		);
 
 		if (external) return { success: true };
 
@@ -330,6 +336,7 @@ export const useCreateCheckoutSession = routeAction$(
 						productId: item.productId,
 						eventId,
 						buyerId: user.id,
+						channel: channelOf(event),
 					});
 
 					const participantSlots = item.participantUnits?.[i] || [];
@@ -376,6 +383,7 @@ export const useCreateCheckoutSession = routeAction$(
 			eventId,
 			eventUrl: await itemUrl("events:event", eventData),
 			userId: user.id,
+			channel: channelOf(event),
 			items: normalizedItems.map((item) => ({
 				productId: item.productId,
 				quantity: item.quantity,

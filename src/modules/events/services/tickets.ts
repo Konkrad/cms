@@ -345,6 +345,8 @@ export const ticketsService = {
 		productId: string;
 		eventId: string;
 		buyerId: string;
+		/** The campaign channel the buyer came by, if any (#145). */
+		channel?: string | null;
 	}): Promise<Ticket> {
 		// A free order: paid at once, without a payment.
 		const { transactionsService } = await import("./transactions");
@@ -353,6 +355,7 @@ export const ticketsService = {
 			eventId: data.eventId,
 			totalAmount: 0,
 			transactionFee: 0,
+			channel: data.channel ?? null,
 		});
 
 		// Create the ticket

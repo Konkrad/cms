@@ -592,5 +592,16 @@
 	"events.teamInvite.invalid": "This invitation is no longer valid.",
 	"events.teamInvite.otherAccount": "This invitation was sent to another email address. Log out and open the link again.",
 	"events.teamInvite.full": "There is no place left for your team ticket. Please contact the organisers.",
-	"events.views.teamInvite": "Team invitation"
+	"events.views.teamInvite": "Team invitation",
+	"events.admin.statistics.channels": "Channels",
+	"events.admin.statistics.channelsIntro": "Which channel brings people who buy. Links with a channel code (?utm_source=instagram) remember the channel for 7 days, and it is stored with the person's first yes, maybe or order; nothing is stored for people who only look. Each person counts for the channel of their first step. Channels with fewer than 5 people are merged.",
+	"events.admin.statistics.channel": "Channel",
+	"events.admin.statistics.channelDirect": "Direct / unknown",
+	"events.admin.statistics.channelOther_one": "Other ({count} channel)",
+	"events.admin.statistics.channelOther_other": "Other ({count} channels)",
+	"events.admin.statistics.fewerThan": "fewer than {min}",
+	"events.admin.statistics.noChannelsYet": "Nobody has come by a link with a channel code yet.",
+	"events.admin.statistics.linkForChannel": "Link for a channel",
+	"events.admin.statistics.copyLink": "Copy link",
+	"events.admin.statistics.linkCopied": "Copied"
 }

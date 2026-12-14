@@ -10,6 +10,8 @@ code:
   - src/modules/events/services/participation.ts
   - src/modules/events/admin/statistics.tsx
   - src/modules/events/admin/SalesFunnelChart.tsx
+  - src/modules/events/admin/ChannelFunnelSection.tsx
+  - src/modules/events/channel.ts
   - src/core/registry/statistics.ts
   - src/modules/qualifications/service.ts
 tags: [admin, statistics]
@@ -70,6 +72,7 @@ flowchart TD
 - **Came / took part** = on a scanned ticket, joined through their personal link, or marked by an organiser ([[rsvp-and-check-in]]). In person = scanned, or marked at an in-person or hybrid event; online = joined through the link, or marked at an online event. Birth period, gender, tier and home chapter only count people with an account.
 - **By qualification** counts approved qualifications only; someone with two counts in both groups.
 - **Interest to purchase** counts people with an account, each from their first step: **interested** = said yes or maybe (joining the waitlist before ticket sales open is a maybe), or started a checkout; **started a checkout** = has any order, paid or not; **bought** = has a paid order (refunded ones no longer count). Each step is part of the one before. Interest counts from the first yes or maybe, which is kept when the answer changes (buying turns a maybe into a yes); answers given before 2026-11-29, when that date started to be kept, count from the day they were last changed. The days run from the first interest to the event's start (or today, if it has not started), and on to the last purchase after it; at most the last 12 months of that.
+- **By channel:** links to an event can carry a channel code (`?utm_source=instagram`). Following one remembers the channel's name for 7 days in a cookie that holds nothing else (a newer link replaces it); it is stored with the person's first yes or maybe and with their orders, never for people who only look. Each person counts for the channel of their first step (first yes or maybe, or first order). Names are lower-cased and kept to letters, digits, `-` and `_`, so "Instagram" and "instagram" are one channel. Channels with fewer than 5 interested people are merged into "Other"; people without a code are "Direct / unknown"; a row with fewer than 5 people shows no numbers. The page also builds a link for a channel, so organisers use the same codes.
 
 ## Decisions
 - 2026-11: three levels (site, chapter, event) in the admin area. No page views or visitor tracking in the CMS: that is left to a third-party tool.
@@ -86,4 +89,6 @@ flowchart TD
 - 2026-11: later, not now: a +1 on free-event RSVPs and a standard feedback email after events.
 - 2026-11: sales over time and lost prospects in one chart rather than two (#59): cumulative counts of interested, checkout and bought per day, nested, so the gaps between the areas are the people lost at each step. Only people with an account count, since an order always has one and an answer needs one.
 - **Open:** add how long people have been members.
+- 2026-12: which channel brings buyers is counted from campaign codes on links, not from visits or the referring page (social apps often strip it), and only for people who take part anyway (#145). The channel of the first step counts, because that is where the person first heard of the event.
+- **Open:** the channel cookie must be named in the site's privacy policy; the campaign name (`utm_campaign`) is not used yet.
 - 2026-11: the date of a person's first yes or maybe is kept, so a waitlisted buyer counts as interested from the day they joined the waitlist, not the day they bought. Older answers are not back-filled.

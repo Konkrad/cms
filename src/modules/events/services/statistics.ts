@@ -5,6 +5,7 @@ import {
 	db,
 	getRootScope,
 	lastMonths,
+	MIN_GROUP_SIZE,
 	moduleSettings,
 	type PeopleBreakdownResult,
 	peopleBreakdowns,
@@ -83,6 +84,107 @@ export interface EventStatistics {
 	funnel: SalesFunnel;
 	/** The funnel per day, cumulative (empty when nobody started a checkout). */
 	timeline: SalesDay[];
+	/**
+	 * The funnel per campaign channel (a link's `utm_source`), by the channel of each person's
+	 * first step; empty when nobody came by a channel.
+	 */
+	channels: ChannelFunnel[];
+}
+
+/**
+ * One channel's funnel. `channel`: the stored name, `null` for direct or unknown, `"*other"`
+ * for the channels merged because fewer than `MIN_GROUP_SIZE` people came by each (`groups`
+ * of them). Counts are null when the row has fewer than `MIN_GROUP_SIZE` interested people.
+ */
+export interface ChannelFunnel {
+	channel: string | null;
+	interested: number | null;
+	checkout: number | null;
+	bought: number | null;
+	groups?: number;
+}
+
+/** The merged row of small channels. */
+export const OTHER_CHANNELS = "*other";
+
+/**
+ * The sales funnel per campaign channel. A person's channel is the one of their first step
+ * (their first yes or maybe, or their first order, whichever came first; at the same moment the
+ * one with a channel). Channels with fewer than `MIN_GROUP_SIZE` interested people are merged
+ * into one "other" row; the direct row (no channel) comes last.
+ */
+export function funnelByChannel(
+	rsvps: ReadonlyArray<{
+		userId: string;
+		status: string;
+		updatedAt: string;
+		interestedAt: string | null;
+		channel: string | null;
+	}>,
+	orders: ReadonlyArray<{
+		userId: string;
+		status: string;
+		createdAt: string;
+		channel: string | null;
+	}>,
+	min: number = MIN_GROUP_SIZE,
+): ChannelFunnel[] {
+	const first = new Map<string, { at: string; channel: string | null }>();
+	const step = (userId: string, at: string, channel: string | null) => {
+		const prev = first.get(userId);
+		if (!prev || at < prev.at || (at === prev.at && !prev.channel && channel))
+			first.set(userId, { at, channel });
+	};
+	for (const r of rsvps)
+		if (r.status === "yes" || r.status === "maybe")
+			step(r.userId, r.interestedAt ?? r.updatedAt, r.channel);
+	for (const o of orders) step(o.userId, o.createdAt, o.channel);
+	if (![...first.values()].some((f) => f.channel)) return [];
+
+	const checkout = new Set(orders.map((o) => o.userId));
+	const bought = new Set(
+		orders.filter((o) => o.status === "paid").map((o) => o.userId),
+	);
+	const rows = new Map<
+		string | null,
+		{ interested: number; checkout: number; bought: number }
+	>();
+	for (const [userId, { channel }] of first) {
+		const row = rows.get(channel) ?? { interested: 0, checkout: 0, bought: 0 };
+		row.interested++;
+		if (checkout.has(userId)) row.checkout++;
+		if (bought.has(userId)) row.bought++;
+		rows.set(channel, row);
+	}
+	const named: ChannelFunnel[] = [];
+	const other = { interested: 0, checkout: 0, bought: 0, groups: 0 };
+	for (const [channel, row] of rows) {
+		if (channel === null) continue;
+		if (row.interested >= min) named.push({ channel, ...row });
+		else {
+			other.interested += row.interested;
+			other.checkout += row.checkout;
+			other.bought += row.bought;
+			other.groups++;
+		}
+	}
+	named.sort(
+		(a, b) =>
+			(b.interested ?? 0) - (a.interested ?? 0) ||
+			(a.channel ?? "").localeCompare(b.channel ?? ""),
+	);
+	const hideSmall = (row: ChannelFunnel): ChannelFunnel =>
+		(row.interested ?? 0) < min
+			? { ...row, interested: null, checkout: null, bought: null }
+			: row;
+	const direct = rows.get(null);
+	return [
+		...named,
+		...(other.groups > 0
+			? [hideSmall({ channel: OTHER_CHANNELS, ...other })]
+			: []),
+		...(direct ? [hideSmall({ channel: null, ...direct })] : []),
+	];
 }
 
 export interface SalesFunnel {
@@ -558,6 +660,7 @@ export const eventStatisticsService = {
 						status: participationStatus.status,
 						updatedAt: participationStatus.updatedAt,
 						interestedAt: participationStatus.interestedAt,
+						channel: participationStatus.channel,
 					})
 					.from(participationStatus)
 					.where(eq(participationStatus.eventId, event.id)),
@@ -599,6 +702,7 @@ export const eventStatisticsService = {
 						status: transactions.status,
 						createdAt: transactions.createdAt,
 						paymentDate: transactions.paymentDate,
+						channel: transactions.channel,
 					})
 					.from(transactions)
 					.where(eq(transactions.eventId, event.id)),
@@ -654,6 +758,7 @@ export const eventStatisticsService = {
 			past: event.endDate < now.toISOString(),
 			rsvp,
 			...salesFunnel(rsvpRows, orders, event.startDate, now),
+			channels: funnelByChannel(rsvpRows, orders),
 			paidOrders: paid.length,
 			ticketsIssued: eventTickets.length,
 			ticketsScanned: eventTickets.filter((t) => t.scannedAt).length,

@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
+import { frontmatterValue, inShort } from "../../scripts/promo-features";
 
 // Feature notes (`<area>/features/*.md`, CLAUDE.md § Feature notes) stay next to the code they
 // describe: every `code:` path must exist and every [[link]] must name another note.
@@ -76,5 +77,22 @@ describe("feature notes", () => {
 			const links = [...source.matchAll(/\[\[([^\]|#]+)/g)].map((m) => m[1]);
 			expect(links.filter((l) => !names.includes(l))).toEqual([]);
 		});
+
+		// Public notes go to the marketing site: an "In short" text for visitors and, when
+		// named, a recording that exists (scripts/promo-videos/<video>.spec.ts).
+		if (frontmatterValue(source, "public") === "true") {
+			it(`${rel}: has an "In short" text and an existing recording`, () => {
+				expect(inShort(source), "add a ## In short section").not.toBe("");
+				expect(inShort(source)).not.toMatch(/\[\[/);
+				const video = frontmatterValue(source, "video");
+				if (video)
+					expect(
+						existsSync(
+							join(root, "scripts", "promo-videos", `${video}.spec.ts`),
+						),
+						`no recording scripts/promo-videos/${video}.spec.ts`,
+					).toBe(true);
+			});
+		}
 	}
 });

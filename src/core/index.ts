@@ -141,6 +141,7 @@ export {
 	getCurrentUserData,
 	getServerSession,
 	requireAuth,
+	signInVerifiedEmail,
 } from "~/core/auth/server-auth";
 export { buildProfileUrl } from "~/core/users/format";
 // Schema references modules need to relate to core tables (also in ./schema).

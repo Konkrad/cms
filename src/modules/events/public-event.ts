@@ -26,6 +26,7 @@ import {
 	applicationsOpen,
 } from "./applications";
 import { groupPlacesTaken } from "./capacity";
+import { rememberChannel } from "./channel";
 import { ownJoinUrl } from "./public-join";
 import { CHECKOUT_CONTEXT } from "./requirements";
 import { applicationsService } from "./services/applications";
@@ -160,6 +161,8 @@ export async function loadEventPage(
 ): Promise<EventPageData> {
 	// The page shows the visitor's RSVP and login state: never serve it from a shared cache.
 	requestEvent.cacheControl({ noCache: true });
+	// A link with a campaign code (`?utm_source=`): remember the channel for a few days.
+	rememberChannel(requestEvent);
 
 	const viewable = await getViewableEvent(requestEvent, param);
 	if (!viewable) {

@@ -626,5 +626,16 @@
 	"theme.home.overdue": "Overdue",
 	"theme.home.yourProfile": "Your profile",
 	"theme.home.yourProfileIntro": "Members of your communities see your picture, name, location and affiliation on your profile page.",
-	"theme.navigation.settings": "Settings"
+	"theme.navigation.settings": "Settings",
+	"theme.teamInvite.organiser": "an organiser",
+	"theme.teamInvite.volunteer": "a volunteer",
+	"theme.teamInvite.speaker": "a speaker",
+	"theme.teamInvite.crew": "crew",
+	"theme.teamInvite.invalid": "This invitation is no longer valid. It may have been accepted, withdrawn or replaced by a newer one, or it has expired.",
+	"theme.teamInvite.intro": "You're invited to join this event's team as {role}.",
+	"theme.teamInvite.ticket": "It comes with a free ticket: {ticketType}.",
+	"theme.teamInvite.otherAccount": "This invitation was sent to another email address than the one you're logged in with. Log out and open the link again to accept it.",
+	"theme.teamInvite.createsAccount": "Accepting logs you in with the address this invitation was sent to, and creates your account if you don't have one yet.",
+	"theme.teamInvite.accept": "Accept the invitation",
+	"theme.teamInvite.toEvent": "To the event page"
 }

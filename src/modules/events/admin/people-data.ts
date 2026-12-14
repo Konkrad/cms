@@ -1,7 +1,7 @@
 import type { RequestEventLoader } from "@qwik.dev/router";
 import type { TeamRole } from "../schema/event-organizers";
 import { participationService } from "../services/participation";
-import { teamService } from "../services/team";
+import { teamInvitesService, teamService } from "../services/team";
 import { requireAdminEvent } from "./event-guards";
 
 const fullName = (u: { name: string; familyName: string }) =>
@@ -24,7 +24,7 @@ const showHref = (url: URL, show: PeopleShow) => {
  * then everyone signed up (a ticket or a "yes"): whether they came and how, their food
  * preference and photo consent; how many said "maybe" or "no"; and, for whoever may change the
  * team, the ticket types a team ticket
- * can come from, with their places left. The list is filtered by name
+ * can come from, with their places left, and the open email invitations. The list is filtered by name
  * (`?search=`) and by whether people came (`?show=came|notYet`); the counts are of everyone.
  */
 export async function loadAdminPeople(event: RequestEventLoader) {
@@ -37,11 +37,13 @@ export async function loadAdminPeople(event: RequestEventLoader) {
 	const show: PeopleShow = PEOPLE_SHOW.includes(showParam as PeopleShow)
 		? (showParam as PeopleShow)
 		: "all";
-	const [signedUp, summary, members, ticketTypes] = await Promise.all([
+	const [signedUp, summary, members, ticketTypes, invites] = await Promise.all([
 		participationService.signedUpWithRequirementValues(target.id),
 		participationService.getSummary(target.id),
 		teamService.list(target.id),
 		canEditTeam ? teamService.ticketTypes(target.id) : [],
+		// The invited addresses: only for whoever may change the team.
+		canEditTeam ? teamInvitesService.pendingWithEmails(target.id) : [],
 	]);
 	const team: { id: string; name: string; role: "creator" | TeamRole }[] = [
 		{
@@ -116,6 +118,7 @@ export async function loadAdminPeople(event: RequestEventLoader) {
 		maybe: summary.maybe,
 		no: summary.no,
 		canEditTeam,
+		invites,
 		ticketTypes: ticketTypes.map((t) => ({
 			id: t.id,
 			name: t.name,

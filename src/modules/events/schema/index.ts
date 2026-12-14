@@ -3,6 +3,7 @@ import { eventApplications } from "./event-applications";
 import { eventAttendance, eventJoinLinks } from "./event-attendance";
 import { eventOrganizers } from "./event-organizers";
 import { eventPhotos } from "./event-photos";
+import { eventTeamInvites } from "./event-team-invites";
 import { events } from "./events";
 import { inventoryGroups } from "./inventory-groups";
 import { participationStatus } from "./participation-status";
@@ -16,6 +17,7 @@ export * from "./event-applications";
 export * from "./event-attendance";
 export * from "./event-organizers";
 export * from "./event-photos";
+export * from "./event-team-invites";
 export * from "./events";
 export * from "./inventory-groups";
 export * from "./participation-status";
@@ -39,6 +41,7 @@ export default defineModuleSchema({
 		eventAttendance,
 		eventJoinLinks,
 		eventOrganizers,
+		eventTeamInvites,
 		eventApplications,
 	},
 	relations: (r) => ({

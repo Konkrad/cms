@@ -1,0 +1,105 @@
+# Records the promo screen videos (scripts/promo-videos/, `npm run promo-videos`) and exports
+# the public part of the feature notes (`npm run promo-features`) for the marketing site.
+# Both are kept as one artifact: promo-site takes the .mp4 files and features.json from it.
+# Recording needs the same services as the e2e job; it cannot run in a sandbox without Docker.
+name: Promo videos
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Monthly, so the videos follow the UI without anyone remembering to re-record.
+    - cron: "0 4 1 * *"
+
+permissions:
+  contents: read
+
+jobs:
+  record:
+    # Playwright 1.60 has no Chromium for Ubuntu 26.04, which ubuntu-latest now is.
+    runs-on: ubuntu-24.04
+    env:
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+      # A dev server: the payment webhook's handler runs from the scheduler, which only starts
+      # outside "test".
+      NODE_ENV: development
+      APP_NAME: Community Hub
+      MAGIC_LINK_SECRET: promo
+      SMTP_HOST: localhost
+      SMTP_PORT: "1025"
+      SMTP_FROM: hello@example.com
+      AWS_REGION: us-east-1
+      AWS_ENDPOINT: http://localhost:4566
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: testtest
+      S3_BUCKET: promo
+      # Pictures (faces, event photos) are shown straight from the bucket; the seed creates it.
+      VITE_S3_BASE_URL: http://localhost:4566/promo
+      STRIPE_SECRET_KEY: sk_test_123
+      STRIPE_WEBHOOK_SECRET: whsec_test
+      STRIPE_API_BASE_URL: http://localhost:12111
+      TELEGRAM_BOT_TOKEN: test
+      TELEGRAM_CHANNEL_ID: test
+      ALTCHA_HMAC_KEY: test
+    services:
+      floci:
+        image: floci/floci:2.5.0
+        ports:
+          - 4566:4566
+      mailpit:
+        image: axllent/mailpit:latest
+        ports:
+          - 8025:8025
+          - 1025:1025
+        env:
+          MP_SMTP_AUTH_ACCEPT_ANY: 1
+          MP_SMTP_AUTH_ALLOW_INSECURE: 1
+      stripe-mock:
+        image: stripe/stripe-mock:latest
+        ports:
+          - 12111:12111
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browsers and ffmpeg
+        run: |
+          npx playwright install --with-deps chromium
+          sudo apt-get install -y --no-install-recommends ffmpeg
+
+      # Seeds its own database (playwright.promo.config.ts), then records each spec in turn.
+      - name: Record
+        run: npm run promo-videos
+
+      - name: Convert to MP4 and export the public feature notes
+        run: |
+          set -euo pipefail
+          mkdir -p promo
+          for webm in scripts/promo-videos/output/videos/*.webm; do
+            name="$(basename "$webm" .webm)"
+            ffmpeg -v error -y -i "$webm" -c:v libx264 -pix_fmt yuv420p \
+              -crf 23 -movflags +faststart -an "promo/${name}.mp4"
+          done
+          npm run --silent promo-features -- promo/features.json
+          ls -l promo
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: promo-videos
+          path: promo/
+          retention-days: 90
+
+      - name: Keep the failed recordings
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: promo-videos-failed
+          path: scripts/promo-videos/output/
+          retention-days: 7

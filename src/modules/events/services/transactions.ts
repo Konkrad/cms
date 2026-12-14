@@ -99,10 +99,13 @@ export const transactionsService = {
 		userId: string;
 		items: Array<{ productId: string; quantity: number; unitPrice: number }>;
 		participants: PendingParticipants[];
+		/** The campaign channel the buyer came by, if any (#145). */
+		channel?: string | null;
 	}): Promise<Transaction> {
 		const validated = insertTransactionSchema.parse({
 			eventId: data.eventId,
 			userId: data.userId,
+			channel: data.channel ?? null,
 			totalAmount: data.items.reduce(
 				(sum, item) => sum + item.unitPrice * item.quantity,
 				0,

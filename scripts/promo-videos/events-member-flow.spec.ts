@@ -1,11 +1,12 @@
 import crypto from "node:crypto";
-import Stripe from "stripe";
 import {
 	createDbSession,
+	getPaymentsBySubject,
 	getUserIdByEmail,
 	openDb,
 	test,
 } from "../../tests/fixtures";
+import { signedCheckoutEvent } from "../../tests/utils/stripe-webhook";
 import {
 	glideCheck,
 	glideClick,
@@ -14,10 +15,20 @@ import {
 	smoothScrollIntoView,
 } from "./cursor";
 import { beat } from "./pace";
+import { closeAndSaveVideo } from "./video";
 
 const EVENT_TITLE = "Class of 2016 Reunion Dinner";
 const PRODUCT_NAME = "Reunion Dinner Ticket";
-const PRODUCT_PRICE = 65;
+
+/** A plain stand-in for the provider's hosted checkout page. */
+const PROVIDER_PAGE = `<html><head><meta charset="utf-8"></head><body style="font-family:system-ui;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;background:#f6f8fa"><div style="text-align:center"><p style="color:#555">Secure payment</p><h1 style="font-weight:600">Reunion Dinner Ticket × 2</h1><p style="font-size:1.5rem">€130.00</p></div></body></html>`;
+
+/** The newest payment for the event's tickets (the checkout just started). */
+function latestPayment(eventId: string) {
+	const [payment] = getPaymentsBySubject(`events:event:${eventId}`);
+	if (!payment) throw new Error("No payment was created for the checkout");
+	return payment;
+}
 
 // Elena, Marcus, Sofia, Tariq, and Noah — already-onboarded members "already
 // going" to the reunion before Maya even opens the page. Seeded here (not in
@@ -38,9 +49,8 @@ const BACKGROUND_ATTENDEE_EMAILS = [
 // events-admin-flow.spec.ts — run that one first), sees who's already going,
 // buys 2 tickets, searches for and adds a friend as her second participant,
 // answers her food preference and photo consent live (first time through
-// checkout), and pays via the real Stripe checkout flow (stripe-mock in test
-// mode — see tests/e2e/tickets.spec.ts for the same pattern this is adapted
-// from).
+// checkout), and pays: the hosted checkout is a stand-in page and the payment
+// arrives as a signed webhook, as in tests/e2e/tickets.spec.ts.
 // Not a CI test — run standalone via `npm run promo-videos` (see
 // playwright.promo.config.ts). Re-run after UI changes to the checkout flow
 // to refresh the clip.
@@ -50,8 +60,8 @@ test("member buys tickets and brings a friend to the reunion", async ({
 	const db = openDb();
 
 	const event = db
-		.prepare("SELECT id FROM events WHERE title = ? LIMIT 1")
-		.get(EVENT_TITLE) as { id: string } | undefined;
+		.prepare("SELECT id, slug FROM events WHERE title = ? LIMIT 1")
+		.get(EVENT_TITLE) as { id: string; slug: string } | undefined;
 	if (!event) {
 		db.close();
 		throw new Error(
@@ -111,6 +121,8 @@ test("member buys tickets and brings a friend to the reunion", async ({
 		// mismatches recordVideo.size below and makes Playwright scale/letterbox
 		// the capture with grey padding bars.
 		viewport: { width: 1100, height: 750 },
+		// The venue is in Vienna: times are typed and shown in its time zone.
+		timezoneId: "Europe/Vienna",
 		recordVideo: {
 			dir: testInfo.outputDir,
 			size: { width: 1100, height: 750 },
@@ -131,7 +143,7 @@ test("member buys tickets and brings a friend to the reunion", async ({
 	await injectCursor(page);
 
 	try {
-		await page.goto(`/events/${event.id}`);
+		await page.goto(`/events/${event.slug}`);
 		await beat(page, 1200);
 
 		// "Who's going" only shows the avatar stack once 5+ people are marked —
@@ -152,13 +164,13 @@ test("member buys tickets and brings a friend to the reunion", async ({
 		// glide back up to it rather than jump-cutting.
 		await smoothScrollIntoView(
 			page,
-			page.locator(`a[href="/events/${event.id}/checkout"]`),
+			page.locator(`a[href="/events/${event.slug}/checkout"]`),
 		);
 		await beat(page, 600);
 
 		await glideClick(
 			page,
-			page.locator(`a[href="/events/${event.id}/checkout"]`),
+			page.locator(`a[href="/events/${event.slug}/checkout"]`),
 		);
 		await page.waitForURL(/\/events\/.+\/checkout/, { timeout: 15_000 });
 		await beat(page);
@@ -216,128 +228,41 @@ test("member buys tickets and brings a friend to the reunion", async ({
 		await glideClick(page, page.locator("text=Jordan Alvarez").first());
 		await beat(page, 800);
 
-		// Reaching step 3 fires createCheckoutSession immediately (a
-		// useVisibleTask$ tracking currentStep) — register the listener right
-		// now, before clicking through.
-		const createRespPromise = page.waitForResponse(
-			(r) =>
-				r.url().includes(`/events/${event.id}/checkout`) &&
-				r.request().method() === "POST",
-			{ timeout: 15_000 },
-		);
-
 		await glideClick(
 			page,
 			page.locator('button:has-text("Continue to Payment")'),
 		);
-		await beat(page, 1000);
-
-		const createResp = await createRespPromise;
-		const createJson = await createResp.json();
-		const paymentIntentId = findPaymentIntentId(createJson);
-		if (!paymentIntentId) {
-			throw new Error(
-				`No paymentIntentId returned from server - body=${JSON.stringify(createJson)}`,
-			);
-		}
-
-		await page.waitForSelector(
-			'button:has-text("Complete Payment"):not([disabled])',
-			{
-				timeout: 5000,
-			},
-		);
+		await page.waitForSelector('h2:has-text("Order Summary")', {
+			timeout: 10_000,
+		});
 		await beat(page, 1500);
 
-		// Stripe's Payment Element is real Stripe.js hosted in an iframe — even
-		// against stripe-mock, it validates card fields client-side before
-		// confirmPayment() will proceed. Use the standard Stripe test card.
-		const stripeFrame = page
-			.frameLocator('iframe[name^="__privateStripeFrame"]')
-			.first();
-		await glideFill(
-			page,
-			stripeFrame.locator('input[name="number"]'),
-			"4242424242424242",
-			{ timeout: 10_000 },
+		// Complete Payment sends the buyer to the payment provider's hosted checkout
+		// (stripe-mock answers with a checkout.stripe.com address). That page is not
+		// ours to record: show a neutral stand-in for a moment.
+		await page.route("https://checkout.stripe.com/**", (route) =>
+			route.fulfill({
+				contentType: "text/html",
+				body: PROVIDER_PAGE,
+			}),
 		);
-		await beat(page, 400);
-		await glideFill(page, stripeFrame.locator('input[name="expiry"]'), "12/34");
-		await beat(page, 400);
-		await glideFill(page, stripeFrame.locator('input[name="cvc"]'), "123");
-		await beat(page, 800);
-
 		await glideClick(page, page.locator('button:has-text("Complete Payment")'));
+		await page.waitForURL(/checkout\.stripe\.com/, { timeout: 15_000 });
+		await beat(page, 1500);
 
-		const stripeHost = process.env.STRIPE_API_BASE_URL
-			? new URL(process.env.STRIPE_API_BASE_URL)
-			: new URL("http://localhost:12111");
-		await fetch(
-			`${stripeHost.origin}/v1/test_helpers/payment_intents/${paymentIntentId}/confirm`,
-			{ method: "POST" },
+		// The provider confirms the payment by a signed webhook; the buyer returns to
+		// the checkout page, which shows the result once the webhook was handled.
+		const payment = latestPayment(event.id);
+		const res = await page.request.post(
+			new URL("/api/payments/webhook/stripe", testInfo.project.use.baseURL)
+				.href,
+			signedCheckoutEvent(payment.id),
 		);
-
-		const stripeClient = new Stripe(process.env.STRIPE_SECRET_KEY || "", {
-			apiVersion: "2026-06-24.dahlia",
-			host: stripeHost.hostname,
-			port: stripeHost.port ? Number(stripeHost.port) : 12111,
-			protocol: stripeHost.protocol.replace(":", "") as "http" | "https",
-		});
-		const pi = (await stripeClient.paymentIntents.retrieve(
-			paymentIntentId,
-		)) as Stripe.PaymentIntent & {
-			amount: number;
-			metadata: Record<string, string>;
-		};
-		pi.amount = Math.round(PRODUCT_PRICE * 2 * 100);
-		pi.metadata = {
-			eventId: event.id,
-			userId: mayaId,
-			items: JSON.stringify([{ productId: product.id, quantity: 2 }]),
-		};
-
-		const payloadString = JSON.stringify({
-			id: `evt_promo_${Date.now()}`,
-			type: "payment_intent.succeeded",
-			data: { object: pi },
-		});
-		const sig = stripeClient.webhooks.generateTestHeaderString({
-			payload: payloadString,
-			secret: process.env.STRIPE_WEBHOOK_SECRET || "",
-		});
-		await fetch(
-			new URL("/api/payments/webhook/stripe", page.url()).toString(),
-			{
-				method: "POST",
-				headers: {
-					"Content-Type": "application/json",
-					"Stripe-Signature": sig,
-				},
-				body: payloadString,
-			},
-		);
-
-		await page.waitForSelector("text=Payment Successful!", { timeout: 15_000 });
-		await beat(page, 2000);
+		if (!res.ok()) throw new Error(`Webhook failed: ${res.status()}`);
+		await page.goto(`/events/${event.slug}/checkout?payment=${payment.id}`);
+		await page.waitForSelector("text=Payment Successful!", { timeout: 30_000 });
+		await beat(page, 2500);
 	} finally {
-		await ctx.close();
+		await closeAndSaveVideo(ctx, page, testInfo);
 	}
 });
-
-function findPaymentIntentId(obj: unknown): string | null {
-	if (!obj || typeof obj !== "object") return null;
-	const record = obj as Record<string, unknown>;
-	if (typeof record.paymentIntentId === "string") return record.paymentIntentId;
-	const keys = Object.keys(record);
-	for (let i = 0; i < keys.length; i++) {
-		const value = record[keys[i]];
-		if (value === "paymentIntentId" && i + 2 < keys.length) {
-			const maybeId = record[keys[i + 2]];
-			if (typeof maybeId === "string" && maybeId.startsWith("pi_"))
-				return maybeId;
-		}
-		const found = findPaymentIntentId(value);
-		if (found) return found;
-	}
-	return null;
-}

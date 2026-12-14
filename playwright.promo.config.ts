@@ -18,9 +18,10 @@ dotenv.config({ path: path.join(__dirname, ".env") });
 // the product app for the marketing site (promo-site). Lives here (not in
 // promo-site) because it exercises this app directly via tests/fixtures.ts —
 // keeping it in-repo means specs use local imports instead of reaching across
-// a sibling repo. The final .mp4 output still gets copied into promo-site's
-// public/videos/ by hand after recording (rarely-regenerated marketing
-// assets, not worth a cross-repo pipeline).
+// a sibling repo. Each spec saves its video as output/videos/<spec name>.webm
+// (video.ts); the "Promo videos" workflow (.github/workflows/promo-videos.yml)
+// records them monthly or on demand and keeps them as .mp4, with the public
+// part of the feature notes, as the promo-videos artifact for promo-site.
 //
 // Runs against its own isolated, freshly-seeded DB (same pattern as
 // playwright.config.ts's e2e suite) so recordings never touch local dev data,
@@ -39,7 +40,7 @@ export default defineConfig({
 	// or skip that dependency, so force full serialization, not just per-file.
 	workers: 1,
 	retries: 0,
-	timeout: 120_000,
+	timeout: 300_000,
 	reporter: "list",
 	// Playwright deletes a passing test's output dir (including its video) by
 	// default — the opposite of what we want here, since we're specifically

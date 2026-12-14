@@ -1,24 +1,39 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
+import { createDbSession, getUserIdByEmail, test } from "../../tests/fixtures";
 import {
-	createDbSession,
-	getUserIdByEmail,
-	openDb,
-	test,
-} from "../../tests/fixtures";
-import { glideClick, glideFill, injectCursor } from "./cursor";
+	glideClick,
+	glideFill,
+	injectCursor,
+	smoothScrollIntoView,
+} from "./cursor";
 import { beat } from "./pace";
+import { closeAndSaveVideo } from "./video";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-// The Input UI primitive (src/components/ui/Input/Input.tsx) renders a plain
-// <label> immediately followed by its <input> — not wrapped — so getByLabel()
-// can't resolve it via accessible name. Match on DOM adjacency instead.
-function fieldByLabel(page: Page, label: string) {
-	return page.locator(`label:has-text("${label}") + input`);
+/** A field of a dialog or form by its visible label (required ones end in "*"). */
+function fieldByLabel(scope: Page | Locator, label: string) {
+	const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+	return scope.getByLabel(new RegExp(`^${escaped}\\*?$`));
 }
+
+/**
+ * A fixed Nominatim answer for the venue: the address search runs in the browser, and a
+ * recording should neither depend on nor load OpenStreetMap's public service (its usage
+ * policy asks automated clients not to).
+ */
+const PALM_HOUSE = [
+	{
+		lat: "48.1857",
+		lon: "16.3036",
+		display_name:
+			"Palm House, Schönbrunner Schlosspark, Hietzing, Vienna, 1130, Austria",
+		address: { city: "Vienna", country: "Austria", country_code: "at" },
+	},
+];
 
 // Real free-to-use event photos (Unsplash License) so the recording shows a
 // realistic reunion-dinner scene instead of a solid-color placeholder.
@@ -27,16 +42,18 @@ const EVENT_PHOTOS = [
 	"fixtures/event-photo-2.jpg", // friends group selfie outdoors
 ].map((p) => fs.readFileSync(path.join(__dirname, p)));
 
-// Records: an admin creates an event, types a real venue into the location
-// autocomplete and picks a live suggestion (Nominatim/OpenStreetMap — a real
-// network call, not stubbed, so lat/lon actually resolves), and adds a paid
-// ticket product. events-member-flow.spec.ts picks up this exact event
+// Records: an admin creates an event, types a venue into the location
+// autocomplete and picks its suggestion (a fixed Nominatim answer, see
+// PALM_HOUSE), and adds a ticket group with a paid ticket on its Sign-up tab. events-member-flow.spec.ts picks up this exact event
 // afterwards — run this spec first (default alphabetical order does this).
 // Not a CI test — run standalone via `npm run promo-videos` (see
 // playwright.promo.config.ts). Requires the promo DB to be seeded first via
 // `npm run db:seed:promo -- --fresh` (the webServer command does this).
 // Re-run after UI changes to the event-creation/products screens to refresh
 // the clip.
+const EVENT_TITLE = "Class of 2016 Reunion Dinner";
+const PRODUCT_NAME = "Reunion Dinner Ticket";
+
 test("admin creates and prices the reunion dinner", async ({
 	browser,
 }, testInfo) => {
@@ -56,6 +73,8 @@ test("admin creates and prices the reunion dinner", async ({
 		// mismatches recordVideo.size below and makes Playwright scale/letterbox
 		// the capture with grey padding bars.
 		viewport: { width: 1100, height: 750 },
+		// The venue is in Vienna: times are typed and shown in its time zone.
+		timezoneId: "Europe/Vienna",
 		recordVideo: {
 			dir: testInfo.outputDir,
 			size: { width: 1100, height: 750 },
@@ -75,6 +94,10 @@ test("admin creates and prices the reunion dinner", async ({
 	const page = await ctx.newPage();
 	await injectCursor(page);
 
+	await page.route("https://nominatim.openstreetmap.org/**", (route) =>
+		route.fulfill({ json: PALM_HOUSE }),
+	);
+
 	try {
 		await page.goto("/admin/root/events/new");
 		await beat(page);
@@ -82,47 +105,52 @@ test("admin creates and prices the reunion dinner", async ({
 		await glideFill(
 			page,
 			page.getByPlaceholder("e.g. Monthly Community Meetup"),
-			"Class of 2016 Reunion Dinner",
+			EVENT_TITLE,
 		);
 		await beat(page, 600);
-		await glideFill(
-			page,
-			page.getByPlaceholder("Describe the event..."),
-			"An evening of reconnecting with old classmates over dinner at Vienna's historic Palm House — catering and a photographer on site.",
+		// The description is a rich-text editor: click into it and type.
+		const editor = page.locator('[contenteditable="true"]').first();
+		await glideClick(page, editor);
+		await page.keyboard.type(
+			"An evening of reconnecting with old classmates over dinner at Vienna's historic Palm House: catering and a photographer on site.",
+			{ delay: 12 },
 		);
 		await beat(page, 600);
 
-		// The date field is a flatpickr calendar widget, not a plain text input, and
-		// its own month-dropdown/day-grid/time-spinner combo is flaky to drive by
-		// hand (animated re-renders, hidden native <select>). Drive flatpickr's own
-		// API instead — deterministic, and still renders the real formatted value
-		// in the visible field for the recording.
+		// Two square images, each cropped in the uploader's editor before upload.
+		const fileInputs = page.locator('input[type="file"]');
+		for (let i = 0; i < 2; i++) {
+			await fileInputs.nth(i).setInputFiles({
+				name: `event-photo-${i + 1}.jpg`,
+				mimeType: "image/jpeg",
+				buffer: EVENT_PHOTOS[i],
+			});
+			await beat(page, 800);
+			await glideClick(
+				page,
+				page.locator('button:has-text("Confirm Crop")').first(),
+			);
+			await beat(page, 600);
+		}
+
+		// The date field is a flatpickr calendar: drive its own API (its month
+		// dropdown and time spinners are flaky by hand); the field still shows the
+		// formatted value on camera.
 		const startInput = page.getByPlaceholder("Select start date");
 		await glideClick(page, startInput);
 		await beat(page, 400);
-		await page.evaluate(() => {
+		// 20 September of the coming year, 18:00 in the page's (Vienna's) time zone.
+		const year = new Date().getFullYear() + 1;
+		await page.evaluate((y) => {
 			const input = document.querySelector<HTMLInputElement>(
 				'input[placeholder="Select start date"]',
 			);
 			// biome-ignore lint/suspicious/noExplicitAny: flatpickr attaches its instance as an untyped property
-			const fp = (input as any)?._flatpickr;
-			fp?.setDate(new Date(2026, 8, 20, 18, 0), true);
-		});
-		await beat(page, 600);
-		// SmartDatePicker only auto-fills endDate when "Multi-day event" is toggled
-		// on (its sync-end-date logic is gated on the end picker's DOM ref, which
-		// doesn't exist otherwise) — for a single-day event, set it directly.
-		await page.evaluate(() => {
-			const end = document.querySelector<HTMLInputElement>(
-				'input[name="endDate"]',
-			);
-			if (end) end.value = new Date(2026, 8, 20, 21, 30).toISOString();
-		});
+			(input as any)?._flatpickr?.setDate(new Date(y, 8, 20, 18, 0), true);
+		}, year);
 		await page.keyboard.press("Escape");
 		await beat(page, 600);
 
-		// Type a real venue and let the live Nominatim autocomplete respond —
-		// this is the feature the recording exists to prove works, so no stub.
 		const addressInput = page.getByPlaceholder("Start typing an address...");
 		await glideFill(page, addressInput, "Palmenhaus Schönbrunn");
 		await page.waitForSelector("text=Palm House", { timeout: 10_000 });
@@ -130,85 +158,54 @@ test("admin creates and prices the reunion dinner", async ({
 		await glideClick(page, page.locator("text=Palm House").first());
 		await beat(page, 800);
 
-		// Uppy only mounts once its container scrolls into view (Qwik useVisibleTask$),
-		// so the file inputs don't exist in the DOM until we scroll to them.
-		await page.getByText("Event Page Images").scrollIntoViewIfNeeded();
+		const signup = page.getByLabel("How people sign up");
+		await smoothScrollIntoView(page, signup);
+		await glideClick(page, signup);
+		await signup.selectOption("tickets");
 		await beat(page, 800);
 
-		// Two independent Uppy Dashboards (Image Left / Image Right) — each renders
-		// its own <input type="file">, so scope to the dashboard, not the page.
-		const dashboards = page.locator(".uppy-Dashboard");
-		for (let i = 0; i < 2; i++) {
-			await dashboards
-				.nth(i)
-				.locator('input[type="file"]')
-				.first()
-				.setInputFiles({
-					name: `event-photo-${i + 1}.jpg`,
-					mimeType: "image/jpeg",
-					buffer: EVENT_PHOTOS[i],
-				});
-			await beat(page, 800);
-			await glideClick(
-				page,
-				dashboards.nth(i).locator('button:has-text("Confirm Crop")'),
-			);
-			await beat(page, 600);
-		}
-
-		await beat(page);
 		await glideClick(page, page.locator('button:has-text("Create Event")'));
-		// Creation redirects to the events list (not a per-event detail URL), so
-		// there's no id to scrape from the URL — look the new event up by title.
-		await page.waitForURL(/\/admin\/global\/events\/?$/, { timeout: 15_000 });
-		await page.waitForLoadState("networkidle");
+		// An event with tickets opens on its Sign-up tab, to add the tickets.
+		await page.waitForURL(/\/admin\/root\/events\/[^/]+\/signup/, {
+			timeout: 15_000,
+		});
 		await beat(page, 1500);
 
-		const db = openDb();
-		const created = db
-			.prepare("SELECT id FROM events WHERE title = ? LIMIT 1")
-			.get("Class of 2016 Reunion Dinner") as { id: string };
-		db.close();
-
-		// Add a paid inventory group + product so the event has a ticket price.
-		// Occasionally races Qwik's own client-side navigation and aborts — retry once.
-		try {
-			await page.goto(`/admin/root/events/${created.id}/products`);
-		} catch {
-			await page.goto(`/admin/root/events/${created.id}/products`);
-		}
-		await beat(page);
-
+		// A ticket group (the places) and a paid ticket in it.
+		await glideClick(page, page.getByTestId("new-inventory-group"));
+		let dialog = page.getByRole("dialog");
+		await beat(page, 600);
+		await glideFill(page, fieldByLabel(dialog, "Group Name"), "Dinner");
+		await glideFill(page, fieldByLabel(dialog, "Max Capacity"), "80");
+		await beat(page, 600);
 		await glideClick(
 			page,
-			page.locator('button:has-text("New Inventory Group")'),
+			dialog.getByRole("button", { name: "Create Group" }),
 		);
-		await beat(page, 600);
-		await glideFill(
-			page,
-			fieldByLabel(page, "Group Name"),
-			"General Admission",
-		);
-		await glideFill(page, fieldByLabel(page, "Max Capacity"), "80");
-		await beat(page, 600);
-		await glideClick(page, page.locator('button:has-text("Create Group")'));
+		await dialog.waitFor({ state: "hidden" });
 		await beat(page, 1200);
 
-		await glideClick(page, page.locator('button:has-text("Add Product")'));
+		await glideClick(page, page.getByTestId("add-product").first());
+		dialog = page.getByRole("dialog");
 		await beat(page, 600);
+		await glideFill(page, fieldByLabel(dialog, "Product Name"), PRODUCT_NAME);
+		await beat(page, 400);
+		await glideFill(page, fieldByLabel(dialog, "Price (EUR)"), "65");
+		await beat(page, 400);
 		await glideFill(
 			page,
-			fieldByLabel(page, "Product Name"),
-			"Reunion Dinner Ticket",
+			fieldByLabel(dialog, "Max Quantity per Purchase"),
+			"4",
 		);
-		await beat(page, 400);
-		await glideFill(page, fieldByLabel(page, "Price (EUR)"), "65");
-		await beat(page, 400);
-		await glideFill(page, fieldByLabel(page, "Max Quantity per Purchase"), "4");
 		await beat(page, 800);
-		await glideClick(page, page.locator('button[type="submit"]'));
-		await beat(page, 1500);
+		await glideClick(
+			page,
+			dialog.getByRole("button", { name: "Create Product" }),
+		);
+		await dialog.waitFor({ state: "hidden" });
+		await page.getByText(PRODUCT_NAME).first().waitFor();
+		await beat(page, 1800);
 	} finally {
-		await ctx.close();
+		await closeAndSaveVideo(ctx, page, testInfo);
 	}
 });

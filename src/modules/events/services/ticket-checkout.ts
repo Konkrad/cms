@@ -20,6 +20,8 @@ export async function startTicketPayment(params: {
 	/** The event's canonical URL; the buyer returns to its checkout page. */
 	eventUrl: string;
 	userId: string;
+	/** The campaign channel the buyer came by, if any (#145). */
+	channel?: string | null;
 	items: Array<{
 		productId: string;
 		quantity: number;
@@ -37,6 +39,7 @@ export async function startTicketPayment(params: {
 	const order = await transactionsService.createPending({
 		eventId: params.eventId,
 		userId: params.userId,
+		channel: params.channel,
 		items: lines.map(({ item, product }) => ({
 			productId: product.id,
 			quantity: item.quantity,

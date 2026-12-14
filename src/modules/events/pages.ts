@@ -2,6 +2,7 @@ import { definePage } from "~/core";
 import { loadCheckoutPage, loadPhotosPage } from "./public-checkout";
 import { loadEventPage } from "./public-event";
 import { loadJoinPage } from "./public-join";
+import { loadTeamInvitePage } from "./public-team-invite";
 
 export const eventDetailPage = definePage({
 	id: "events.detail",
@@ -50,9 +51,20 @@ export const eventJoinPage = definePage({
 	load: (event, { params }) => loadJoinPage(event, params.token),
 });
 
+/**
+ * An emailed invitation to an event's team (`/events/team-invite/<token>`), for people
+ * without an account; accepting creates it.
+ */
+export const eventTeamInvitePage = definePage({
+	id: "events.teamInvite",
+	path: "/events/team-invite/:token",
+	load: (event, { params }) => loadTeamInvitePage(event, params.token),
+});
+
 // More specific paths first: the join page before an event called "join".
 export const eventsPages = [
 	eventJoinPage,
+	eventTeamInvitePage,
 	eventDetailPage,
 	eventCheckoutPage,
 	eventPhotosPage,

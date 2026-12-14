@@ -8,11 +8,16 @@ code:
   - src/modules/events/services/capacity.ts
   - src/modules/events/services/transactions.ts
   - src/modules/events/actions.ts
+public: true
+video: events-member-flow
 tags: [events, payments, requirements]
 ---
 # Ticket checkout
 
 A buyer picks tickets for an event, answers a few questions, pays through [[payments]] and gets the tickets by email.
+
+## In short
+Members see who else is going, pick their tickets and say who each one is for, finding friends by name. Questions the event needs, like food preferences and photo consent, are asked once, right in the checkout. Payment runs through a secure payment page, and the tickets with their QR codes arrive by email.
 
 ```mermaid
 sequenceDiagram

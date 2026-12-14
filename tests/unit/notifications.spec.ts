@@ -95,6 +95,52 @@ describe("defineNotification", () => {
 });
 
 describe("notify / enqueueNotification", () => {
+	it("queues an email to a typed address for someone without an account", async () => {
+		const rows = await rowsOf(
+			await enqueueNotification(emailAndTelegram, {
+				to: [
+					{ emailWithoutAccount: "New.Person@Example.com" },
+					{ emailWithoutAccount: "new.person@example.com" },
+				],
+				data: { thing: "invite" },
+			}),
+		);
+		expect(rows).toHaveLength(1);
+		expect(rows[0]).toMatchObject({
+			channel: "email",
+			recipientUserId: null,
+			recipientAddress: "new.person@example.com",
+			status: "pending",
+		});
+		await expect(
+			enqueueNotification(telegramOnly, {
+				to: { emailWithoutAccount: "a@example.com" },
+				data: { n: 1 },
+			}),
+		).rejects.toThrow(/no email channel/);
+		await expect(
+			enqueueNotification(emailAndTelegram, {
+				to: { emailWithoutAccount: "not an address" },
+				data: { thing: "x" },
+			}),
+		).rejects.toThrow(/recipient must be/);
+	});
+
+	it("sends a typed address that has an account to that user instead", async () => {
+		const a = user();
+		const rows = await rowsOf(
+			await enqueueNotification(emailAndTelegram, {
+				to: [{ emailWithoutAccount: a.email.toUpperCase() }, a.userId],
+				data: { thing: "x" },
+			}),
+		);
+		expect(rows).toHaveLength(1);
+		expect(rows[0]).toMatchObject({
+			recipientUserId: a.userId,
+			recipientAddress: a.email,
+		});
+	});
+
 	it("writes one pending row per user and addressable channel, and one per ops target", async () => {
 		const a = user();
 		const b = user();
@@ -151,7 +197,9 @@ describe("notify / enqueueNotification", () => {
 				to: { email: "attacker@example.com" } as never,
 				data: { thing: "x" },
 			}),
-		).rejects.toThrow(/user id or \{ channel, target \}/);
+		).rejects.toThrow(
+			/user id, \{ channel, target \} or \{ emailWithoutAccount \}/,
+		);
 		await expect(
 			enqueueNotification(emailAndTelegram, {
 				to: {
@@ -161,7 +209,9 @@ describe("notify / enqueueNotification", () => {
 				} as never,
 				data: { thing: "x" },
 			}),
-		).rejects.toThrow(/user id or \{ channel, target \}/);
+		).rejects.toThrow(
+			/user id, \{ channel, target \} or \{ emailWithoutAccount \}/,
+		);
 	});
 
 	it("records a user without an email address as a failed row", async () => {

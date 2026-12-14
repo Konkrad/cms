@@ -24,7 +24,7 @@ flowchart LR
 
 ## Rules
 - Every notification is declared once, with its channels and whether people may turn it off.
-- Recipients are users (email) or the **team channel** on Telegram (e.g. the sale alert in [[ticket-checkout]]).
+- Recipients are users (email) or the **team channel** on Telegram (e.g. the sale alert in [[ticket-checkout]]). The one exception is an invitation to someone who has no account yet, by the address an organiser typed ([[event-organisers]]); if that address does have an account, it goes to that user like any other message.
 - Notifications people may turn off carry a one-click unsubscribe link; users manage them in their settings.
 - Every notification to a person is also kept on the site as an update on their personal home, also when they turned the email off ([[personal-home]]).
 - The **login email is the only exception**: it is sent immediately, because the user is waiting for it.

@@ -49,6 +49,8 @@ export const transactions = sqliteTable("transactions", {
 	>(),
 	paymentDate: text("payment_date").notNull().default(sql`CURRENT_TIMESTAMP`),
 	createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+	/** The campaign channel the buyer came by (a link's `utm_source`), if any. */
+	channel: text("channel"),
 });
 
 const baseInsertSchema = createInsertSchema(transactions);

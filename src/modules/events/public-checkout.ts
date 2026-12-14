@@ -9,6 +9,7 @@ import {
 	t,
 } from "~/core";
 import { groupPlacesTaken, placesTaken } from "./capacity";
+import { rememberChannel } from "./channel";
 import { getViewableEvent } from "./public-event";
 import { CHECKOUT_CONTEXT } from "./requirements";
 import { applicationsService } from "./services/applications";
@@ -22,6 +23,7 @@ export async function loadCheckoutPage(
 	requestEvent: RequestEventLoader,
 	param: string,
 ) {
+	rememberChannel(requestEvent);
 	const viewable = await getViewableEvent(requestEvent, param, "/checkout");
 	if (!viewable)
 		throw requestEvent.error(404, t("events.publicCheckout.eventNotFound"));

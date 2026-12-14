@@ -4,11 +4,16 @@ code:
   - src/modules/events/module.ts
   - src/modules/events/admin/steps-data.ts
   - src/modules/events/pages.ts
+public: true
+video: events-admin-flow
 tags: [events, overview]
 ---
 # Events
 
 The events module lets every scope ([[scopes-and-roles]]) organise events: in person, online or both, free or paid, open to everyone or members only ([[visibility]]). People sign up with an RSVP or a ticket on this site, by applying, or on the organiser's own site ([[event-signup]]). It is optional: an installation can switch it off ([[application-structure]]).
+
+## In short
+Create an event in a few steps: a title, a description and two pictures, the date and the venue (the address is found as you type). Choose how people sign up: they say they are going, take a ticket, apply, or register on your own site. Tickets come in groups that hold the places, so a venue is never overbooked, and every ticket is free or paid with its own price.
 
 ## An event's life
 

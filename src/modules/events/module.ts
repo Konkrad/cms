@@ -9,6 +9,7 @@ import {
 	debriefSubmittedNotification,
 	saleAlertNotification,
 	salesOpenNotification,
+	teamInviteNotification,
 	ticketConfirmationNotification,
 	ticketsRefusedNotification,
 } from "./emails";
@@ -87,6 +88,7 @@ export const eventsModule = defineModule({
 		applicationReceivedNotification,
 		applicationDecidedNotification,
 		salesOpenNotification,
+		teamInviteNotification,
 	],
 	// Overdue debriefs on the admin Overview's "To do" list of the scope and those above it.
 	adminTodos: async (ctx) =>

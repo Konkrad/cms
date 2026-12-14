@@ -9,6 +9,9 @@ import {
 	Button,
 	ConfirmButton,
 	FilterRow,
+	FormDialog,
+	formatDate,
+	Input,
 	PersonPicker,
 	ROW_MENU_DANGER,
 	ROW_MENU_ITEM,
@@ -22,7 +25,12 @@ import { TEAM_ROLES, type TeamRole } from "../schema/event-organizers";
 import { attendanceService, parsePersonKey } from "../services/attendance";
 import { requireAdminEvent } from "./event-guards";
 import type { AdminPeopleData, PeopleShow } from "./people-data";
-import { useAddToTeam, useRemoveFromTeam } from "./team";
+import {
+	useAddToTeam,
+	useInviteToTeam,
+	useRemoveFromTeam,
+	useWithdrawTeamInvite,
+} from "./team";
 
 /**
  * Marks or unmarks one signed-up person as having come (organisers and the scope's managers).
@@ -107,6 +115,8 @@ export const AdminEventPeople = component$<{ data: AdminPeopleData }>(
 		const mark = useMarkCame();
 		const addToTeam = useAddToTeam();
 		const removeFromTeam = useRemoveFromTeam();
+		const invite = useInviteToTeam();
+		const withdraw = useWithdrawTeamInvite();
 		const adding = useSignal(false);
 		const picked = useSignal<FoundUser | null>(null);
 		// Added: close the dialog. A refusal (no places left) keeps it open with the reason.
@@ -318,6 +328,60 @@ export const AdminEventPeople = component$<{ data: AdminPeopleData }>(
 								)}
 							</PersonPicker>
 						)}
+						{data.canEditTeam && (
+							<FormDialog
+								label={t("events.admin.people.inviteByEmail")}
+								submitLabel={t("events.admin.people.sendInvite")}
+								action={invite}
+								variant="secondary"
+								testId="invite-to-team"
+							>
+								<p class="text-sm text-gray-600">
+									{t("events.admin.people.inviteIntro")}
+								</p>
+								<Input
+									id="invite-email"
+									name="email"
+									type="email"
+									required
+									label={t("events.admin.people.email")}
+								/>
+								<Select
+									id="invite-role"
+									name="role"
+									label={t("events.admin.people.role")}
+								>
+									{TEAM_ROLES.map((role) => (
+										<option key={role} value={role}>
+											{ROLE_LABEL[role]()}
+										</option>
+									))}
+								</Select>
+								{data.ticketTypes.length > 0 && (
+									<Select
+										id="invite-ticket"
+										name="productId"
+										label={t("events.admin.people.teamTicket")}
+									>
+										<option value="">
+											{t("events.admin.people.noTicket")}
+										</option>
+										{data.ticketTypes.map((type) => (
+											<option
+												key={type.id}
+												value={type.id}
+												disabled={type.left < 1}
+											>
+												{t("events.admin.people.ticketWithPlaces", {
+													name: type.name,
+													count: type.left,
+												})}
+											</option>
+										))}
+									</Select>
+								)}
+							</FormDialog>
+						)}
 						<Button href={data.scanHref}>
 							{t("events.admin.people.scanTickets")}
 						</Button>
@@ -364,6 +428,43 @@ export const AdminEventPeople = component$<{ data: AdminPeopleData }>(
 					>
 						{data.team.map((p) => Row(p))}
 					</AdminTableGroup>
+					{data.invites.length > 0 && (
+						<AdminTableGroup
+							label={t("events.admin.people.invited")}
+							count={data.invites.length}
+							colSpan={6}
+							testId="team-invites"
+						>
+							{data.invites.map((i) => (
+								<tr key={i.id}>
+									<td>
+										<span class="font-medium text-gray-900">{i.email}</span>
+										<Badge class="ml-2">{ROLE_LABEL[i.role]()}</Badge>
+									</td>
+									<td class="text-gray-700" colSpan={4}>
+										{t("events.admin.people.invitedUntil", {
+											date: formatDate(i.expiresAt, "date"),
+										})}
+										{i.ticketType && ` · ${i.ticketType}`}
+									</td>
+									<td class="text-right">
+										<Form action={withdraw}>
+											<input type="hidden" name="inviteId" value={i.id} />
+											<ConfirmButton
+												question={t("events.admin.people.confirmWithdraw", {
+													email: i.email,
+												})}
+												label={t("events.admin.people.withdraw")}
+												variant="secondary"
+											>
+												{t("events.admin.people.withdraw")}
+											</ConfirmButton>
+										</Form>
+									</td>
+								</tr>
+							))}
+						</AdminTableGroup>
+					)}
 					<AdminTableGroup
 						label={t("events.admin.people.title")}
 						count={data.people.length}

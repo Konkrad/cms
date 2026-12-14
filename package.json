@@ -27,6 +27,7 @@
 		"biome": "biome check . --write",
 		"test": "playwright test",
 		"promo-videos": "playwright test -c playwright.promo.config.ts",
+		"promo-features": "tsx scripts/promo-features.ts",
 		"test:unit": "vitest",
 		"prepare": "git config core.hooksPath .githooks"
 	},

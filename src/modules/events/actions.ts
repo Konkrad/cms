@@ -1,11 +1,14 @@
 import { routeAction$, z, zod$ } from "@qwik.dev/router";
 import {
 	FormAnswerError,
+	getServerSession,
 	itemUrl,
 	notify,
 	payments,
+	requireActiveModule,
 	requireModuleAuth,
 	requirements,
+	signInVerifiedEmail,
 	t,
 	usersService,
 } from "~/core";
@@ -14,9 +17,11 @@ import type {
 	ParticipantSlotInput,
 } from "~theme/routes/events/checkout/types";
 import { ApplicationError, applyToEvent } from "./applications";
+import { channelOf } from "./channel";
 import type { TicketConfirmationData } from "./emails";
 import { isValidEmail } from "./participant-validation";
 import { canViewEvent, eventIdOf } from "./public-event";
+import { inviteViewer } from "./public-team-invite";
 import { CHECKOUT_CONTEXT } from "./requirements";
 import { applicationsService } from "./services/applications";
 import { CapacityError, capacityService } from "./services/capacity";
@@ -27,6 +32,7 @@ import { participantsService } from "./services/participants";
 import { participationService } from "./services/participation";
 import { photosService } from "./services/photos";
 import { productsService } from "./services/products";
+import { teamInvitesService } from "./services/team";
 import { startTicketPayment } from "./services/ticket-checkout";
 import { ticketsService } from "./services/tickets";
 
@@ -64,7 +70,12 @@ export const useUpdateParticipation = routeAction$(
 			});
 		}
 
-		await participationService.upsert(userData.id, eventId, data.status);
+		await participationService.upsert(
+			userData.id,
+			eventId,
+			data.status,
+			channelOf(event),
+		);
 
 		if (external) return { success: true };
 
@@ -333,6 +344,7 @@ export const useCreateCheckoutSession = routeAction$(
 						productId: item.productId,
 						eventId,
 						buyerId: user.id,
+						channel: channelOf(event),
 					});
 
 					const participantSlots = item.participantUnits?.[i] || [];
@@ -381,6 +393,7 @@ export const useCreateCheckoutSession = routeAction$(
 				eventId,
 				eventUrl: await itemUrl("events:event", eventData),
 				userId: user.id,
+				channel: channelOf(event),
 				items: normalizedItems.map((item) => ({
 					productId: item.productId,
 					quantity: item.quantity,
@@ -460,4 +473,34 @@ export const useGenerateSecureUrl = routeAction$(
 	zod$({
 		photoId: z.string().uuid(),
 	}),
+);
+
+/**
+ * Accepts an emailed team invitation. Public on purpose: the single-use token mailed to the
+ * invited address is the proof, like a login link. Logged out, it signs that address in
+ * (creating its account on first use); logged in as another account, it refuses (log out
+ * first), so a forwarded link never gives someone else the place. With no place left in the
+ * invitation's ticket type it refuses too and the invitation stays open.
+ */
+export const useAcceptTeamInvite = routeAction$(
+	async (data, event) => {
+		requireActiveModule(event, "events");
+		const invite = await teamInvitesService.findByTokenWithEmail(data.token);
+		const target = invite
+			? await eventsService.getById(invite.eventId)
+			: undefined;
+		if (!invite || !target)
+			return event.fail(404, { message: t("events.teamInvite.invalid") });
+		const user = await getServerSession(event);
+		if ((await inviteViewer(user, invite.email)) === "otherAccount")
+			return event.fail(403, { message: t("events.teamInvite.otherAccount") });
+		const userId = user?.id ?? (await signInVerifiedEmail(event, invite.email));
+		// The creator is on the team already.
+		if (userId === target.userId)
+			await teamInvitesService.withdraw(target.id, invite.id);
+		else if ((await teamInvitesService.accept(invite, userId)) !== null)
+			return event.fail(409, { message: t("events.teamInvite.full") });
+		throw event.redirect(303, await itemUrl("events:event", target));
+	},
+	zod$({ token: z.string().min(10).max(200) }),
 );

@@ -20,6 +20,11 @@ export const participationStatus = sqliteTable(
 		updatedAt: text("updated_at").notNull().default(sql`CURRENT_TIMESTAMP`),
 		/** When they first said yes or maybe; kept when the answer changes (null: never did). */
 		interestedAt: text("interested_at"),
+		/**
+		 * The campaign channel (a link's `utm_source`) they came by when they first said yes or
+		 * maybe; kept afterwards.
+		 */
+		channel: text("channel"),
 	},
 	(table) => ({
 		uniqueUserEvent: unique().on(table.userId, table.eventId),

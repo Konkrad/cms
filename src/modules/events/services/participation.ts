@@ -36,20 +36,26 @@ export const participationService = {
 		return result;
 	},
 
+	/**
+	 * Sets a person's answer. `channel`: the campaign channel they came by (a link's
+	 * `utm_source`), stored with their first yes or maybe only.
+	 */
 	async upsert(
 		userId: string,
 		eventId: string,
 		status: "yes" | "no" | "maybe",
+		channel: string | null = null,
 	): Promise<ParticipationStatus> {
 		const existing = await this.getStatus(userId, eventId);
 
 		const result = existing
-			? await this.updateStatus(userId, eventId, status)
+			? await this.updateStatus(userId, eventId, status, channel)
 			: await this.create({
 					userId,
 					eventId,
 					status,
 					updatedAt: new Date().toISOString(),
+					channel: status === "no" ? null : channel,
 				});
 
 		if (status === "yes") {
@@ -64,6 +70,7 @@ export const participationService = {
 		userId: string,
 		eventId: string,
 		status: "yes" | "no" | "maybe",
+		channel: string | null = null,
 	): Promise<ParticipationStatus> {
 		const now = new Date().toISOString();
 		const [result] = await db
@@ -76,6 +83,8 @@ export const participationService = {
 					? {}
 					: {
 							interestedAt: sql`coalesce(${participationStatus.interestedAt}, ${now})`,
+							// The channel of the first yes or maybe stays.
+							channel: sql`case when ${participationStatus.interestedAt} is null then ${channel} else ${participationStatus.channel} end`,
 						}),
 			})
 			.where(

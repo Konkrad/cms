@@ -11,9 +11,12 @@ import {
 import NoticeEmail from "~theme/emails/Notice";
 import TicketConfirmationEmail from "~theme/emails/TicketConfirmation";
 import { hasMeeting, joinPath } from "./public-join";
+import { teamInvitePath } from "./public-team-invite";
+import type { TeamRole } from "./schema/event-organizers";
 import { attendanceService, joinLinksService } from "./services/attendance";
 import { eventsService } from "./services/events";
 import { icalService } from "./services/ical";
+import { TEAM_INVITE_DAYS } from "./services/team";
 import { ticketsService } from "./services/tickets";
 
 /**
@@ -372,6 +375,61 @@ export const salesOpenNotification = defineNotification<{ eventId: string }>({
 						ctx.appUrl,
 					).toString(),
 					unsubscribeUrl: ctx.unsubscribeUrl,
+				}),
+			};
+		},
+	},
+});
+
+const TEAM_ROLE_LABEL: Record<TeamRole, () => string> = {
+	organiser: () => t("events.admin.people.organiser"),
+	volunteer: () => t("events.admin.people.volunteer"),
+	speaker: () => t("events.admin.people.speaker"),
+	crew: () => t("events.admin.people.crew"),
+};
+
+/**
+ * A team invitation by email for someone without an account (no `site` line: there is no
+ * account to show it to). The link's token travels in `data`; the invitation keeps only its
+ * hash, and the link stops working once accepted, replaced or withdrawn.
+ */
+export const teamInviteNotification = defineNotification<{
+	eventId: string;
+	token: string;
+	role: TeamRole;
+	inviterName: string;
+}>({
+	id: "events.team-invite",
+	label: t("events.notifications.teamInvite.label"),
+	channels: ["email"],
+	optional: false,
+	render: {
+		async email(data, ctx) {
+			const event = await eventsService.getById(data.eventId);
+			if (!event) throw new Error(`Event ${data.eventId} not found`);
+			return {
+				subject: t("events.notifications.teamInvite.subject", {
+					title: event.title,
+				}),
+				react: createElement(NoticeEmail, {
+					baseUrl: ctx.appUrl,
+					recipientName: t("events.notifications.fallbackName"),
+					title: t("events.notifications.teamInvite.title"),
+					subtitle: `${event.title} · ${formatDate(event.startDate, "dateLong")}`,
+					paragraphs: [
+						t("events.notifications.teamInvite.body", {
+							name: data.inviterName,
+							title: event.title,
+							role: TEAM_ROLE_LABEL[data.role](),
+						}),
+						t("events.notifications.teamInvite.expiry", {
+							days: TEAM_INVITE_DAYS,
+						}),
+					],
+					quote: null,
+					buttonLabel: t("events.notifications.teamInvite.button"),
+					buttonUrl: new URL(teamInvitePath(data.token), ctx.appUrl).toString(),
+					unsubscribeUrl: null,
 				}),
 			};
 		},

@@ -9,6 +9,7 @@ import {
 	StatTile,
 	t,
 } from "~/core/ui";
+import { ChannelFunnelSection } from "./ChannelFunnelSection";
 import { SalesFunnelChart } from "./SalesFunnelChart";
 import type { AdminEventStatisticsData } from "./statistics-data";
 
@@ -139,6 +140,12 @@ export const AdminEventStatistics = component$<Props>(({ data }) => {
 					eventStart={event.startDate}
 				/>
 			)}
+
+			<ChannelFunnelSection
+				channels={stats.channels}
+				eventUrl={event.url}
+				minGroup={data.minGroup}
+			/>
 
 			{stats.products.length > 0 && (
 				<section class="bg-white rounded-lg shadow-sm p-5">

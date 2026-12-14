@@ -762,6 +762,7 @@
 	"admin.forms.responses.editForm": "Formular bearbeiten",
 	"admin.copyLink.copy": "Link kopieren",
 	"admin.copyLink.copied": "Kopiert",
+	"admin.events.costs.title": "Kosten: {title}",
 	"admin.events.updates.writeNote": "Notiz schreiben",
 	"admin.events.updates.writeArticle": "Artikel schreiben",
 	"admin.events.signup.title": "Anmeldung",

@@ -1,6 +1,7 @@
 CREATE TABLE `marketing_pieces` (
 	`id` text PRIMARY KEY,
 	`scope_id` text NOT NULL,
+	`format` text NOT NULL,
 	`title` text NOT NULL,
 	`body` text NOT NULL,
 	`image_key` text,
@@ -16,7 +17,7 @@ CREATE TABLE `marketing_pieces` (
 CREATE TABLE `marketing_posts` (
 	`id` text PRIMARY KEY,
 	`piece_id` text NOT NULL,
-	`format` text NOT NULL,
+	`channel` text NOT NULL,
 	`text` text,
 	`status` text DEFAULT 'planned' NOT NULL,
 	`result_ref` text,
@@ -27,5 +28,5 @@ CREATE TABLE `marketing_posts` (
 );
 --> statement-breakpoint
 CREATE INDEX `marketing_pieces_publish_at_idx` ON `marketing_pieces` (`publish_at`);--> statement-breakpoint
-CREATE UNIQUE INDEX `marketing_posts_piece_format_idx` ON `marketing_posts` (`piece_id`,`format`);--> statement-breakpoint
+CREATE UNIQUE INDEX `marketing_posts_piece_channel_idx` ON `marketing_posts` (`piece_id`,`channel`);--> statement-breakpoint
 CREATE INDEX `marketing_posts_status_idx` ON `marketing_posts` (`status`);

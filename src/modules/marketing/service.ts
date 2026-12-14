@@ -1,6 +1,6 @@
 import { and, eq, inArray, isNotNull, lte } from "drizzle-orm";
 import { db } from "~/core";
-import type { FormatId, PostStatus } from "./format-ids";
+import type { ChannelId, FormatId, PostStatus } from "./format-ids";
 import {
 	type MarketingPiece,
 	type MarketingPost,
@@ -10,21 +10,22 @@ import {
 
 export type PieceWithPosts = MarketingPiece & { posts: MarketingPost[] };
 
-/** What the admin form saves; `formats` maps each ticked format to its own text (null = the piece's). */
+/** What the admin form saves; `channels` maps each ticked channel to its own text (null = default). */
 export interface PieceInput {
 	scopeId: string;
+	format: FormatId;
 	title: string;
 	body: string;
 	imageKey: string | null;
 	videoKey: string | null;
 	publishAt: string | null;
-	formats: Partial<Record<FormatId, string | null>>;
+	channels: Partial<Record<ChannelId, string | null>>;
 }
 
 /** A post being sent, with its piece. */
 export type DuePost = MarketingPost & { piece: MarketingPiece };
 
-/** Posts that are out or on their way keep their format: unticking it no longer removes them. */
+/** Posts that are out or on their way stay: unticking their channel no longer removes them. */
 const LOCKED: readonly PostStatus[] = ["sending", "published", "in_review"];
 
 /** A send that never finished (the server stopped meanwhile) is reported failed after this. */
@@ -63,8 +64,8 @@ export const marketingService = {
 
 	/**
 	 * Creates the piece (no `id`) or changes it, and brings its posts in line with the ticked
-	 * formats: new formats are planned, open ones (planned, failed) get the new text, unticked
-	 * open ones are removed. Posts already out stay as they are.
+	 * channels: new channels are planned, open ones (planned, failed) get the new text, unticked
+	 * open ones are removed. Posts already out stay as they are (and so does the format then).
 	 */
 	async save(
 		input: PieceInput,
@@ -74,6 +75,7 @@ export const marketingService = {
 		const now = new Date().toISOString();
 		return db.transaction((tx) => {
 			const fields = {
+				format: input.format,
 				title: input.title,
 				body: input.body,
 				imageKey: input.imageKey,
@@ -107,12 +109,12 @@ export const marketingService = {
 				.all();
 			for (const post of existing) {
 				if (LOCKED.includes(post.status)) continue;
-				if (!(post.format in input.formats)) {
+				if (!(post.channel in input.channels)) {
 					tx.delete(marketingPosts).where(eq(marketingPosts.id, post.id)).run();
 				} else {
 					tx.update(marketingPosts)
 						.set({
-							text: input.formats[post.format] ?? null,
+							text: input.channels[post.channel] ?? null,
 							status: "planned",
 							error: null,
 						})
@@ -120,14 +122,14 @@ export const marketingService = {
 						.run();
 				}
 			}
-			const have = new Set(existing.map((p) => p.format));
-			for (const [format, text] of Object.entries(input.formats)) {
-				if (have.has(format as FormatId)) continue;
+			const have = new Set(existing.map((p) => p.channel));
+			for (const [channel, text] of Object.entries(input.channels)) {
+				if (have.has(channel as ChannelId)) continue;
 				tx.insert(marketingPosts)
 					.values({
 						id: crypto.randomUUID(),
 						pieceId: piece.id,
-						format: format as FormatId,
+						channel: channel as ChannelId,
 						text: text ?? null,
 					})
 					.run();
@@ -189,6 +191,12 @@ export const marketingService = {
 					lte(marketingPieces.publishAt, now.toISOString()),
 				),
 			);
+		// Website posts first: an article's link posts point at it.
+		due.sort(
+			(a, b) =>
+				Number(b.post.channel === "website") -
+				Number(a.post.channel === "website"),
+		);
 		const claimed: DuePost[] = [];
 		for (const { post, piece } of due) {
 			const rows = await db
@@ -232,7 +240,15 @@ export const marketingService = {
 			.where(eq(marketingPosts.id, postId));
 	},
 
-	/** The notes and articles the website formats created (`core:note:<id>`, …). */
+	/** The website post's link of a piece, once it is published (for an article's link posts). */
+	async websiteUrl(pieceId: string): Promise<string | null> {
+		const post = await db.query.marketingPosts.findFirst({
+			where: { pieceId, channel: "website" },
+		});
+		return post?.resultUrl ?? null;
+	},
+
+	/** The notes and articles the website posts created (`core:note:<id>`, …). */
 	async createdContentRefs(refs: string[]): Promise<Set<string>> {
 		if (refs.length === 0) return new Set();
 		const rows = await db

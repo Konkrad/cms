@@ -1,5 +1,5 @@
 import { moduleSettings } from "~/core";
-import type { FormatId } from "./format-ids";
+import type { ChannelId, FormatId } from "./format-ids";
 
 /**
  * Social publishing goes through one adapter. The first (and only) one hands every post to an
@@ -12,18 +12,22 @@ export interface SocialPost {
 	/** The post's id: n8n can use it to recognise a repeated attempt. */
 	id: string;
 	pieceId: string;
+	/** What it is (`short-video`, `story`, …), whatever the channel. */
 	format: FormatId;
-	network: string;
-	kind: string;
+	/** Where it goes (`instagram`, …): n8n routes by this, then shows the format its way. */
+	channel: ChannelId;
 	title: string;
+	/** Empty where the channel shows no text for the format (stories). */
 	text: string;
 	imageUrl: string | null;
 	videoUrl: string | null;
+	/** The piece's website article (article format on social channels). */
+	link: string | null;
 }
 
 export interface SocialPublisher {
 	id: string;
-	/** Whether social formats can be chosen at all. */
+	/** Whether the social channels can be chosen at all. */
 	enabled(): boolean;
 	/** Posts it; throws `PublishError` with a reason the admin can read. */
 	publish(post: SocialPost): Promise<{ url: string | null }>;

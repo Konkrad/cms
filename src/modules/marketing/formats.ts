@@ -1,66 +1,100 @@
 import { NOTE_MAX_LENGTH, t } from "~/core";
-import type { FormatId } from "./format-ids";
+import type { ChannelId, FormatId } from "./format-ids";
 
 /**
- * What each format needs. Checked when a piece is saved (`formatProblems`); the shape and
- * length of a video are only hinted at (the network refuses what it cannot take, and the post
- * then shows as failed with the network's reason).
+ * What each format is made of, and how each channel shows it. A new channel is one more entry
+ * in the formats it supports; a new format one more entry here. Checked when a piece is saved
+ * (`pieceProblems`); the shape and length of a video are only hinted at (a channel that
+ * refuses it makes the post fail, with its reason).
  */
 export interface FormatRule {
 	id: FormatId;
-	/** `website` is published by the CMS itself, every other network through the publisher. */
-	network: "website" | "instagram" | "linkedin" | "telegram";
-	/** optional = text, media if any; required = needs an image or a video; video = needs a video. */
-	media: "optional" | "required" | "video";
-	/** Longest text the network takes; 0 = the format shows no text (stories). */
-	maxText: number;
-	/** Shorter limit when media is attached (a Telegram caption). */
-	maxTextWithMedia?: number;
-	/** Needs the piece's title (articles). */
-	needsTitle?: boolean;
+	/** What the piece must have; "optional" fields are offered, "none" are not. */
+	needs: {
+		text: "required" | "optional" | "none";
+		picture: "required" | "optional" | "none";
+		video: "required" | "optional" | "none";
+		/** The website shows a title (articles). */
+		title: boolean;
+	};
+	/** The channels that take this format. */
+	channels: Partial<Record<ChannelId, ChannelRule>>;
 }
 
+export interface ChannelRule {
+	/** Longest text the channel takes for this format; 0 = it shows no text. */
+	maxText: number;
+	/** The text sent when the post has no own text: the piece's text, or its title. */
+	defaultText?: "body" | "title";
+	/** Links to the piece's website article, so the website channel must be ticked too. */
+	linksToWebsite?: boolean;
+}
+
+// Limits: Instagram captions 2,200 characters; LinkedIn posts 3,000; Telegram messages 4,096
+// and photo/video captions 1,024; website notes NOTE_MAX_LENGTH.
 export const FORMATS: readonly FormatRule[] = [
 	{
-		id: "website.note",
-		network: "website",
-		media: "optional",
-		maxText: NOTE_MAX_LENGTH,
+		id: "short-video",
+		needs: {
+			text: "optional",
+			picture: "none",
+			video: "required",
+			title: false,
+		},
+		channels: {
+			website: { maxText: NOTE_MAX_LENGTH },
+			instagram: { maxText: 2200 },
+			linkedin: { maxText: 3000 },
+			telegram: { maxText: 1024 },
+		},
 	},
 	{
-		id: "website.article",
-		network: "website",
-		media: "optional",
-		maxText: 100_000,
-		needsTitle: true,
-	},
-	// Instagram limits: caption 2,200 characters; reels and stories are vertical (9:16).
-	{
-		id: "instagram.post",
-		network: "instagram",
-		media: "required",
-		maxText: 2200,
-	},
-	{ id: "instagram.reel", network: "instagram", media: "video", maxText: 2200 },
-	{
-		id: "instagram.story",
-		network: "instagram",
-		media: "required",
-		maxText: 0,
+		id: "story",
+		needs: {
+			text: "none",
+			picture: "optional",
+			video: "optional",
+			title: false,
+		},
+		channels: { instagram: { maxText: 0 }, telegram: { maxText: 0 } },
 	},
 	{
-		id: "linkedin.post",
-		network: "linkedin",
-		media: "optional",
-		maxText: 3000,
+		id: "picture",
+		needs: {
+			text: "optional",
+			picture: "required",
+			video: "none",
+			title: false,
+		},
+		channels: {
+			website: { maxText: NOTE_MAX_LENGTH },
+			instagram: { maxText: 2200 },
+			linkedin: { maxText: 3000 },
+			telegram: { maxText: 1024 },
+		},
 	},
-	// Telegram: 4,096 characters per message, 1,024 as a photo or video caption.
 	{
-		id: "telegram.post",
-		network: "telegram",
-		media: "optional",
-		maxText: 4096,
-		maxTextWithMedia: 1024,
+		id: "text",
+		needs: { text: "required", picture: "none", video: "none", title: false },
+		channels: {
+			website: { maxText: NOTE_MAX_LENGTH },
+			linkedin: { maxText: 3000 },
+			telegram: { maxText: 4096 },
+		},
+	},
+	{
+		id: "article",
+		needs: {
+			text: "required",
+			picture: "optional",
+			video: "none",
+			title: true,
+		},
+		channels: {
+			website: { maxText: 100_000 },
+			linkedin: { maxText: 3000, defaultText: "title", linksToWebsite: true },
+			telegram: { maxText: 4096, defaultText: "title", linksToWebsite: true },
+		},
 	},
 ];
 
@@ -70,66 +104,126 @@ export const formatRule = (id: FormatId): FormatRule => {
 	return rule;
 };
 
-export const isWebsiteFormat = (id: FormatId) =>
-	formatRule(id).network === "website";
-
-const LABELS: Record<FormatId, () => string> = {
-	"website.note": () => t("marketing.format.websiteNote"),
-	"website.article": () => t("marketing.format.websiteArticle"),
-	"instagram.post": () => t("marketing.format.instagramPost"),
-	"instagram.reel": () => t("marketing.format.instagramReel"),
-	"instagram.story": () => t("marketing.format.instagramStory"),
-	"linkedin.post": () => t("marketing.format.linkedinPost"),
-	"telegram.post": () => t("marketing.format.telegramPost"),
+const FORMAT_LABELS: Record<FormatId, () => string> = {
+	"short-video": () => t("marketing.format.shortVideo"),
+	story: () => t("marketing.format.story"),
+	picture: () => t("marketing.format.picture"),
+	text: () => t("marketing.format.text"),
+	article: () => t("marketing.format.article"),
 };
 
-const HINTS: Record<FormatId, () => string> = {
-	"website.note": () => t("marketing.formatHint.websiteNote"),
-	"website.article": () => t("marketing.formatHint.websiteArticle"),
-	"instagram.post": () => t("marketing.formatHint.instagramPost"),
-	"instagram.reel": () => t("marketing.formatHint.instagramReel"),
-	"instagram.story": () => t("marketing.formatHint.instagramStory"),
-	"linkedin.post": () => t("marketing.formatHint.linkedinPost"),
-	"telegram.post": () => t("marketing.formatHint.telegramPost"),
+const FORMAT_HINTS: Record<FormatId, () => string> = {
+	"short-video": () => t("marketing.formatHint.shortVideo"),
+	story: () => t("marketing.formatHint.story"),
+	picture: () => t("marketing.formatHint.picture"),
+	text: () => t("marketing.formatHint.text"),
+	article: () => t("marketing.formatHint.article"),
 };
 
-/** The format's name in the admin ("Instagram reel"). */
-export const formatLabel = (id: FormatId) => LABELS[id]();
+const CHANNEL_LABELS: Record<ChannelId, () => string> = {
+	website: () => t("marketing.channel.website"),
+	instagram: () => t("marketing.channel.instagram"),
+	linkedin: () => t("marketing.channel.linkedin"),
+	telegram: () => t("marketing.channel.telegram"),
+};
 
-/** What the format expects, shown under its checkbox. */
-export const formatHint = (id: FormatId) => HINTS[id]();
+/** How a channel shows a format ("Instagram: reel"), under its checkbox. */
+const CHANNEL_AS: Record<FormatId, Partial<Record<ChannelId, () => string>>> = {
+	"short-video": {
+		website: () => t("marketing.as.noteWithVideo"),
+		instagram: () => t("marketing.as.reel"),
+		linkedin: () => t("marketing.as.videoPost"),
+		telegram: () => t("marketing.as.videoPost"),
+	},
+	story: {
+		instagram: () => t("marketing.as.story"),
+		telegram: () => t("marketing.as.telegramStory"),
+	},
+	picture: {
+		website: () => t("marketing.as.noteWithPicture"),
+		instagram: () => t("marketing.as.post"),
+		linkedin: () => t("marketing.as.post"),
+		telegram: () => t("marketing.as.post"),
+	},
+	text: {
+		website: () => t("marketing.as.note"),
+		linkedin: () => t("marketing.as.post"),
+		telegram: () => t("marketing.as.post"),
+	},
+	article: {
+		website: () => t("marketing.as.article"),
+		linkedin: () => t("marketing.as.linkPost"),
+		telegram: () => t("marketing.as.linkPost"),
+	},
+};
 
-/** What one format would send: the piece with this format's own text, if it has one. */
-export interface FormatContent {
+export const formatLabel = (id: FormatId) => FORMAT_LABELS[id]();
+export const formatHint = (id: FormatId) => FORMAT_HINTS[id]();
+export const channelLabel = (id: ChannelId) => CHANNEL_LABELS[id]();
+export const channelAs = (format: FormatId, channel: ChannelId) =>
+	CHANNEL_AS[format][channel]?.() ?? "";
+
+/** The piece as saved; `channels` maps each ticked channel to its own text (null = default). */
+export interface PieceContent {
+	format: FormatId;
 	title: string;
-	text: string;
+	body: string;
 	imageKey: string | null;
 	videoKey: string | null;
+	channels: Partial<Record<ChannelId, string | null>>;
 }
 
-/** Why `content` cannot go out as `id` (translated messages; empty = fine). */
-export function formatProblems(id: FormatId, content: FormatContent): string[] {
-	const rule = formatRule(id);
-	const label = formatLabel(id);
+/** The text a channel gets: its own, or the format's default (the piece's text or title). */
+export function channelText(
+	format: FormatId,
+	channel: ChannelId,
+	piece: { title: string; body: string },
+	own: string | null,
+): string {
+	const rule = formatRule(format).channels[channel];
+	if (!rule || rule.maxText === 0) return "";
+	if (own) return own;
+	return rule.defaultText === "title" ? piece.title : piece.body;
+}
+
+/** Why `piece` cannot be saved as it is (translated messages; empty = fine). */
+export function pieceProblems(piece: PieceContent): string[] {
+	const rule = formatRule(piece.format);
+	const format = formatLabel(piece.format);
 	const problems: string[] = [];
-	const hasMedia = !!(content.imageKey || content.videoKey);
-	if (rule.media === "video" && !content.videoKey)
-		problems.push(t("marketing.problem.needsVideo", { format: label }));
-	else if (rule.media === "required" && !hasMedia)
-		problems.push(t("marketing.problem.needsMedia", { format: label }));
-	if (rule.needsTitle && !content.title.trim())
-		problems.push(t("marketing.problem.needsTitle", { format: label }));
-	if (rule.maxText > 0 && !content.text.trim() && rule.media !== "required")
-		problems.push(t("marketing.problem.needsText", { format: label }));
-	const max =
-		hasMedia && rule.maxTextWithMedia ? rule.maxTextWithMedia : rule.maxText;
-	if (max > 0 && content.text.length > max)
-		problems.push(
-			t("marketing.problem.tooLong", {
-				format: label,
-				max,
-				length: content.text.length,
-			}),
-		);
+	if (rule.needs.video === "required" && !piece.videoKey)
+		problems.push(t("marketing.problem.needsVideo", { format }));
+	if (rule.needs.picture === "required" && !piece.imageKey)
+		problems.push(t("marketing.problem.needsPicture", { format }));
+	// A story is a picture or a video.
+	if (piece.format === "story" && !piece.imageKey && !piece.videoKey)
+		problems.push(t("marketing.problem.needsMedia", { format }));
+	if (rule.needs.title && !piece.title.trim())
+		problems.push(t("marketing.problem.needsTitle", { format }));
+	if (rule.needs.text === "required" && !piece.body.trim())
+		problems.push(t("marketing.problem.needsText", { format }));
+
+	for (const [id, own] of Object.entries(piece.channels)) {
+		const channel = id as ChannelId;
+		const channelRule = rule.channels[channel];
+		const name = channelLabel(channel);
+		if (!channelRule) {
+			problems.push(
+				t("marketing.problem.notSupported", { channel: name, format }),
+			);
+			continue;
+		}
+		if (channelRule.linksToWebsite && !("website" in piece.channels))
+			problems.push(t("marketing.problem.needsWebsite", { channel: name }));
+		const text = channelText(piece.format, channel, piece, own);
+		if (channelRule.maxText > 0 && text.length > channelRule.maxText)
+			problems.push(
+				t("marketing.problem.tooLong", {
+					channel: name,
+					max: channelRule.maxText,
+					length: text.length,
+				}),
+			);
+	}
 	return problems;
 }

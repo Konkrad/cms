@@ -6,15 +6,23 @@ import {
 	requireModuleAdmin,
 	requireWithinScope,
 } from "~/core";
-import type { FormatId, PostStatus } from "../format-ids";
-import { FORMATS, formatHint, formatLabel } from "../formats";
+import type { ChannelId, FormatId, PostStatus } from "../format-ids";
+import {
+	channelAs,
+	channelLabel,
+	FORMATS,
+	formatHint,
+	formatLabel,
+} from "../formats";
 import { socialPublisher } from "../publisher";
 import { marketingService } from "../service";
+
+const LOCKED: PostStatus[] = ["sending", "published", "in_review"];
 
 /** How many of the latest pieces, notes and articles the page shows. */
 const LIST_LIMIT = 100;
 
-/** One chip of a row: where the item goes or went. */
+/** One chip of a row: a channel the item goes or went to. */
 export interface ChannelChip {
 	postId: string | null;
 	label: string;
@@ -27,6 +35,7 @@ export interface ChannelChip {
 export interface MarketingRow {
 	kind: "piece" | "note" | "article";
 	id: string;
+	format: string;
 	title: string;
 	excerpt: string;
 	/** When it goes or went out; null = a draft. */
@@ -60,12 +69,13 @@ export async function loadMarketing(event: RequestEventLoader) {
 		...pieces.map((piece) => ({
 			kind: "piece" as const,
 			id: piece.id,
+			format: formatLabel(piece.format),
 			title: piece.title,
 			excerpt: piece.body.slice(0, 160),
 			when: piece.publishAt,
 			chips: piece.posts.map((post) => ({
 				postId: post.id,
-				label: formatLabel(post.format),
+				label: channelLabel(post.channel),
 				status: piece.publishAt ? post.status : ("draft" as const),
 				url: post.resultUrl,
 				error: post.error,
@@ -77,15 +87,15 @@ export async function loadMarketing(event: RequestEventLoader) {
 			.map((c) => ({
 				kind: c.type,
 				id: c.id,
+				// Notes and articles written on their own: a text update or an article.
+				format: formatLabel(c.type === "note" ? "text" : "article"),
 				title: c.title ?? "",
 				excerpt: c.excerpt,
 				when: c.publishedAt,
 				chips: [
 					{
 						postId: null,
-						label: formatLabel(
-							c.type === "note" ? "website.note" : "website.article",
-						),
+						label: channelLabel("website"),
 						status:
 							c.reviewStatus === "in_review"
 								? ("in_review" as const)
@@ -111,26 +121,35 @@ export async function loadMarketing(event: RequestEventLoader) {
 		connected,
 		// Pictures go where articles keep theirs, so an article can use them as is.
 		imagePath: ARTICLE_IMAGE_PATH,
-		formats: FORMATS.map((f) => {
-			const post = piece?.posts.find((p) => p.format === f.id);
-			return {
-				id: f.id,
-				label: formatLabel(f.id),
-				hint: formatHint(f.id),
-				available: f.network === "website" || connected,
-				checked: !!post,
-				// Out or on its way: stays, cannot be changed here.
-				locked:
-					!!post &&
-					(["sending", "published", "in_review"] as PostStatus[]).includes(
-						post.status,
-					),
-				text: post?.text ?? "",
-			};
-		}),
+		formats: FORMATS.map((f) => ({
+			id: f.id,
+			label: formatLabel(f.id),
+			hint: formatHint(f.id),
+			needs: f.needs,
+			channels: (Object.keys(f.channels) as ChannelId[]).map((c) => {
+				const post =
+					piece?.format === f.id
+						? piece.posts.find((p) => p.channel === c)
+						: undefined;
+				return {
+					id: c,
+					label: channelLabel(c),
+					as: channelAs(f.id, c),
+					maxText: f.channels[c]?.maxText ?? 0,
+					available: c === "website" || connected,
+					checked: !!post,
+					// Out or on its way: stays, cannot be changed here.
+					locked: !!post && LOCKED.includes(post.status),
+					text: post?.text ?? "",
+				};
+			}),
+		})),
 		editing: piece
 			? {
 					id: piece.id,
+					format: piece.format,
+					// Something is out already: the format stays.
+					formatLocked: piece.posts.some((p) => LOCKED.includes(p.status)),
 					title: piece.title,
 					body: piece.body,
 					imageKey: piece.imageKey,
@@ -147,3 +166,4 @@ export type MarketingData = Awaited<ReturnType<typeof loadMarketing>>;
 export type MarketingFormat = MarketingData["formats"][number] & {
 	id: FormatId;
 };
+export type MarketingChannel = MarketingFormat["channels"][number];

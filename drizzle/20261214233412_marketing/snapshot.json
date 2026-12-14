@@ -1,7 +1,7 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "8daf5bed-e6db-4b1f-a29c-2c889ec7de28",
+  "id": "9207d5da-1f4c-4d5a-a785-de5b44ede76d",
   "prevIds": [
     "e4043b39-a28f-4945-863a-35c226ea3211"
   ],
@@ -3472,6 +3472,16 @@
       "autoincrement": false,
       "default": null,
       "generated": null,
+      "name": "format",
+      "entityType": "columns",
+      "table": "marketing_pieces"
+    },
+    {
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
       "name": "title",
       "entityType": "columns",
       "table": "marketing_pieces"
@@ -3572,7 +3582,7 @@
       "autoincrement": false,
       "default": null,
       "generated": null,
-      "name": "format",
+      "name": "channel",
       "entityType": "columns",
       "table": "marketing_posts"
     },
@@ -6804,14 +6814,14 @@
           "isExpression": false
         },
         {
-          "value": "format",
+          "value": "channel",
           "isExpression": false
         }
       ],
       "isUnique": true,
       "where": null,
       "origin": "manual",
-      "name": "marketing_posts_piece_format_idx",
+      "name": "marketing_posts_piece_channel_idx",
       "entityType": "indexes",
       "table": "marketing_posts"
     },

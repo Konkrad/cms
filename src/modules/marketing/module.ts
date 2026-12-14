@@ -20,7 +20,7 @@ export const marketingModule = defineModule({
 	},
 	// Videos uploaded on the Marketing page (pictures go to core's public/articles/).
 	uploads: [{ prefix: "public/marketing/", minRole: "admin" }],
-	// Sends the posts that are due (website formats and the n8n workflow).
+	// Sends the posts that are due (the website itself, other channels through n8n).
 	schedules: [
 		{
 			id: "publish",

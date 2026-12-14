@@ -24,41 +24,49 @@ import {
 	TextArea,
 	t,
 } from "~/core/ui";
-import { FORMAT_IDS, type FormatId, type PostStatus } from "../format-ids";
-import { formatProblems } from "../formats";
+import {
+	CHANNEL_IDS,
+	type ChannelId,
+	FORMAT_IDS,
+	type FormatId,
+	type PostStatus,
+} from "../format-ids";
+import { formatRule, pieceProblems } from "../formats";
 import { marketingService } from "../service";
 import type { MarketingData } from "./marketing-data";
 import { VIDEO_PATH, VideoUploader } from "./VideoUploader";
 
-/** `website.note` ↔ `website_note`: form field names cannot hold a dot. */
-const fieldKey = (format: FormatId) => format.replace(".", "_");
-
 const pieceSchema = {
 	id: z.string().uuid().optional(),
+	format: z.enum(FORMAT_IDS),
 	title: z.string().trim().min(1, t("marketing.admin.titleRequired")).max(200),
-	body: z.string().max(100_000),
+	body: z.string().max(100_000).optional(),
 	imageKey: z.string().optional(),
 	videoKey: z.string().optional(),
 	when: z.enum(["draft", "now", "later"]),
 	publishAt: z.string().optional(),
-	formats: z.array(z.enum(FORMAT_IDS)).optional(),
+	channels: z.array(z.enum(CHANNEL_IDS)).optional(),
 	texts: z.record(z.string(), z.string()).optional(),
 };
 
-/** Creates or changes a piece; checks every ticked format against what it needs. */
+const LOCKED: PostStatus[] = ["sending", "published", "in_review"];
+
+/** Creates or changes a piece; checks it against its format and every ticked channel. */
 export const useSavePiece = routeAction$(async (data, event) => {
 	const { user, scope, adminBase } = await requireModuleAdmin(event, {
 		module: "marketing",
 	});
-	if (data.id)
-		await requireWithinScope(
-			event,
-			scope,
-			await marketingService.getById(data.id),
-		);
-	const imageKey = data.imageKey || null;
-	const videoKey = data.videoKey || null;
-	// Keys come from the browser: only our own public upload folders.
+	const before = data.id ? await marketingService.getById(data.id) : undefined;
+	if (data.id) await requireWithinScope(event, scope, before);
+	// Once something is out, the piece keeps its format.
+	const format =
+		before?.posts.some((p) => LOCKED.includes(p.status)) === true
+			? before.format
+			: data.format;
+	const needs = formatRule(format).needs;
+	// Only what the format uses; keys come from the browser: only our own upload folders.
+	const imageKey = (needs.picture !== "none" && data.imageKey) || null;
+	const videoKey = (needs.video !== "none" && data.videoKey) || null;
 	if (
 		(imageKey && !safeKey(imageKey, `${ARTICLE_IMAGE_PATH}/`)) ||
 		(videoKey && !safeKey(videoKey, `${VIDEO_PATH}/`))
@@ -74,32 +82,22 @@ export const useSavePiece = routeAction$(async (data, event) => {
 		publishAt = at.toISOString();
 	}
 
-	const formats: Partial<Record<FormatId, string | null>> = {};
-	const problems: string[] = [];
-	for (const format of data.formats ?? []) {
-		const own = data.texts?.[fieldKey(format)]?.trim() || null;
-		formats[format] = own;
-		problems.push(
-			...formatProblems(format, {
-				title: data.title,
-				text: own ?? data.body,
-				imageKey,
-				videoKey,
-			}),
-		);
-	}
+	const channels: Partial<Record<ChannelId, string | null>> = {};
+	for (const channel of data.channels ?? [])
+		channels[channel] = data.texts?.[channel]?.trim() || null;
+	const piece = {
+		format,
+		title: data.title,
+		body: needs.text === "none" ? "" : (data.body ?? ""),
+		imageKey,
+		videoKey,
+		channels,
+	};
+	const problems = pieceProblems(piece);
 	if (problems.length > 0) return event.fail(400, { problems });
 
 	await marketingService.save(
-		{
-			scopeId: scope.id,
-			title: data.title,
-			body: data.body,
-			imageKey,
-			videoKey,
-			publishAt,
-			formats,
-		},
+		{ scopeId: scope.id, publishAt, ...piece },
 		user.id,
 		data.id,
 	);
@@ -162,6 +160,155 @@ const STATUS_LABEL: Record<PostStatus | "draft", () => string> = {
 	published: () => t("marketing.status.published"),
 	failed: () => t("marketing.status.failed"),
 };
+
+/**
+ * The format first, then what it needs and the channels that take it. Its own component, so
+ * choosing a format redraws only this part. Fields the format does not use are hidden, not
+ * removed (their values come back when switching back; the server ignores them).
+ */
+const PieceFields = component$<{ data: MarketingData }>(({ data }) => {
+	const editing = data.editing;
+	const format = useSignal<FormatId>(editing?.format ?? "short-video");
+	const rule =
+		data.formats.find((f) => f.id === format.value) ?? data.formats[0];
+	const needs = rule.needs;
+
+	return (
+		<>
+			<FormSection title={t("marketing.admin.format")}>
+				<div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" role="radiogroup">
+					{data.formats.map((f) => (
+						<label
+							key={f.id}
+							data-testid={`format-${f.id}`}
+							class={[
+								"flex cursor-pointer gap-3 rounded-lg border p-3",
+								format.value === f.id
+									? "border-primary bg-primary/5"
+									: "border-gray-200 hover:border-gray-300",
+							]}
+						>
+							<input
+								type="radio"
+								name="format"
+								value={f.id}
+								checked={format.value === f.id}
+								disabled={editing?.formatLocked && editing.format !== f.id}
+								class="mt-1"
+								onChange$={() => {
+									format.value = f.id;
+								}}
+							/>
+							<span>
+								<span class="font-medium">{f.label}</span>
+								<span class="block text-sm text-gray-500">{f.hint}</span>
+							</span>
+						</label>
+					))}
+				</div>
+			</FormSection>
+
+			<FormSection title={t("marketing.admin.content")}>
+				<Input
+					name="title"
+					label={
+						needs.title
+							? t("marketing.admin.pieceTitle")
+							: t("marketing.admin.internalTitle")
+					}
+					required
+					value={editing?.title ?? ""}
+				/>
+				<div class={needs.text === "none" ? "hidden" : ""}>
+					<TextArea
+						name="body"
+						label={
+							needs.text === "required"
+								? t("marketing.admin.text")
+								: t("marketing.admin.caption")
+						}
+						rows={6}
+						value={editing?.body ?? ""}
+					/>
+				</div>
+				<div class="grid gap-4 md:grid-cols-2">
+					<div class={needs.picture === "none" ? "hidden" : ""}>
+						<span class="mb-2 block text-sm font-medium text-gray-700">
+							{t("marketing.admin.picture")}
+						</span>
+						<ImageUploader
+							path={data.imagePath}
+							name="imageKey"
+							autoUpload
+							removable
+							currentValue={editing?.imageKey ?? undefined}
+							currentUrl={editing?.imageUrl ?? undefined}
+						/>
+					</div>
+					<div class={needs.video === "none" ? "hidden" : ""}>
+						<span class="mb-2 block text-sm font-medium text-gray-700">
+							{t("marketing.admin.video")}
+						</span>
+						<VideoUploader
+							name="videoKey"
+							currentKey={editing?.videoKey ?? null}
+							currentUrl={editing?.videoUrl ?? null}
+						/>
+					</div>
+				</div>
+			</FormSection>
+
+			<FormSection
+				title={t("marketing.admin.channels")}
+				intro={
+					data.connected
+						? t("marketing.admin.channelsIntro")
+						: t("marketing.admin.notConnected")
+				}
+			>
+				<ul class="space-y-3">
+					{rule.channels.map((c) => (
+						<li key={`${rule.id}-${c.id}`} data-testid={`channel-${c.id}`}>
+							<label class="flex items-start gap-3">
+								<input
+									type="checkbox"
+									name="channels[]"
+									value={c.id}
+									checked={c.checked}
+									disabled={!c.available || c.locked}
+									class="mt-1"
+								/>
+								{/* A channel already out stays ticked (disabled boxes are not sent). */}
+								{c.locked && (
+									<input type="hidden" name="channels[]" value={c.id} />
+								)}
+								<span>
+									<span class="font-medium">{c.label}</span>
+									<span class="block text-sm text-gray-500">{c.as}</span>
+								</span>
+							</label>
+							{c.available && !c.locked && c.maxText > 0 && (
+								<details class="ml-7 mt-1" open={!!c.text}>
+									<summary class="cursor-pointer text-sm text-gray-600">
+										{t("marketing.admin.ownText")}
+									</summary>
+									<TextArea
+										name={`texts.${c.id}`}
+										rows={3}
+										value={c.text}
+										aria-label={t("marketing.admin.ownTextFor", {
+											channel: c.label,
+										})}
+									/>
+								</details>
+							)}
+						</li>
+					))}
+				</ul>
+			</FormSection>
+		</>
+	);
+});
 
 /** Draft, now or a set time; its own component, so choosing does not redraw the form. */
 const WhenFields = component$<{ publishAt: string | null }>(({ publishAt }) => {
@@ -255,96 +402,7 @@ export const AdminMarketing = component$<{ data: MarketingData }>(
 									</ul>
 								</Alert>
 							)}
-							<FormSection title={t("marketing.admin.content")}>
-								<Input
-									name="title"
-									label={t("marketing.admin.pieceTitle")}
-									required
-									value={editing?.title ?? ""}
-								/>
-								<TextArea
-									name="body"
-									label={t("marketing.admin.text")}
-									rows={6}
-									value={editing?.body ?? ""}
-								/>
-								<div class="grid gap-4 md:grid-cols-2">
-									<div>
-										<span class="mb-2 block text-sm font-medium text-gray-700">
-											{t("marketing.admin.picture")}
-										</span>
-										<ImageUploader
-											path={data.imagePath}
-											name="imageKey"
-											autoUpload
-											removable
-											currentValue={editing?.imageKey ?? undefined}
-											currentUrl={editing?.imageUrl ?? undefined}
-										/>
-									</div>
-									<div>
-										<span class="mb-2 block text-sm font-medium text-gray-700">
-											{t("marketing.admin.video")}
-										</span>
-										<VideoUploader
-											name="videoKey"
-											currentKey={editing?.videoKey ?? null}
-											currentUrl={editing?.videoUrl ?? null}
-										/>
-									</div>
-								</div>
-							</FormSection>
-
-							<FormSection
-								title={t("marketing.admin.formats")}
-								intro={
-									data.connected
-										? t("marketing.admin.formatsIntro")
-										: t("marketing.admin.notConnected")
-								}
-							>
-								<ul class="space-y-3">
-									{data.formats.map((f) => (
-										<li key={f.id} data-testid={`format-${f.id}`}>
-											<label class="flex items-start gap-3">
-												<input
-													type="checkbox"
-													name="formats[]"
-													value={f.id}
-													checked={f.checked}
-													disabled={!f.available || f.locked}
-													class="mt-1"
-												/>
-												{/* A format already out stays ticked (disabled boxes are not sent). */}
-												{f.locked && (
-													<input type="hidden" name="formats[]" value={f.id} />
-												)}
-												<span>
-													<span class="font-medium">{f.label}</span>
-													<span class="block text-sm text-gray-500">
-														{f.hint}
-													</span>
-												</span>
-											</label>
-											{f.available && !f.locked && (
-												<details class="ml-7 mt-1" open={!!f.text}>
-													<summary class="cursor-pointer text-sm text-gray-600">
-														{t("marketing.admin.ownText")}
-													</summary>
-													<TextArea
-														name={`texts.${fieldKey(f.id)}`}
-														rows={3}
-														value={f.text}
-														aria-label={t("marketing.admin.ownTextFor", {
-															format: f.label,
-														})}
-													/>
-												</details>
-											)}
-										</li>
-									))}
-								</ul>
-							</FormSection>
+							<PieceFields data={data} />
 
 							<WhenFields publishAt={editing?.publishAt ?? null} />
 
@@ -372,6 +430,7 @@ export const AdminMarketing = component$<{ data: MarketingData }>(
 					empty={data.rows.length === 0 ? t("marketing.admin.empty") : null}
 					columns={[
 						{ label: t("marketing.admin.item") },
+						{ label: t("marketing.admin.format") },
 						{ label: t("marketing.admin.when") },
 						{ label: t("marketing.admin.channels") },
 						{ label: t("marketing.admin.actions") },
@@ -388,6 +447,7 @@ export const AdminMarketing = component$<{ data: MarketingData }>(
 										<div class="text-sm text-gray-500">{row.excerpt}</div>
 									)}
 								</td>
+								<td class="whitespace-nowrap text-gray-700">{row.format}</td>
 								<td class="whitespace-nowrap text-gray-700">
 									{row.when
 										? formatDate(row.when, "dateTime")

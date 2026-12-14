@@ -1,19 +1,27 @@
 /**
- * The formats a marketing piece can go out as (pure: the schema and drizzle-kit load it).
- * `<network>.<kind>`: the network decides who publishes it (website = the CMS itself, the rest
- * = the social publisher), the kind what the network makes of it.
+ * Formats and channels (pure: the schema and drizzle-kit load it). A format is what is made,
+ * whatever the service (a short video, a story); a channel is where it goes (the website,
+ * Instagram). Each channel shows a format its own way: a short video is a reel on Instagram
+ * and a note with the video on the website.
  */
 export const FORMAT_IDS = [
-	"website.note",
-	"website.article",
-	"instagram.post",
-	"instagram.reel",
-	"instagram.story",
-	"linkedin.post",
-	"telegram.post",
+	"short-video",
+	"story",
+	"picture",
+	"text",
+	"article",
 ] as const;
 
 export type FormatId = (typeof FORMAT_IDS)[number];
+
+export const CHANNEL_IDS = [
+	"website",
+	"instagram",
+	"linkedin",
+	"telegram",
+] as const;
+
+export type ChannelId = (typeof CHANNEL_IDS)[number];
 
 export const POST_STATUSES = [
 	"planned",

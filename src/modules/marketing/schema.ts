@@ -1,12 +1,12 @@
 import { type InferSelectModel, sql } from "drizzle-orm";
 import { index, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import { defineModuleSchema, scopes, users } from "~/core/schema";
-import { FORMAT_IDS, POST_STATUSES } from "./format-ids";
+import { CHANNEL_IDS, FORMAT_IDS, POST_STATUSES } from "./format-ids";
 
 /**
- * A marketing piece: one idea (title, text, an optional picture and video) written once and
- * sent out in several formats. `publishAt` null = a draft; its posts wait until it is set and
- * due. `imageKey` is a public key under `public/articles/` (usable as an article's featured
+ * A marketing piece: one thing made in one format (a short video, a story, …) with its title,
+ * text, picture and video, sent to several channels. `publishAt` null = a draft; its posts
+ * wait until it is set and due. `imageKey` is a public key under `public/articles/` (usable as an article's featured
  * image), `videoKey` a public key under `public/marketing/`.
  */
 export const marketingPieces = sqliteTable(
@@ -16,6 +16,7 @@ export const marketingPieces = sqliteTable(
 		scopeId: text("scope_id")
 			.notNull()
 			.references(() => scopes.id, { onDelete: "cascade" }),
+		format: text("format", { enum: FORMAT_IDS }).notNull(),
 		title: text("title").notNull(),
 		body: text("body").notNull(),
 		imageKey: text("image_key"),
@@ -33,8 +34,8 @@ export const marketingPieces = sqliteTable(
 );
 
 /**
- * One format of a piece. `text` overrides the piece's text for this format. `resultRef` is the
- * note or article a website format created (`core:note:<id>`), `resultUrl` the post's link
+ * The piece on one channel. `text` overrides the piece's text on this channel. `resultRef` is the
+ * note or article the website post created (`core:note:<id>`), `resultUrl` the post's link
  * on the network (as the publisher reported it), `error` why the last attempt failed.
  */
 export const marketingPosts = sqliteTable(
@@ -44,7 +45,7 @@ export const marketingPosts = sqliteTable(
 		pieceId: text("piece_id")
 			.notNull()
 			.references(() => marketingPieces.id, { onDelete: "cascade" }),
-		format: text("format", { enum: FORMAT_IDS }).notNull(),
+		channel: text("channel", { enum: CHANNEL_IDS }).notNull(),
 		text: text("text"),
 		status: text("status", { enum: POST_STATUSES })
 			.notNull()
@@ -55,9 +56,9 @@ export const marketingPosts = sqliteTable(
 		sentAt: text("sent_at"),
 	},
 	(table) => [
-		uniqueIndex("marketing_posts_piece_format_idx").on(
+		uniqueIndex("marketing_posts_piece_channel_idx").on(
 			table.pieceId,
-			table.format,
+			table.channel,
 		),
 		index("marketing_posts_status_idx").on(table.status),
 	],

@@ -6,15 +6,15 @@ import {
 	publicImageUrlFromKey,
 	t,
 } from "~/core";
-import type { FormatId } from "./format-ids";
-import { formatRule } from "./formats";
+import { channelText, formatRule } from "./formats";
 import { PublishError, socialPublisher } from "./publisher";
 import { type DuePost, marketingService } from "./service";
 
 /**
- * Sends the posts that are due (schedule `marketing.publish`, every minute). Website formats
- * become a public note or article of the piece's scope by its author (through core, so review
- * applies when the author needs it); the others go to the social publisher. A failure is
+ * Sends the posts that are due (schedule `marketing.publish`, every minute). On the website a
+ * piece becomes a public note (an article for the article format) of the piece's scope by its
+ * author (through core, so review applies when the author needs it); the other channels go to
+ * the social publisher. A failure is
  * stored on the post (Retry on the Marketing page); one post failing never stops the others.
  */
 export async function publishDue({ now }: { now: Date }): Promise<void> {
@@ -34,8 +34,20 @@ export async function publishDue({ now }: { now: Date }): Promise<void> {
 
 async function publishOne(post: DuePost) {
 	const { piece } = post;
-	const text = post.text ?? piece.body;
-	if (post.format === "website.note") {
+	const format = piece.format;
+	const text = channelText(format, post.channel, piece, post.text);
+	if (post.channel === "website" && format === "article") {
+		const article = await articles.create({
+			scopeId: piece.scopeId,
+			title: piece.title,
+			featuredImage: piece.imageKey,
+			body: paragraphs(text),
+			visibility: "public",
+			authorId: piece.authorId,
+		});
+		return website(article, "article");
+	}
+	if (post.channel === "website") {
 		const note = await notes.create({
 			scopeId: piece.scopeId,
 			body: `<p>${escapeHtml(text)}${mediaLink(piece)}</p>`,
@@ -44,32 +56,24 @@ async function publishOne(post: DuePost) {
 		});
 		return website(note, "note");
 	}
-	if (post.format === "website.article") {
-		const article = await articles.create({
-			scopeId: piece.scopeId,
-			title: piece.title,
-			featuredImage: piece.imageKey,
-			body:
-				paragraphs(text) +
-				(piece.videoKey ? `<p>${videoLink(piece.videoKey)}</p>` : ""),
-			visibility: "public",
-			authorId: piece.authorId,
-		});
-		return website(article, "article");
-	}
 	if (!socialPublisher.enabled())
 		throw new PublishError(t("marketing.problem.notConnected"));
-	const [network, kind] = post.format.split(".") as [string, string];
+	let link: string | null = null;
+	if (formatRule(format).channels[post.channel]?.linksToWebsite) {
+		link = await marketingService.websiteUrl(piece.id);
+		if (!link) throw new PublishError(t("marketing.problem.websiteNotOut"));
+		link = absolute(link);
+	}
 	const result = await socialPublisher.publish({
 		id: post.id,
 		pieceId: piece.id,
-		format: post.format as FormatId,
-		network,
-		kind,
+		format,
+		channel: post.channel,
 		title: piece.title,
-		text: formatRule(post.format).maxText === 0 ? "" : text,
+		text,
 		imageUrl: absolute(publicImageUrlFromKey(piece.imageKey)),
 		videoUrl: absolute(publicImageUrlFromKey(piece.videoKey)),
+		link,
 	});
 	return { status: "published" as const, resultUrl: result.url };
 }

@@ -249,6 +249,50 @@ export const publicFeed = {
 	},
 
 	/**
+	 * What changed in the public feeds after `since` (exclusive), oldest first: items published
+	 * or edited while public, and tombstones of items that left the feeds. For pushing changes
+	 * to followers (social web, #7).
+	 */
+	async changedSince(since: string): Promise<{
+		items: StreamRow[];
+		tombstones: ContentTombstone[];
+	}> {
+		const filter = await guestFilter();
+		const changed = (t: Table) =>
+			db
+				.select({ id: t.id })
+				.from(t)
+				.where(
+					and(
+						publicWhere(filter, t),
+						sql`max(${t.updatedAt}, ${t.publishedAt}) > ${since}`,
+					),
+				);
+		const [noteIds, articleIds, tombstones] = await Promise.all([
+			changed(notes),
+			changed(articles),
+			db
+				.select()
+				.from(contentTombstones)
+				.where(sql`${contentTombstones.deletedAt} > ${since}`)
+				.orderBy(contentTombstones.deletedAt),
+		]);
+		const rows: StreamRow[] = [
+			...(await notesService.byIds(noteIds.map((r) => r.id))).map((n) => ({
+				...n,
+				type: "note" as const,
+			})),
+			...(await articlesService.byIds(articleIds.map((r) => r.id))).map(
+				(a) => ({ ...a, type: "article" as const }),
+			),
+		];
+		const items = rows
+			.filter((row) => isPubliclyListed(row) && filter.matches(row))
+			.sort((a, b) => (a.updatedAt ?? "").localeCompare(b.updatedAt ?? ""));
+		return { items, tombstones };
+	},
+
+	/**
 	 * One item as the public feeds show it: the live item while it is public and published, its
 	 * tombstone after it left them, or null (never public, unknown, unreviewed).
 	 */

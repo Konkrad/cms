@@ -7,6 +7,7 @@ import electionsSchema from "../../modules/elections/schema";
 import eventsSchema from "../../modules/events/schema";
 import jobsSchema from "../../modules/jobs/schema";
 import qualificationsSchema from "../../modules/qualifications/schema";
+import socialWebSchema from "../../modules/social-web/schema";
 
 // Module tables, picked up by drizzle-kit as part of `src/core/db/schema.ts`.
 export * from "../../modules/deals/schema";
@@ -14,6 +15,7 @@ export * from "../../modules/elections/schema";
 export * from "../../modules/events/schema";
 export * from "../../modules/jobs/schema";
 export * from "../../modules/qualifications/schema";
+export * from "../../modules/social-web/schema";
 
 export const moduleSchemas = [
 	dealsSchema,
@@ -21,6 +23,7 @@ export const moduleSchemas = [
 	eventsSchema,
 	jobsSchema,
 	qualificationsSchema,
+	socialWebSchema,
 ] as const;
 
 type Schemas = typeof moduleSchemas;

@@ -1,5 +1,5 @@
-import { getSiteInfo, type StreamType } from "~/core";
-import { INBOX_PATH, SOCIAL_PATH } from "./paths";
+import { getSiteInfo, moduleSettings, type StreamType } from "~/core";
+import { INBOX_PATH, MODULE_ID, SOCIAL_PATH } from "./paths";
 
 export { FEED_PATH, INBOX_PATH, MODULE_ID, SOCIAL_PATH } from "./paths";
 
@@ -12,6 +12,9 @@ export const absoluteUrl = (path: string): string =>
 
 export type ActivityVerb = "create" | "delete";
 
+/** The site account's name (`SOCIAL_WEB_ACCOUNT`), its actor identifier. */
+export const accountName = (): string => moduleSettings(MODULE_ID).account;
+
 /**
  * The IRIs of the site-wide actor and its documents. Objects and activities have their own
  * JSON IRIs (dereferenceable, independent of the item's scope path, so they never change when a
@@ -19,8 +22,10 @@ export type ActivityVerb = "create" | "delete";
  */
 export const socialUrls = () => {
 	const base = `${siteBase()}${SOCIAL_PATH}`;
+	const actor = `${base}/actor/${accountName()}`;
 	return {
-		actor: `${base}/actor`,
+		actor,
+		followers: `${actor}/followers`,
 		inbox: `${siteBase()}${INBOX_PATH}`,
 		outbox: `${base}/outbox`,
 		object: (type: StreamType, id: string) => `${base}/objects/${type}/${id}`,

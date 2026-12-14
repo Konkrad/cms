@@ -1,4 +1,4 @@
-import { index, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { index, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import { scopes } from "../../scopes/schema/scopes";
 import { VISIBILITIES } from "../../scopes/visibility";
 import { users } from "../../users/schema";
@@ -24,6 +24,9 @@ export const articles = sqliteTable(
 		subjectType: text("subject_type"),
 		subjectId: text("subject_id"),
 		title: text("title").notNull(),
+		// Readable URL part from the title, unique per scope (#75). Null on articles written before
+		// slugs existed: their URL keeps the id.
+		slug: text("slug"),
 		featuredImage: text("featured_image"),
 		body: text("body").notNull(),
 		visibility: text("visibility", { enum: VISIBILITIES })
@@ -38,6 +41,7 @@ export const articles = sqliteTable(
 	(table) => [
 		index("articles_subject_idx").on(table.subjectType, table.subjectId),
 		index("articles_published_at_idx").on(table.publishedAt),
+		uniqueIndex("articles_scope_slug_idx").on(table.scopeId, table.slug),
 	],
 );
 

@@ -28,7 +28,7 @@ export type ArticleCardData = {
 	source?: string | null;
 };
 
-/** Payload of `<scope path>/articles/:id`. */
+/** Payload of `<scope path>/articles/:slug`. */
 export type ArticleViewData = {
 	id: string;
 	url: string;

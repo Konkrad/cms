@@ -17,11 +17,12 @@ import { publicImageUrlFromKey } from "~/core/media/images";
 import { requireCanonicalUrl } from "~/core/refs/canonical";
 import { itemUrl, renderRichHtml } from "~/core/registry/refs";
 import { definePage } from "~/core/router/pages";
+import { currentScope } from "~/core/router/scope-request";
 import { scopeContentFilter } from "~/core/scopes/content-filter";
 
 /**
  * Note and article pages, served by the catch-all at their canonical URL under the owning
- * scope (`/germany/berlin/notes/<id>`, `/germany/berlin/articles/<id>`); under any other scope
+ * scope (`/germany/berlin/notes/<id>`, `/germany/berlin/articles/<slug>`); under any other scope
  * prefix they answer 301 there. Server-only (the views are in `stream-views.tsx`).
  */
 
@@ -86,9 +87,14 @@ export const notePage = definePage({
 
 export const articlePage = definePage({
 	id: "core.article",
-	path: "/articles/:id",
+	path: "/articles/:slug",
 	async load(event, { params }): Promise<ArticleViewData | null> {
-		const article = await articlesService.getById(params.id);
+		// The slug in this URL's scope, else an id or a unique slug elsewhere (then 301 below).
+		const scope = await currentScope(event);
+		const id = scope
+			? await articlesService.findByParam(scope.id, params.slug)
+			: null;
+		const article = id ? await articlesService.getById(id) : undefined;
 		const user = await viewer(event);
 		if (
 			!article ||

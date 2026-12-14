@@ -449,7 +449,7 @@ describe("updatesFor (notes and articles about an item)", () => {
 		expect(card?.type === "article" && card.imageUrl).toMatch(
 			/public\/articles\/ann\.webp$/,
 		);
-		expect(card?.url).toBe(`/na-${tag}/articles/${ids.publicArticle}`);
+		expect(card?.url).toBe(`/na-${tag}/articles/announcement`);
 		expect(Object.keys(card?.author ?? {}).sort()).toEqual([
 			"displayName",
 			"id",

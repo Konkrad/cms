@@ -7,7 +7,7 @@ import { CORE_REF_MODULE } from "./refs";
 
 /**
  * Core's own reference types, declared like a module's `refs`: `core:note:<id>` (served at
- * `<scope path>/notes/<id>`), `core:article:<id>` (`<scope path>/articles/<id>`) and
+ * `<scope path>/notes/<id>`), `core:article:<id>` (`<scope path>/articles/<slug>`) and
  * `core:page:<id>` (`<scope path>/<slug>`). Server-only.
  */
 export const coreRefModule: Pick<ModuleDefinition, "id" | "refs"> = {
@@ -21,8 +21,10 @@ export const coreRefModule: Pick<ModuleDefinition, "id" | "refs"> = {
 		},
 		article: {
 			label: t("core.refs.article"),
-			path: "/articles/:id",
+			// The slug, or the id for an article from before slugs (#75).
+			path: "/articles/:slug",
 			locate: (ids) => articlesService.locate(ids),
+			find: (scopeId, param) => articlesService.findByParam(scopeId, param),
 			search: (query, limit) => articlesService.searchPublic(query, limit),
 		},
 		page: {

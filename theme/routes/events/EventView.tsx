@@ -122,6 +122,13 @@ export const EventView = component$<{
 			event.userParticipation?.status ??
 			null;
 
+		// Signed up: a bought ticket, or "going". A bought ticket can't be undone
+		// here. The panel follows the saved answer (not the optimistic one), so a
+		// click on the toggle doesn't swap the panel away before its form submits.
+		const paidTicket = event.hasUserTicket && !event.isFreeEvent;
+		const savedStatus = event.userParticipation?.status ?? null;
+		const isGoing = paidTicket || savedStatus === "yes";
+
 		const plainDescription =
 			event.body
 				?.replace(/<[^>]+>/g, " ")
@@ -153,11 +160,6 @@ export const EventView = component$<{
 						<h1 class="mt-3 font-semibold text-[40px] md:text-[56px] leading-[1.1] text-text-heading">
 							{event.title}
 						</h1>
-						{event.isEventPast && (
-							<p class="mt-4 inline-block bg-bg-muted text-text-secondary text-sm px-2 py-1">
-								{t("theme.event.thisEventHasEnded")}
-							</p>
-						)}
 						{event.body && (
 							<div
 								class="prose max-w-none mt-6 text-text-secondary leading-relaxed"
@@ -174,7 +176,8 @@ export const EventView = component$<{
 									{updateParticipation.value.message}
 								</div>
 							)}
-						{effectiveParticipationStatus === "yes" && showFreeRSVP && (
+						{/* Right after answering "going" here (the panel below says it from then on) */}
+						{optimisticParticipationStatus.value === "yes" && showFreeRSVP && (
 							<div class="p-3 bg-success-bg border border-success-border text-success text-center text-sm">
 								{t("theme.event.youReAttendingYourFree")}
 							</div>
@@ -213,57 +216,102 @@ export const EventView = component$<{
 							/>
 						)}
 
-						{/* Sign-up of standard events */}
-						{standard && !event.isEventPast && (
-							<div data-testid="event-cta">
-								{!event.isLoggedIn ? (
-									<a href="/login" class={CTA}>
-										{t("theme.event.logInToRsvp")}
-									</a>
-								) : showBuyTickets ? (
-									<Link href={event.checkoutUrl} class={CTA}>
-										{t("theme.event.buyYourTickets")}
+						{/* After the event: thanks and photos for those who came, a note for the others */}
+						{event.isEventPast &&
+							(event.hasAttended ? (
+								<div
+									class="p-5 bg-success-bg border border-success-border text-center"
+									data-testid="event-state-attended"
+								>
+									<p class="font-semibold text-success">
+										{t("theme.event.thanksForComing")}
+									</p>
+									<p class="text-sm text-text-secondary mt-1 mb-4">
+										{t("theme.event.youAttendedThisEventView")}
+									</p>
+									<Link href={event.photosUrl} class={CTA}>
+										{t("theme.event.viewPhotoGallery")}
 									</Link>
-								) : showWaitlist ? (
-									<Form action={updateParticipation}>
-										{event.isFreeEvent &&
-											event.hasSingleProduct &&
-											event.products[0]?.id && (
-												<input
-													type="hidden"
-													name="productId"
-													value={event.products[0].id}
-												/>
-											)}
-										<Button
-											type="submit"
-											name="status"
-											value="maybe"
-											size="lg"
-											class="w-full"
-											disabled={updateParticipation.isRunning}
-										>
-											{effectiveParticipationStatus === "maybe"
-												? t("theme.event.onWaitlist")
-												: t("theme.event.joinWaitlist")}
-										</Button>
-									</Form>
-								) : showSalesClosed ? (
-									<span class={CTA_OFF}>{t("theme.event.salesClosed")}</span>
-								) : event.soldOut ? (
-									<span class={CTA_OFF}>{t("theme.event.soldOut")}</span>
-								) : event.requirements.length > 0 ? (
-									// Answer the event requirements (food preference, photo consent …) before RSVPing.
-									<div class="space-y-3" data-testid="rsvp-requirements">
-										<p class="text-text-secondary text-sm">
-											{t("theme.event.beforeYouRegisterPleaseAnswer")}
+								</div>
+							) : (
+								<div
+									class="p-5 bg-bg-muted text-center"
+									data-testid="event-state-past"
+								>
+									<p class="font-semibold text-text-heading">
+										{t("theme.event.thisEventHasEnded")}
+									</p>
+									<p class="text-sm text-text-secondary mt-1">
+										{event.updates.length > 0
+											? t("theme.event.pastWithRecap")
+											: t("theme.event.pastPhotosForAttendees")}
+									</p>
+								</div>
+							))}
+
+						{/* Signed up: what they need next, and changing their answer */}
+						{standard && !event.isEventPast && isGoing && (
+							<div
+								class="p-5 bg-success-bg border border-success-border flex flex-col gap-3 text-center"
+								data-testid="event-state-going"
+							>
+								<p class="font-semibold text-success">
+									{t("theme.event.youAreGoing")}
+								</p>
+								{event.ticketsUrl && (
+									<a href={event.ticketsUrl} class={CTA}>
+										{t("theme.event.showMyTicket")}
+									</a>
+								)}
+								{showBuyTickets && (
+									<Link
+										href={event.checkoutUrl}
+										class="text-sm font-medium text-primary hover:underline"
+									>
+										{t("theme.event.buyMoreTickets")}
+									</Link>
+								)}
+								{!paidTicket && (
+									<div class="flex flex-col items-center gap-2 pt-1">
+										<p class="text-xs text-text-secondary">
+											{t("theme.event.changeYourAnswer")}
 										</p>
-										<RequirementSteps
-											steps={event.requirements}
-											action={submitRequirement}
-										/>
+										<Form action={updateParticipation}>
+											{event.isFreeEvent &&
+												event.hasSingleProduct &&
+												event.products[0]?.id && (
+													<input
+														type="hidden"
+														name="productId"
+														value={event.products[0].id}
+													/>
+												)}
+											<ParticipationToggle
+												currentStatus={effectiveParticipationStatus}
+												disabled={updateParticipation.isRunning}
+												onStatusChange={$((status: "yes" | "no" | "maybe") => {
+													optimisticParticipationStatus.value = status;
+												})}
+											/>
+										</Form>
 									</div>
-								) : (
+								)}
+							</div>
+						)}
+						{standard &&
+							!event.isEventPast &&
+							!isGoing &&
+							savedStatus === "no" && (
+								<div
+									class="p-5 bg-bg-muted flex flex-col items-center gap-3 text-center"
+									data-testid="event-state-not-going"
+								>
+									<p class="font-semibold text-text-heading">
+										{t("theme.event.youSaidNo")}
+									</p>
+									<p class="text-xs text-text-secondary">
+										{t("theme.event.changedYourMind")}
+									</p>
 									<Form action={updateParticipation}>
 										{event.isFreeEvent &&
 											event.hasSingleProduct &&
@@ -282,9 +330,84 @@ export const EventView = component$<{
 											})}
 										/>
 									</Form>
-								)}
-							</div>
-						)}
+								</div>
+							)}
+
+						{/* Not signed up yet: how to sign up */}
+						{standard &&
+							!event.isEventPast &&
+							!isGoing &&
+							savedStatus !== "no" && (
+								<div data-testid="event-cta">
+									{!event.isLoggedIn ? (
+										<a href="/login" class={CTA}>
+											{t("theme.event.logInToRsvp")}
+										</a>
+									) : showBuyTickets ? (
+										<Link href={event.checkoutUrl} class={CTA}>
+											{t("theme.event.buyYourTickets")}
+										</Link>
+									) : showWaitlist ? (
+										<Form action={updateParticipation}>
+											{event.isFreeEvent &&
+												event.hasSingleProduct &&
+												event.products[0]?.id && (
+													<input
+														type="hidden"
+														name="productId"
+														value={event.products[0].id}
+													/>
+												)}
+											<Button
+												type="submit"
+												name="status"
+												value="maybe"
+												size="lg"
+												class="w-full"
+												disabled={updateParticipation.isRunning}
+											>
+												{effectiveParticipationStatus === "maybe"
+													? t("theme.event.onWaitlist")
+													: t("theme.event.joinWaitlist")}
+											</Button>
+										</Form>
+									) : showSalesClosed ? (
+										<span class={CTA_OFF}>{t("theme.event.salesClosed")}</span>
+									) : event.soldOut ? (
+										<span class={CTA_OFF}>{t("theme.event.soldOut")}</span>
+									) : event.requirements.length > 0 ? (
+										// Answer the event requirements (food preference, photo consent …) before RSVPing.
+										<div class="space-y-3" data-testid="rsvp-requirements">
+											<p class="text-text-secondary text-sm">
+												{t("theme.event.beforeYouRegisterPleaseAnswer")}
+											</p>
+											<RequirementSteps
+												steps={event.requirements}
+												action={submitRequirement}
+											/>
+										</div>
+									) : (
+										<Form action={updateParticipation}>
+											{event.isFreeEvent &&
+												event.hasSingleProduct &&
+												event.products[0]?.id && (
+													<input
+														type="hidden"
+														name="productId"
+														value={event.products[0].id}
+													/>
+												)}
+											<ParticipationToggle
+												currentStatus={effectiveParticipationStatus}
+												disabled={updateParticipation.isRunning}
+												onStatusChange={$((status: "yes" | "no" | "maybe") => {
+													optimisticParticipationStatus.value = status;
+												})}
+											/>
+										</Form>
+									)}
+								</div>
+							)}
 					</div>
 
 					{/* ── Overview: when, where, pictures, who is going ── */}
@@ -360,24 +483,6 @@ export const EventView = component$<{
 					{/* ── Details: updates and tickets, beside who is behind it ── */}
 					<div class="mt-16 grid gap-10 lg:grid-cols-[minmax(0,1fr)_320px] items-start">
 						<div class="flex flex-col gap-12 min-w-0">
-							{/* Photo gallery (past events, verified attendees) */}
-							{event.isEventPast && event.hasAttended && (
-								<section class="bg-bg-card border border-border p-6">
-									<h2 class="text-xl font-semibold text-text-heading mb-2">
-										{t("theme.event.eventPhotos")}
-									</h2>
-									<p class="text-text-secondary mb-4">
-										{t("theme.event.youAttendedThisEventView")}
-									</p>
-									<Link
-										href={event.photosUrl}
-										class="inline-block bg-primary hover:bg-primary-light text-white font-semibold text-sm px-6 py-3 transition-colors"
-									>
-										{t("theme.event.viewPhotoGallery")}
-									</Link>
-								</section>
-							)}
-
 							{/* Notes and articles about the event: announcement, updates, recap (newest first) */}
 							<section data-testid="event-updates-section">
 								<h2 class={SECTION_TITLE}>
@@ -482,7 +587,6 @@ export const EventView = component$<{
 						</aside>
 					</div>
 				</div>
-
 				{showParticipantsModal.value && (
 					<ParticipantsModal
 						participants={event.participants}

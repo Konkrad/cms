@@ -304,6 +304,7 @@ export async function loadEventPage(
 		url,
 		checkoutUrl: `${url}/checkout`,
 		photosUrl: `${url}/photos`,
+		ticketsUrl: hasUserTicket ? "/profile/tickets" : null,
 		title: event.title,
 		// Cleaned on saving; links stored as references are resolved here.
 		body: await renderRichHtml(event.body),

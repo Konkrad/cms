@@ -71,6 +71,8 @@ export type EventPageData =
 			url: string;
 			checkoutUrl: string;
 			photosUrl: string;
+			/** The viewer's own tickets (QR codes) page, when they hold a ticket for this event. */
+			ticketsUrl: string | null;
 			/** The organizer: first name only for guests, full name for members. */
 			user: { id: string; displayName: string; profileUrl: string };
 			/** The community the event belongs to (its owning scope): name and home page. */

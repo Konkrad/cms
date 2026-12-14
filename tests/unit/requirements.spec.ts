@@ -178,7 +178,12 @@ describe("events requirements", () => {
 		);
 		expect(
 			buildRequirementList(coreRequirements, withoutEvents).map((d) => d.id),
-		).toEqual(["core.profile", "core.location", "core.onboarding"]);
+		).toEqual([
+			"core.profile",
+			"core.location",
+			"core.onboarding",
+			"matrix.account",
+		]);
 	});
 
 	it("checkout asks food preference then photo consent, once", async () => {

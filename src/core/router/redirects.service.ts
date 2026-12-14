@@ -1,6 +1,7 @@
 import { eq, like, or } from "drizzle-orm";
 import { db, sqlite } from "~/core/db/connection";
-import { redirects } from "~/core/router/schema";
+import { invalidateManualRedirects } from "~/core/router/manual-redirects-cache";
+import { manualRedirects, redirects } from "~/core/router/schema";
 
 /** "/germany/berlin/" → "/germany/berlin"; "/" stays "/". */
 export function normalizeRedirectPath(path: string): string {
@@ -102,9 +103,11 @@ export const redirectsService = {
 
 	/** Something live (a scope or page) now exists at `path`: stop redirecting it. */
 	async release(path: string): Promise<void> {
-		await db
-			.delete(redirects)
-			.where(eq(redirects.fromPath, normalizeRedirectPath(path)));
+		const from = normalizeRedirectPath(path);
+		await db.delete(redirects).where(eq(redirects.fromPath, from));
+		// A hand-entered redirect of that address too.
+		await db.delete(manualRedirects).where(eq(manualRedirects.fromPath, from));
+		invalidateManualRedirects();
 		cached = null;
 	},
 };

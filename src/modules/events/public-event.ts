@@ -25,6 +25,7 @@ import {
 	applicationsCloseAt,
 	applicationsOpen,
 } from "./applications";
+import { groupPlacesTaken } from "./capacity";
 import { ownJoinUrl } from "./public-join";
 import { CHECKOUT_CONTEXT } from "./requirements";
 import { applicationsService } from "./services/applications";
@@ -185,6 +186,7 @@ export async function loadEventPage(
 			features: string[];
 			imageKey: string | null;
 			soldQuantity: number;
+			heldQuantity: number;
 		}>;
 	}>;
 
@@ -264,9 +266,9 @@ export async function loadEventPage(
 		if (salesStart && salesStart > now) futureSalesPeriod = true;
 		if (salesEnd && salesEnd < now) pastSalesPeriod = true;
 
-		const soldQuantity =
-			group.products?.reduce((sum, p) => sum + (p.soldQuantity || 0), 0) || 0;
-		const remainingCapacity = group.maxCapacity - soldQuantity;
+		// Places held by unpaid checkouts count as taken until they are freed (#133).
+		const remainingCapacity =
+			group.maxCapacity - groupPlacesTaken(group.products);
 
 		if (withinWindow && remainingCapacity > 0) activeSalesPeriod = true;
 		if (remainingCapacity <= 0) soldOut = true;

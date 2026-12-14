@@ -10,6 +10,7 @@ import {
 	saleAlertNotification,
 	salesOpenNotification,
 	ticketConfirmationNotification,
+	ticketsRefusedNotification,
 } from "./emails";
 import { eventsPages } from "./pages";
 import { eventsRequirements } from "./requirements";
@@ -80,6 +81,7 @@ export const eventsModule = defineModule({
 	notifications: [
 		ticketConfirmationNotification,
 		saleAlertNotification,
+		ticketsRefusedNotification,
 		debriefRequestedNotification,
 		debriefSubmittedNotification,
 		applicationReceivedNotification,

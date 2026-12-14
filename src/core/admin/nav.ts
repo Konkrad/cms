@@ -100,7 +100,12 @@ export function buildAdminNav(input: AdminNavInput): AdminNavModel {
 			link("forms", t("admin.nav.forms"), 50),
 		],
 		setup: [
-			...(isRoot ? [link("badges", t("admin.nav.badges"), 10)] : []),
+			...(isRoot
+				? [
+						link("badges", t("admin.nav.badges"), 10),
+						link("redirects", t("admin.nav.redirects"), 80),
+					]
+				: []),
 			link(
 				"scope",
 				isRoot ? t("admin.nav.organisation") : t("admin.nav.chapterSettings"),

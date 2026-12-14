@@ -37,6 +37,7 @@ describe("buildAdminNav", () => {
 				setup: [
 					"/admin/root/badges",
 					"/admin/root/qualifications",
+					"/admin/root/redirects",
 					"/admin/root/scope",
 				],
 				system: ["/admin/root/payments", "/admin/root/notifications"],

@@ -35,7 +35,7 @@ One row across the top, the same order for everyone; a person sees fewer entries
 | Start | Overview, Reviews (with the number of submissions waiting for this person) |
 | Daily work | Events, notes, articles, members |
 | More ▾ | Pages, deals and jobs (organisation only), elections, forms |
-| Setup ▾ | Badges and the organisation's settings (organisation), qualifications, the chapter's settings (chapter) |
+| Setup ▾ | Badges, redirects of old addresses ([[urls-and-pages]]) and the organisation's settings (organisation), qualifications, the chapter's settings (chapter) |
 | System ▾ | Payments, system health (organisation only) |
 
 While a page from a menu is open, the menu names it ("Setup › Badges"). On a site with chapters, the bar starts with the chapter's name, a menu to the other chapters the person manages.

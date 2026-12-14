@@ -20,7 +20,7 @@ import { paymentEvents, payments } from "../payments/schema";
 import { moduleTables, withModuleRelations } from "../registry/schemas";
 import { userRequirements } from "../requirements/schema";
 import { reviews } from "../reviews/schema";
-import { redirects } from "../router/schema";
+import { manualRedirects, redirects } from "../router/schema";
 import { handlerCalls, scheduleRuns } from "../scheduler/schema";
 import { scopeMemberships, scopeRoles, scopes } from "../scopes/schema/scopes";
 import { articleSearchIndex } from "../search/schema";
@@ -67,6 +67,7 @@ export const schemaRelations = defineRelations(
 		notificationPreferences,
 		userUpdates,
 		redirects,
+		manualRedirects,
 		scheduleRuns,
 		handlerCalls,
 		articleSearchIndex,

@@ -32,6 +32,7 @@ sequenceDiagram
 ## Rules
 - Only events that sign up here sell tickets; for an event people apply to, only accepted applicants reach the checkout, and events that sign up on the organiser's site sell nothing ([[event-signup]]).
 - Before buying, the buyer states their **food preference** and **photo consent**. The answers are private: organisers see them only in the participant list.
+- A paid order also asks for a **donation** (suggested 5 €, can be set to 0), paid together with the tickets but kept out of the order ([[donations]]).
 - **Places are not reserved during checkout.** Only paid orders count against capacity.
 - **Paid:** the order is marked paid, tickets are issued (never twice), the buyer's RSVP becomes "yes", the buyer gets the tickets and the team channel gets a sale alert ([[notifications]]).
 - **Not paid** (declined or expired): the order is canceled.

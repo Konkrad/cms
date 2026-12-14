@@ -13,6 +13,7 @@ import {
 } from "~/core/admin/Frame/Frame";
 import { PAGE_SIZE, Pagination } from "~/core/admin/Pagination/Pagination";
 import { formatDate, formatMoney, t } from "~/core/i18n";
+import { donations } from "~/core/payments/donations";
 import {
 	cancelSubscription,
 	PaymentActionError,
@@ -28,6 +29,7 @@ import { assertNoPrivateFields } from "~/core/shared/no-private-fields";
 export const usePayments = routeLoader$(async (event) => {
 	await requireSystemAdmin(event);
 	const moduleId = event.url.searchParams.get("module") || undefined;
+	const donationsOnly = event.url.searchParams.get("kind") === "donations";
 	const statusParam = event.url.searchParams.get("status") ?? "";
 	const status = (PAYMENT_STATUSES as readonly string[]).includes(statusParam)
 		? (statusParam as PaymentStatus)
@@ -37,11 +39,11 @@ export const usePayments = routeLoader$(async (event) => {
 		parseInt(event.url.searchParams.get("page") ?? "1", 10) || 1,
 	);
 	const { rows, total } = await paymentsService.listForAdmin(
-		{ moduleId, status },
+		{ moduleId, status, donations: donationsOnly },
 		{ limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE },
 	);
 	/** The address with one filter changed, the other kept, back on page 1. */
-	const filterHref = (key: "module" | "status", value: string) => {
+	const filterHref = (key: "module" | "status" | "kind", value: string) => {
 		const params = new URLSearchParams(event.url.searchParams);
 		params.delete("page");
 		if (value) params.set(key, value);
@@ -50,6 +52,11 @@ export const usePayments = routeLoader$(async (event) => {
 		return qs ? `${event.url.pathname}?${qs}` : event.url.pathname;
 	};
 	const modules = await paymentsService.moduleIds();
+	const paidDonations = donationsOnly
+		? [...(await paymentsService.paidDonations(moduleId))].map(
+				([currency, amount]) => formatMoney(amount, currency),
+			)
+		: [];
 	const urls = await resolveRefs(
 		rows.flatMap((r) => (r.subjectRef ? [r.subjectRef] : [])),
 	);
@@ -71,6 +78,15 @@ export const usePayments = routeLoader$(async (event) => {
 			href: filterHref("status", st),
 		})),
 		statusHref: filterHref("status", status ?? ""),
+		kindOptions: [
+			{ label: t("admin.payments.allKinds"), href: filterHref("kind", "") },
+			{
+				label: t("admin.payments.withDonation"),
+				href: filterHref("kind", "donations"),
+			},
+		],
+		kindHref: filterHref("kind", donationsOnly ? "donations" : ""),
+		paidDonations,
 		payments: rows.map((r) => ({
 			id: r.id,
 			moduleId: r.moduleId,
@@ -81,6 +97,9 @@ export const usePayments = routeLoader$(async (event) => {
 			provider: r.provider,
 			providerRef: r.providerRef,
 			amount: formatMoney(r.amount, r.currency),
+			donation: donations.amountOf(r.lines)
+				? formatMoney(donations.amountOf(r.lines), r.currency)
+				: null,
 			payer: [r.user.name, r.user.familyName].filter(Boolean).join(" "),
 			subjectRef: r.subjectRef,
 			subjectUrl: r.subjectRef ? (urls.get(r.subjectRef) ?? null) : null,
@@ -183,7 +202,21 @@ export default component$(() => {
 					current={data.value.statusHref}
 					testId="payments-status"
 				/>
+				<ViewSelect
+					label={t("admin.payments.kind")}
+					options={data.value.kindOptions}
+					current={data.value.kindHref}
+					testId="payments-kind"
+				/>
 			</FilterRow>
+
+			{data.value.paidDonations.length > 0 && (
+				<p class="mb-4 text-sm text-gray-700" data-testid="paid-donations">
+					{t("admin.payments.paidDonations", {
+						amount: data.value.paidDonations.join(", "),
+					})}
+				</p>
+			)}
 
 			{error && (
 				<Alert variant="error" class="mb-4">
@@ -230,7 +263,16 @@ export default component$(() => {
 								)}
 							</td>
 							<td>{p.payer}</td>
-							<td class="whitespace-nowrap">{p.amount}</td>
+							<td class="whitespace-nowrap">
+								{p.amount}
+								{p.donation && (
+									<div class="text-xs text-gray-500">
+										{t("admin.payments.ofWhichDonation", {
+											amount: p.donation,
+										})}
+									</div>
+								)}
+							</td>
 							<td class="whitespace-nowrap">{formatDateTime(p.createdAt)}</td>
 							<td class="whitespace-nowrap">{formatDateTime(p.paidAt)}</td>
 							<td class="font-mono text-xs">

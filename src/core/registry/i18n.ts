@@ -9,6 +9,12 @@ import themeDe from "../../../theme/i18n/de.json" with { type: "json" };
 import themeEn from "../../../theme/i18n/en.json" with { type: "json" };
 import dealsDe from "../../modules/deals/i18n/de.json" with { type: "json" };
 import dealsEn from "../../modules/deals/i18n/en.json" with { type: "json" };
+import donationsDe from "../../modules/donations/i18n/de.json" with {
+	type: "json",
+};
+import donationsEn from "../../modules/donations/i18n/en.json" with {
+	type: "json",
+};
 import electionsDe from "../../modules/elections/i18n/de.json" with {
 	type: "json",
 };
@@ -40,6 +46,7 @@ export const catalogSources = {
 	theme: { en: themeEn, de: themeDe },
 	modules: {
 		deals: { en: dealsEn, de: dealsDe },
+		donations: { en: donationsEn, de: donationsDe },
 		elections: { en: electionsEn, de: electionsDe },
 		events: { en: eventsEn, de: eventsDe },
 		jobs: { en: jobsEn, de: jobsDe },

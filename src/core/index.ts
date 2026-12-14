@@ -44,6 +44,7 @@ export {
 	PaymentsDisabledError,
 	payments,
 } from "~/core/payments/payments";
+export { donations, MAX_DONATION } from "~/core/payments/donations";
 export type { PaymentLine, PaymentStatus } from "~/core/payments/schema";
 export type { PublicUser } from "~/core/users/public-user";
 export {

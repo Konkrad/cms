@@ -39,6 +39,8 @@ export interface PaymentLine {
 	imageUrl?: string;
 	/** Subscriptions only: the billing interval. */
 	interval?: "month" | "year";
+	/** A donation the payer chose (#72), not a price; see `donationLine`. */
+	donation?: boolean;
 }
 
 /**

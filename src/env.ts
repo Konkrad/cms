@@ -102,6 +102,10 @@ const envSchema = z.object({
 		.max(1440)
 		.default(60),
 
+	// Donations (#72): the amount suggested, in the payments currency's main unit (5 = 5 €),
+	// at ticket checkout and on the donation page; 0 = don't ask at checkout.
+	DONATION_SUGGESTED_AMOUNT: z.coerce.number().min(0).max(10_000).default(5),
+
 	// Telegram (optional: without them the telegram notification channel is unconfigured and
 	// its outbox rows are marked failed with a clear error, see src/core/notifications)
 	TELEGRAM_BOT_TOKEN: z.string().min(1).optional(),
@@ -239,6 +243,7 @@ export const env = {
 	STRIPE_PROXY_URL: _env.STRIPE_PROXY_URL,
 	PAYMENTS_CURRENCY: _env.PAYMENTS_CURRENCY,
 	PAYMENTS_CHECKOUT_EXPIRY_MINUTES: _env.PAYMENTS_CHECKOUT_EXPIRY_MINUTES,
+	DONATION_SUGGESTED_AMOUNT: _env.DONATION_SUGGESTED_AMOUNT,
 	TELEGRAM_BOT_TOKEN: _env.TELEGRAM_BOT_TOKEN,
 	TELEGRAM_CHANNEL_ID: _env.TELEGRAM_CHANNEL_ID,
 	TELEGRAM_API_URL: _env.TELEGRAM_API_URL,

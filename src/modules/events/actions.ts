@@ -1,5 +1,6 @@
 import { routeAction$, z, zod$ } from "@qwik.dev/router";
 import {
+	donations,
 	FormAnswerError,
 	itemUrl,
 	notify,
@@ -361,7 +362,14 @@ export const useCreateCheckoutSession = routeAction$(
 			};
 		}
 
-		// Paid: amounts come from the DB prices only (never from the request), spec 4.7.
+		// Paid: amounts come from the DB prices only (never from the request), spec 4.7. The
+		// donation is the buyer's own choice (#72), checked for range.
+		const donation = donations.parse(data.donation ?? 0);
+		if (donation === null) {
+			return event.fail(400, {
+				message: t("events.actions.invalidDonation"),
+			});
+		}
 		if (!payments.enabled()) {
 			return event.fail(400, {
 				message: t("events.actions.onlinePaymentIsNotAvailable"),
@@ -376,12 +384,17 @@ export const useCreateCheckoutSession = routeAction$(
 				quantity: item.quantity,
 				participantUnits: item.participantUnits,
 			})),
+			donation,
 		});
 
 		// The browser goes to the provider's page; the result arrives by webhook only.
 		return { checkoutUrl: payment.url, paymentId: payment.paymentId };
 	},
-	zod$({ items: z.string() }),
+	zod$({
+		items: z.string(),
+		// Optional donation in minor units (cents), paid orders only (#72).
+		donation: z.coerce.number().int().min(0).optional(),
+	}),
 );
 
 /**

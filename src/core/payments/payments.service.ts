@@ -1,4 +1,14 @@
-import { and, count, desc, eq, inArray, lte, or, type SQL } from "drizzle-orm";
+import {
+	and,
+	count,
+	desc,
+	eq,
+	inArray,
+	lte,
+	or,
+	type SQL,
+	sql,
+} from "drizzle-orm";
 import { db } from "~/core/db/connection";
 import {
 	type Payment,
@@ -17,7 +27,12 @@ export type NewPayment = Omit<
 export interface PaymentFilter {
 	moduleId?: string;
 	status?: PaymentStatus;
+	/** Only payments with a donation line (#72). */
+	donations?: boolean;
 }
+
+/** The payment has at least one donation line. */
+const hasDonation = sql`exists (select 1 from json_each(${payments.lines}) where json_extract(value, '$.donation') = 1)`;
 
 /** The `payments` and `payment_events` tables (spec 4.7). Server-only. */
 export const paymentsService = {
@@ -169,6 +184,7 @@ export const paymentsService = {
 		if (filter.moduleId)
 			conditions.push(eq(payments.moduleId, filter.moduleId));
 		if (filter.status) conditions.push(eq(payments.status, filter.status));
+		if (filter.donations) conditions.push(hasDonation);
 		const where = conditions.length ? and(...conditions) : undefined;
 		const [{ total }] = await db
 			.select({ total: count() })
@@ -186,6 +202,7 @@ export const paymentsService = {
 				providerRef: payments.providerRef,
 				amount: payments.amount,
 				currency: payments.currency,
+				lines: payments.lines,
 				subjectRef: payments.subjectRef,
 				createdAt: payments.createdAt,
 				paidAt: payments.paidAt,
@@ -198,6 +215,25 @@ export const paymentsService = {
 			.limit(limit)
 			.offset(offset);
 		return { rows, total };
+	},
+
+	/** Donations of paid payments (`moduleId` narrows it), in minor units, by currency. */
+	async paidDonations(moduleId?: string): Promise<Map<string, number>> {
+		const rows = await db
+			.select({
+				currency: payments.currency,
+				total: sql<number>`coalesce(sum((select sum(json_extract(value, '$.amount') * json_extract(value, '$.quantity')) from json_each(${payments.lines}) where json_extract(value, '$.donation') = 1)), 0)`,
+			})
+			.from(payments)
+			.where(
+				and(
+					eq(payments.status, "paid"),
+					hasDonation,
+					moduleId ? eq(payments.moduleId, moduleId) : undefined,
+				),
+			)
+			.groupBy(payments.currency);
+		return new Map(rows.map((r) => [r.currency, Number(r.total)]));
 	},
 
 	/** Module ids that have payments (the admin filter). */

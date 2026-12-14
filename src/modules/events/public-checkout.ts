@@ -1,6 +1,7 @@
 import type { RequestEventLoader } from "@qwik.dev/router";
 import {
 	deriveThumbnailKey,
+	donations,
 	getServerSession,
 	type PaymentStatus,
 	payments,
@@ -108,6 +109,8 @@ export async function loadCheckoutPage(
 		eventUrl: viewable.url,
 		groups: groupsWithCapacity,
 		paymentsEnabled,
+		// Asked on paid orders (#72), in minor units; 0 = don't ask.
+		donationSuggestion: paymentsEnabled ? donations.suggested() : 0,
 		payment,
 		// What the buyer must answer first (food preference, photo consent); the checkout
 		// action checks them again on the server.

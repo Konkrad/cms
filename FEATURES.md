@@ -41,6 +41,7 @@ Start page of the knowledge base: what the CMS does, why, and how it is built. E
 ## Other modules
 - [[jobs]]: member job board with admin approval
 - [[deals]]: partner offers, codes for members
+- [[donations]]: a donation at ticket checkout and a donation page
 - [[elections]]: board elections, candidates, external voting
 - [[qualifications]]: verify members, raise their tier
 - [[social-web]]: RSS feed and Fediverse profile

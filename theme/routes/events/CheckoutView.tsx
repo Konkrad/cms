@@ -36,6 +36,12 @@ export const CheckoutView = component$<{
 	const data = dataValue;
 
 	const currentStep = useSignal<1 | 2 | 3 | 4>(data.payment ? 4 : 1);
+	// The donation on a paid order (#72), in euros as typed; starts at the suggested amount.
+	const donation = useSignal(String(data.donationSuggestion / 100));
+	const donationCents = useComputed$(() => {
+		const value = Math.round(Number(donation.value.replace(",", ".")) * 100);
+		return Number.isFinite(value) && value > 0 ? value : 0;
+	});
 	const selectedProducts = useSignal<Record<string, number>>({});
 	const participantAssignments = useSignal<ParticipantAssignmentUnit[]>([]);
 	const freeSubmitted = useSignal(false);
@@ -164,6 +170,10 @@ export const CheckoutView = component$<{
 		paymentError.value = "";
 		const result = await createCheckoutSession.submit({
 			items: JSON.stringify(await cartItems()),
+			donation:
+				calculateTotal.value > 0 && data.donationSuggestion > 0
+					? donationCents.value
+					: 0,
 		});
 		if (result.value?.failed) {
 			paymentError.value =
@@ -285,12 +295,44 @@ export const CheckoutView = component$<{
 									</p>
 								</div>
 							))}
+							{calculateTotal.value > 0 && data.donationSuggestion > 0 && (
+								<div
+									class="flex justify-between items-end gap-4"
+									data-testid="checkout-donation"
+								>
+									<label class="flex flex-col gap-1">
+										<span class="font-medium">
+											{t("theme.checkout.donationLabel")}
+										</span>
+										<span class="text-sm text-text-secondary">
+											{t("theme.checkout.donationHint")}
+										</span>
+										<input
+											type="number"
+											name="donation"
+											min="0"
+											step="0.5"
+											bind:value={donation}
+											class="w-32 px-3 py-2 border rounded-lg border-border-strong"
+										/>
+									</label>
+									<p class="font-bold">
+										{formatCurrency(donationCents.value / 100, "EUR")}
+									</p>
+								</div>
+							)}
 							<div class="border-t pt-3 mt-3 flex justify-between items-center">
 								<span class="text-lg font-bold">
 									{t("theme.checkout.total")}
 								</span>
 								<span class="text-2xl font-bold">
-									{formatCurrency(calculateTotal.value, "EUR")}
+									{formatCurrency(
+										calculateTotal.value +
+											(calculateTotal.value > 0 && data.donationSuggestion > 0
+												? donationCents.value / 100
+												: 0),
+										"EUR",
+									)}
 								</span>
 							</div>
 						</div>

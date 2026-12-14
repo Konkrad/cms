@@ -122,6 +122,35 @@ describe("checkoutService.validateInventory", () => {
 });
 
 describe("startTicketPayment (spec 4.7)", () => {
+	it("adds a donation as its own line, outside the order (#72)", async () => {
+		const { userId, cleanup } = createTestUser();
+		const { event, product } = await createEventFixture(userId);
+		const result = await startTicketPayment({
+			eventId: event.id,
+			eventUrl: "/events/checkout-test",
+			userId,
+			items: [{ productId: product.id, quantity: 1, participantUnits: [] }],
+			donation: 500,
+		});
+		const payment = await paymentsService.getById(result.paymentId);
+		expect(payment?.amount).toBe(2000);
+		expect(payment?.lines).toEqual([
+			{ label: "Standard Ticket", amount: 1500, quantity: 1 },
+			{ label: "Donation", amount: 500, quantity: 1, donation: true },
+		]);
+		const order = await transactionsService.getById(payment?.refId ?? "");
+		expect(order?.totalAmount).toBe(15);
+
+		const db = openDb();
+		db.prepare("DELETE FROM transaction_items WHERE transaction_id = ?").run(
+			order?.id,
+		);
+		db.prepare("DELETE FROM transactions WHERE id = ?").run(order?.id);
+		db.prepare("DELETE FROM payments WHERE id = ?").run(result.paymentId);
+		db.close();
+		cleanupUserId = cleanup;
+	});
+
 	it("creates a pending order and a payment whose amount comes from the DB price", async () => {
 		const { userId, cleanup } = createTestUser();
 		const { event, product } = await createEventFixture(userId);

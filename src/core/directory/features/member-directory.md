@@ -31,6 +31,7 @@ flowchart LR
 - **Nobody is listed without a filter or a name**, and results come 24 at a time, so the directory cannot be copied wholesale.
 - A result shows the picture, name and a short line with their role and place ("Local Rep Stockholm · Stockholm, Sweden"), and leads to the profile. Never a value the viewer may not see.
 - Under a chapter's address the directory lists that chapter's members (and its chapters').
+- The site's [[search]] finds the same people by their name and member-visible values, and its people list offers these filters.
 - **Managers' version** in the admin (More › Member directory): the members with a tier of the chapter and below (the organisation: everyone), also by values marked for managers and by every qualification.
 
 ## Decisions

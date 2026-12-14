@@ -27,7 +27,11 @@ import { reviews } from "../reviews/schema";
 import { redirects } from "../router/schema";
 import { handlerCalls, scheduleRuns } from "../scheduler/schema";
 import { scopeMemberships, scopeRoles, scopes } from "../scopes/schema/scopes";
-import { articleSearchIndex } from "../search/schema";
+import {
+	articleSearchIndex,
+	noteSearchIndex,
+	personSearchIndex,
+} from "../search/schema";
 import { users } from "../users/schema";
 
 export * from "../auth/schema/logins";
@@ -77,6 +81,8 @@ export const schemaRelations = defineRelations(
 		scheduleRuns,
 		handlerCalls,
 		articleSearchIndex,
+		noteSearchIndex,
+		personSearchIndex,
 		payments,
 		paymentEvents,
 		reviews,

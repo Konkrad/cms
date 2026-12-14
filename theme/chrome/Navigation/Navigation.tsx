@@ -2,6 +2,7 @@ import { $, component$, useSignal } from "@qwik.dev/core";
 import { Form, Link, useLocation } from "@qwik.dev/router";
 import { t } from "~/contracts/i18n";
 import type { LogoutAction, MainMenuItems, NavUser } from "~/contracts/layout";
+import { NavSearch } from "~theme/chrome/NavSearch/NavSearch";
 
 const Chevron = ({ open }: { open: boolean }) => (
 	<svg
@@ -108,13 +109,16 @@ export const Navigation = component$<{
 							</div>
 						)}
 
-						{/* Search (desktop and mobile) */}
+						{/* Search: a box with suggestions on wide screens, a link on small ones */}
+						<div class="hidden md:block">
+							<NavSearch />
+						</div>
 						<Link
 							href="/search"
 							aria-label={t("theme.navigation.search")}
 							title={t("theme.navigation.search")}
 							data-testid="nav-search"
-							class="flex items-center justify-center w-10 h-10 rounded-md text-text-secondary hover:text-primary hover:bg-bg-muted transition-colors"
+							class="flex md:hidden items-center justify-center w-10 h-10 rounded-md text-text-secondary hover:text-primary hover:bg-bg-muted transition-colors"
 						>
 							<svg
 								aria-hidden="true"

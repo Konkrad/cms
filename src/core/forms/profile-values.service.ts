@@ -172,6 +172,11 @@ export const profileValuesService = {
 				.run();
 		});
 		refreshCurrent(userId);
+		// Loaded late: the search index reads this module's tables (and articles/notes).
+		const { searchIndexService } = await import(
+			"~/core/search/search-index.service"
+		);
+		await searchIndexService.syncPeople([userId]);
 	},
 
 	/**

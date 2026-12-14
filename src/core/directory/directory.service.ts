@@ -43,6 +43,8 @@ export interface DirectoryQuery {
 	city?: string | null;
 	/** Part of the name. */
 	name?: string | null;
+	/** Words of the search (#149): an FTS5 expression over names and marked profile values. */
+	match?: string | null;
 	/** Module filters: filter id -> values. */
 	extra: Record<string, string[]>;
 	/** 1-based. */
@@ -97,8 +99,45 @@ export function hasCriterion(query: DirectoryQuery): boolean {
 		Object.values(query.extra).some((v) => v.length > 0) ||
 		!!query.country ||
 		!!query.city ||
+		!!query.match ||
 		(query.name?.trim().length ?? 0) >= DIRECTORY_MIN_NAME
 	);
+}
+
+type PersonRow = {
+	id: string;
+	name: string;
+	familyName: string;
+	city: string | null;
+	countryCode: string | null;
+	profilePicture: string | null;
+	profilePictureSmall: string | null;
+};
+
+const personColumns = {
+	id: users.id,
+	name: users.name,
+	familyName: users.familyName,
+	city: users.city,
+	countryCode: users.countryCode,
+	profilePicture: users.profilePicture,
+	profilePictureSmall: users.profilePictureSmall,
+};
+
+async function toPeople(rows: PersonRow[]): Promise<DirectoryPerson[]> {
+	const labels = await scopeLabels(rows.map((r) => r.id));
+	return rows.map((r) => {
+		const place = [r.city, r.countryCode ? formatCountry(r.countryCode) : null]
+			.filter(Boolean)
+			.join(", ");
+		return {
+			id: r.id,
+			name: r.name,
+			familyName: r.familyName,
+			pictureUrl: publicUserThumbnailUrl(r),
+			line: [labels[r.id], place].filter(Boolean).join(" · "),
+		};
+	});
 }
 
 export const directoryService = {
@@ -222,6 +261,10 @@ export const directoryService = {
 			conditions.push(
 				sql`instr(lower(${users.name} || ' ' || ${users.familyName}), ${name}) > 0`,
 			);
+		if (query.match)
+			conditions.push(
+				sql`${users.id} IN (SELECT user_id FROM people_fts WHERE people_fts MATCH ${query.match})`,
+			);
 		const filters = directoryFilters();
 		for (const [id, values] of Object.entries(query.extra)) {
 			const filter = filters.find((f) => f.id === id);
@@ -238,38 +281,36 @@ export const directoryService = {
 			.where(where);
 		const page = Math.max(1, Math.floor(query.page) || 1);
 		const rows = await db
-			.select({
-				id: users.id,
-				name: users.name,
-				familyName: users.familyName,
-				city: users.city,
-				countryCode: users.countryCode,
-				profilePicture: users.profilePicture,
-				profilePictureSmall: users.profilePictureSmall,
-			})
+			.select(personColumns)
 			.from(users)
 			.where(where)
 			.orderBy(asc(users.familyName), asc(users.name), asc(users.id))
 			.limit(pageSize)
 			.offset((page - 1) * pageSize);
-		const labels = await scopeLabels(rows.map((r) => r.id));
-		return {
-			total,
-			people: rows.map((r) => {
-				const place = [
-					r.city,
-					r.countryCode ? formatCountry(r.countryCode) : null,
-				]
-					.filter(Boolean)
-					.join(", ");
-				return {
-					id: r.id,
-					name: r.name,
-					familyName: r.familyName,
-					pictureUrl: publicUserThumbnailUrl(r),
-					line: [labels[r.id], place].filter(Boolean).join(" · "),
-				};
+		return { total, people: await toPeople(rows) };
+	},
+
+	/**
+	 * These people as cards, in the given order, keeping only those listed for this viewer
+	 * (a membership tier, within the viewer's scopes): search suggestions.
+	 */
+	async peopleInOrder(
+		viewer: DirectoryViewer,
+		ids: readonly string[],
+	): Promise<DirectoryPerson[]> {
+		if (ids.length === 0) return [];
+		const rows = await db
+			.select(personColumns)
+			.from(users)
+			.where(
+				and(inArray(users.id, [...ids]), tiered, inScopes(viewer.scopeIds)),
+			);
+		const byId = new Map(rows.map((r) => [r.id, r]));
+		return toPeople(
+			ids.flatMap((id) => {
+				const row = byId.get(id);
+				return row ? [row] : [];
 			}),
-		};
+		);
 	},
 };

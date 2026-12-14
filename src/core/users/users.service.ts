@@ -188,6 +188,13 @@ export const usersService = {
 			.set(parsed as any)
 			.where(eq(users.id, id))
 			.returning();
+		if (result && ("name" in parsed || "familyName" in parsed)) {
+			// The name is in the search's word index of profiles (#149).
+			const { searchIndexService } = await import(
+				"~/core/search/search-index.service"
+			);
+			await searchIndexService.syncPeople([id]);
+		}
 
 		return result;
 	},

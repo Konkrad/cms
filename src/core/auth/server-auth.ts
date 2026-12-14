@@ -4,10 +4,12 @@ import type {
 	RequestEventLoader,
 } from "@qwik.dev/router";
 import { eq } from "drizzle-orm";
+import { emailAuthService } from "~/core/auth/email-auth.service";
 /* Supabase auth removed: using DB-backed sessions only (local DB sessions are now authoritative) */
 import { db } from "~/core/db/connection";
 import { logins, sessions, users } from "~/core/db/schema";
 import { formatCountry } from "~/core/i18n";
+import { env } from "~/env";
 import type { User } from "../db/schema";
 
 /* Supabase configuration and fallback removed */
@@ -115,6 +117,35 @@ export async function requireAuth(event: RequestEvent) {
 	}
 
 	return user;
+}
+
+/**
+ * Signs the visitor in as the owner of `email` (creating the account on first use) and sets
+ * the session cookie. Only for a single-use token the caller already checked and that was
+ * mailed to exactly that address (an event team invitation), the same proof as a magic link.
+ * Returns the user id.
+ */
+export async function signInVerifiedEmail(
+	event: RequestEvent,
+	email: string,
+): Promise<string> {
+	const headers = event.request.headers;
+	const result = await emailAuthService.signInVerifiedEmail(email, {
+		ip:
+			headers.get("x-forwarded-for") ||
+			headers.get("cf-connecting-ip") ||
+			headers.get("x-real-ip") ||
+			undefined,
+		userAgent: headers.get("user-agent") || undefined,
+	});
+	event.cookie.set("session", result.session.token, {
+		httpOnly: true,
+		secure: env.isProduction,
+		sameSite: "Strict",
+		path: "/",
+		expires: new Date(result.session.expiresAt),
+	});
+	return result.userId;
 }
 
 /** Deletes the session row for a session cookie token (logout). */

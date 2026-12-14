@@ -11,7 +11,9 @@ export { useDecideApplication } from "../../../../../../modules/events/admin/app
 export { useMarkCame } from "../../../../../../modules/events/admin/people";
 export {
 	useAddToTeam,
+	useInviteToTeam,
 	useRemoveFromTeam,
+	useWithdrawTeamInvite,
 } from "../../../../../../modules/events/admin/team";
 
 export const useApplications = routeLoader$(async (event) =>
@@ -21,8 +23,9 @@ export const useApplications = routeLoader$(async (event) =>
 export const usePeople = routeLoader$(async (event) =>
 	assertNoPrivateFields(await loadAdminPeople(event), {
 		// The event's people for its organisers: their food preference and photo consent (event
-		// requirement answers) for catering and photography. No emails.
-		allow: ["foodPreference", "photoConsentGiven"],
+		// requirement answers) for catering and photography; the addresses invited to the team
+		// by email (people without an account yet), for whoever may change the team only.
+		allow: ["foodPreference", "photoConsentGiven", "email"],
 	}),
 );
 

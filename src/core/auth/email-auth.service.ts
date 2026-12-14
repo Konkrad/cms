@@ -276,6 +276,39 @@ export const emailAuthService = {
 	},
 
 	/**
+	 * Signs in the owner of `email` after they proved it with another single-use emailed token
+	 * (an event team invitation): finds or creates the login and the user, then a session.
+	 * Callers must have checked that token first; this never sends anything.
+	 */
+	async signInVerifiedEmail(
+		email: string,
+		meta?: { ip?: string; userAgent?: string },
+	) {
+		const normalizedEmail = email.trim().toLowerCase();
+		let login = await this.findLoginByEmail(normalizedEmail);
+		if (!login) {
+			const id = crypto.randomUUID();
+			// No magic link or code is pending for this login: both count as used.
+			await db
+				.insert(logins)
+				.values({
+					id,
+					email: normalizedEmail,
+					expiresAt: new Date().toISOString(),
+					otpAttempts: 0,
+					magicUsed: true,
+					otpUsed: true,
+				})
+				.onConflictDoNothing()
+				.run();
+			login = await this.findLoginByEmail(normalizedEmail);
+		}
+		const { user, created } = await ensureUserForLogin(login.id);
+		const session = await createSessionForUser(user.id, meta);
+		return { userId: user.id as string, userCreated: created, session };
+	},
+
+	/**
 	 * Helper: find login by email
 	 */
 	async findLoginByEmail(email: string) {

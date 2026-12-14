@@ -4,6 +4,7 @@ code:
   - src/core/auth/email-auth.service.ts
   - src/core/auth/email-auth.ts
   - src/core/auth/rate-limit.ts
+  - src/core/auth/server-auth.ts
   - src/routes/login/index.tsx
   - src/core/users/users.service.ts
   - src/core/users/public-user.ts
@@ -34,6 +35,7 @@ sequenceDiagram
 - After **5 wrong codes** the code is blocked; the person requests a new email.
 - At most 3 login emails per address per 15 minutes, and 10 per network address per hour, against abuse.
 - A login lasts **7 days**.
+- An invitation to an event's team that was emailed to someone ([[event-organisers]]) works like a login link too: accepting it logs them in with that address and creates the account if there is none. It works once and for two weeks.
 - New accounts must complete their profile, location and (if one is set up) the onboarding survey before using the site ([[user-requirements]]).
 - Nobody has a role by default; permissions come only from roles on scopes ([[scopes-and-roles]]).
 
@@ -46,5 +48,6 @@ sequenceDiagram
 ## Decisions
 - Email login instead of passwords: nothing to leak or reset, and every account has a verified address.
 - Privacy is enforced where data is loaded, not where it is shown: pages about other people only ever receive the public profile.
+- 2026-12: an emailed team invitation may log its receiver in, because it proves the address the same way a login link does; this lets volunteers without an account join in one step (#151).
 - 2026-11: city and country are not private but internal: logged-in members see them on profile cards and participant lists, guests never do.
 - 2026-11: who takes part is internal too: an event's participants and a scope's members are listed to logged-in members only; guests see the number.

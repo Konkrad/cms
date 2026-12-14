@@ -11,6 +11,7 @@ import { notificationOutboxService } from "~/core/notifications/outbox.service";
 import { notificationPreferencesService } from "~/core/notifications/preferences.service";
 import type { NewNotificationOutboxRow } from "~/core/notifications/schema";
 import { userUpdatesService } from "~/core/notifications/user-updates.service";
+import { usersService } from "~/core/users/users.service";
 
 /** A message for the team rather than a user, e.g. `{ channel: "telegram", target: "ops" }`. */
 export interface OpsTarget {
@@ -18,8 +19,20 @@ export interface OpsTarget {
 	target: string;
 }
 
-/** A user id, or an ops target. Addresses are never passed in; they are resolved server-side. */
-export type NotifyRecipient = string | OpsTarget;
+/**
+ * A person without an account yet, by the address someone typed on purpose to reach them
+ * (an event team invitation). Email only. When the address does belong to an account, the
+ * message goes to that user (by id, with the address from their login) like any other.
+ */
+export interface EmailWithoutAccountRecipient {
+	emailWithoutAccount: string;
+}
+
+/**
+ * A user id, an ops target, or an address for a person without an account. Users' addresses
+ * are never passed in; they are resolved server-side.
+ */
+export type NotifyRecipient = string | OpsTarget | EmailWithoutAccountRecipient;
 
 export interface NotifyInput {
 	to: NotifyRecipient | readonly NotifyRecipient[];
@@ -62,6 +75,7 @@ export async function enqueueNotification(
 
 	const userIds: string[] = [];
 	const opsTargets: OpsTarget[] = [];
+	const emailAddresses: string[] = [];
 	for (const recipient of recipients as NotifyRecipient[]) {
 		if (typeof recipient === "string") {
 			if (!userIds.includes(recipient)) userIds.push(recipient);
@@ -72,9 +86,19 @@ export async function enqueueNotification(
 				);
 			}
 			opsTargets.push(recipient);
+		} else if (isEmailWithoutAccount(recipient)) {
+			if (!def.channels.includes("email")) {
+				throw new Error(`Notification ${def.id} has no email channel`);
+			}
+			const address = recipient.emailWithoutAccount.trim().toLowerCase();
+			const userId = (await usersService.getByEmail(address))?.id;
+			if (userId) {
+				if (!userIds.includes(userId)) userIds.push(userId);
+			} else if (!emailAddresses.includes(address))
+				emailAddresses.push(address);
 		} else {
 			throw new Error(
-				`Notification ${def.id}: a recipient must be a user id or { channel, target }`,
+				`Notification ${def.id}: a recipient must be a user id, { channel, target } or { emailWithoutAccount }`,
 			);
 		}
 	}
@@ -139,6 +163,9 @@ export async function enqueueNotification(
 		);
 	}
 
+	for (const address of emailAddresses)
+		rows.push(row("email", { userId: null, address }));
+
 	await notificationOutboxService.insertMany(rows);
 	// The in-site copy for each user ("Updates" on their profile), whatever they muted.
 	if (def.site) {
@@ -153,6 +180,18 @@ export async function enqueueNotification(
 		);
 	}
 	return rows.map((r) => r.id);
+}
+
+function isEmailWithoutAccount(
+	value: unknown,
+): value is EmailWithoutAccountRecipient {
+	if (!value || typeof value !== "object") return false;
+	const { emailWithoutAccount } = value as Record<string, unknown>;
+	return (
+		Object.keys(value).join(",") === "emailWithoutAccount" &&
+		typeof emailWithoutAccount === "string" &&
+		/^\S+@\S+\.\S+$/.test(emailWithoutAccount)
+	);
 }
 
 function isOpsTarget(value: unknown): value is OpsTarget {

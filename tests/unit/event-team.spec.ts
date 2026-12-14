@@ -1,6 +1,10 @@
 import crypto from "node:crypto";
 import { afterEach, describe, expect, it } from "vitest";
-import { teamService } from "~/modules/events/services/team";
+import { emailAuthService } from "~/core/auth/email-auth.service";
+import {
+	teamInvitesService,
+	teamService,
+} from "~/modules/events/services/team";
 import { createTestUser, ensureRootScope, openDb } from "./helpers";
 
 const cleanups: Array<() => void> = [];
@@ -49,6 +53,7 @@ function eventWithTickets(creator: string, capacity: number) {
 	cleanups.push(() => {
 		const d = openDb();
 		d.prepare("DELETE FROM event_organizers WHERE event_id = ?").run(eventId);
+		d.prepare("DELETE FROM event_team_invites WHERE event_id = ?").run(eventId);
 		d.prepare("DELETE FROM tickets WHERE event_id = ?").run(eventId);
 		d.prepare("DELETE FROM transactions WHERE event_id = ?").run(eventId);
 		d.prepare("DELETE FROM products WHERE event_id = ?").run(eventId);
@@ -165,5 +170,134 @@ describe("event team", () => {
 		await teamService.remove(eventId, volunteer);
 		expect(ticketsOf(eventId, volunteer)).toHaveLength(1);
 		expect(await teamService.list(eventId)).toEqual([]);
+	});
+});
+
+describe("event team invitations by email", () => {
+	it("invites by email, accepts once with a team ticket, then the link is used up", async () => {
+		const creator = user();
+		const helper = user();
+		const { eventId, productId } = eventWithTickets(creator, 2);
+		const result = await teamInvitesService.invite({
+			eventId,
+			email: " Helper@Example.com ",
+			role: "crew",
+			productId,
+			invitedBy: creator,
+		});
+		if (!("token" in result)) throw new Error("expected a token");
+		const pending = await teamInvitesService.pendingWithEmails(eventId);
+		expect(pending).toMatchObject([
+			{ email: "helper@example.com", role: "crew", ticketType: "Standard" },
+		]);
+		// Inviting does not take a place yet.
+		expect((await typeOf(eventId)).left).toBe(2);
+
+		const invite = await teamInvitesService.findByTokenWithEmail(result.token);
+		expect(invite?.email).toBe("helper@example.com");
+		expect(await teamInvitesService.accept(invite!, helper)).toBeNull();
+		expect(ticketsOf(eventId, helper)).toHaveLength(1);
+		expect((await typeOf(eventId)).team).toBe(1);
+		expect(
+			(await teamService.list(eventId)).find((m) => m.id === helper)?.role,
+		).toBe("crew");
+		expect(
+			await teamInvitesService.findByTokenWithEmail(result.token),
+		).toBeNull();
+		expect(await teamInvitesService.pendingWithEmails(eventId)).toEqual([]);
+	});
+
+	it("replaces an earlier invitation to the same address and can be withdrawn", async () => {
+		const creator = user();
+		const { eventId } = eventWithTickets(creator, 2);
+		const first = await teamInvitesService.invite({
+			eventId,
+			email: "x@example.com",
+			role: "volunteer",
+			invitedBy: creator,
+		});
+		const second = await teamInvitesService.invite({
+			eventId,
+			email: "x@example.com",
+			role: "speaker",
+			invitedBy: creator,
+		});
+		if (!("token" in first) || !("token" in second)) throw new Error("token");
+		expect(
+			await teamInvitesService.findByTokenWithEmail(first.token),
+		).toBeNull();
+		const [open] = await teamInvitesService.pendingWithEmails(eventId);
+		expect(open.role).toBe("speaker");
+		await teamInvitesService.withdraw(eventId, open.id);
+		expect(
+			await teamInvitesService.findByTokenWithEmail(second.token),
+		).toBeNull();
+	});
+
+	it("refuses a full ticket type, and keeps the invitation open when it fills up before accepting", async () => {
+		const creator = user();
+		const byName = user();
+		const late = user();
+		const { eventId, productId } = eventWithTickets(creator, 1);
+		const result = await teamInvitesService.invite({
+			eventId,
+			email: "late@example.com",
+			role: "volunteer",
+			productId,
+			invitedBy: creator,
+		});
+		if (!("token" in result)) throw new Error("token");
+		// The last place goes to someone added by name.
+		expect(
+			await teamService.add(eventId, byName, creator, "crew", productId),
+		).toBeNull();
+		expect(
+			await teamInvitesService.invite({
+				eventId,
+				email: "other@example.com",
+				role: "volunteer",
+				productId,
+				invitedBy: creator,
+			}),
+		).toEqual({ problem: "full" });
+		const invite = await teamInvitesService.findByTokenWithEmail(result.token);
+		expect(await teamInvitesService.accept(invite!, late)).toBe("full");
+		expect(
+			await teamInvitesService.findByTokenWithEmail(result.token),
+		).not.toBeNull();
+	});
+
+	it("does not accept an expired link", async () => {
+		const creator = user();
+		const { eventId } = eventWithTickets(creator, 1);
+		const result = await teamInvitesService.invite({
+			eventId,
+			email: "old@example.com",
+			role: "volunteer",
+			invitedBy: creator,
+			now: new Date(Date.now() - 15 * 86400000),
+		});
+		if (!("token" in result)) throw new Error("token");
+		expect(
+			await teamInvitesService.findByTokenWithEmail(result.token),
+		).toBeNull();
+		expect(await teamInvitesService.pendingWithEmails(eventId)).toEqual([]);
+	});
+
+	it("signs in a verified address, creating the account only the first time", async () => {
+		const email = `invite-${crypto.randomUUID()}@example.com`;
+		const first = await emailAuthService.signInVerifiedEmail(email);
+		const second = await emailAuthService.signInVerifiedEmail(
+			email.toUpperCase(),
+		);
+		expect(first.userCreated).toBe(true);
+		expect(second.userCreated).toBe(false);
+		expect(second.userId).toBe(first.userId);
+		expect(first.session.token).not.toBe(second.session.token);
+		const db = openDb();
+		db.prepare("DELETE FROM sessions WHERE user_id = ?").run(first.userId);
+		db.prepare("DELETE FROM users WHERE id = ?").run(first.userId);
+		db.prepare("DELETE FROM logins WHERE email = ?").run(email);
+		db.close();
 	});
 });

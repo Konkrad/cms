@@ -1,7 +1,9 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { createHash, randomBytes } from "node:crypto";
+import { and, eq, gt, isNull } from "drizzle-orm";
 import { db, publicUserSelect } from "~/core";
 import { users } from "~/core/schema";
 import { eventOrganizers, type TeamRole } from "../schema/event-organizers";
+import { eventTeamInvites } from "../schema/event-team-invites";
 import { inventoryGroups } from "../schema/inventory-groups";
 import { products } from "../schema/products";
 import { tickets } from "../schema/tickets";
@@ -186,5 +188,148 @@ export const teamService = {
 				),
 			);
 		await productsService.decrementSold(ticket.productId, 1);
+	},
+};
+
+/** How long an emailed team invitation can be accepted. */
+export const TEAM_INVITE_DAYS = 14;
+
+const hashToken = (token: string) =>
+	createHash("sha256").update(token).digest("hex");
+
+/**
+ * Team invitations by email, for people without an account: the account is created only when
+ * they accept, so organisers never create accounts for others. The link's token is single-use
+ * and expires after two weeks; only its hash is kept on the invitation. Server-only.
+ */
+export const teamInvitesService = {
+	/**
+	 * Invites `email` to the team in `role`, with a team ticket of `productId` on accepting.
+	 * A new invitation to the same address replaces the old one (and its link). Returns the
+	 * link's token, or a problem when the ticket type is not this event's or has no places left
+	 * (checked again on accepting).
+	 */
+	async invite(input: {
+		eventId: string;
+		email: string;
+		role: TeamRole;
+		productId?: string | null;
+		invitedBy: string;
+		now?: Date;
+	}): Promise<{ token: string } | { problem: TeamTicketProblem }> {
+		if (input.productId) {
+			const type = (await teamService.ticketTypes(input.eventId)).find(
+				(t) => t.id === input.productId,
+			);
+			if (!type) return { problem: "unknownProduct" };
+			if (type.left < 1) return { problem: "full" };
+		}
+		const now = input.now ?? new Date();
+		const token = randomBytes(32).toString("base64url");
+		const values = {
+			role: input.role,
+			productId: input.productId || null,
+			tokenHash: hashToken(token),
+			invitedBy: input.invitedBy,
+			createdAt: now.toISOString(),
+			expiresAt: new Date(
+				now.getTime() + TEAM_INVITE_DAYS * 24 * 60 * 60 * 1000,
+			).toISOString(),
+		};
+		await db
+			.insert(eventTeamInvites)
+			.values({
+				id: crypto.randomUUID(),
+				eventId: input.eventId,
+				email: input.email.trim().toLowerCase(),
+				...values,
+			})
+			.onConflictDoUpdate({
+				target: [eventTeamInvites.eventId, eventTeamInvites.email],
+				set: values,
+			});
+		return { token };
+	},
+
+	/**
+	 * An event's open invitations, newest first, with the invited address (shown to the
+	 * event's team editors only) and the ticket type's name.
+	 */
+	async pendingWithEmails(eventId: string, now: Date = new Date()) {
+		return db
+			.select({
+				id: eventTeamInvites.id,
+				email: eventTeamInvites.email,
+				role: eventTeamInvites.role,
+				ticketType: products.name,
+				expiresAt: eventTeamInvites.expiresAt,
+			})
+			.from(eventTeamInvites)
+			.leftJoin(products, eq(products.id, eventTeamInvites.productId))
+			.where(
+				and(
+					eq(eventTeamInvites.eventId, eventId),
+					gt(eventTeamInvites.expiresAt, now.toISOString()),
+				),
+			)
+			.orderBy(eventTeamInvites.createdAt);
+	},
+
+	/** Withdraws an invitation of this event: its link stops working. */
+	async withdraw(eventId: string, inviteId: string): Promise<void> {
+		await db
+			.delete(eventTeamInvites)
+			.where(
+				and(
+					eq(eventTeamInvites.eventId, eventId),
+					eq(eventTeamInvites.id, inviteId),
+				),
+			);
+	},
+
+	/**
+	 * The open invitation behind a link's token (with the invited address, for the accept
+	 * step only), or null when unknown, used or expired.
+	 */
+	async findByTokenWithEmail(token: string, now: Date = new Date()) {
+		if (!token) return null;
+		const [row] = await db
+			.select()
+			.from(eventTeamInvites)
+			.where(
+				and(
+					eq(eventTeamInvites.tokenHash, hashToken(token)),
+					gt(eventTeamInvites.expiresAt, now.toISOString()),
+				),
+			)
+			.limit(1);
+		return row ?? null;
+	},
+
+	/**
+	 * Accepts an invitation for `userId` (the account of the invited address): puts them on the
+	 * team with the invitation's role and team ticket, then uses up the link. When the ticket
+	 * type has no place left the invitation stays open and the problem is returned.
+	 */
+	async accept(
+		invite: {
+			id: string;
+			eventId: string;
+			role: TeamRole;
+			productId: string | null;
+			invitedBy: string | null;
+		},
+		userId: string,
+	): Promise<TeamTicketProblem | null> {
+		const problem = await teamService.add(
+			invite.eventId,
+			userId,
+			invite.invitedBy ?? userId,
+			invite.role,
+			invite.productId,
+		);
+		if (problem) return problem;
+		await db.delete(eventTeamInvites).where(eq(eventTeamInvites.id, invite.id));
+		return null;
 	},
 };

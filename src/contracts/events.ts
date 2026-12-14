@@ -7,6 +7,7 @@ import type { RequirementStepData } from "~/contracts/requirements";
 import type { StreamItemData } from "~/contracts/stream";
 import type { FormQuestion } from "~/core/forms/FormRenderer";
 import type {
+	useAcceptTeamInvite,
 	useApplyToEvent,
 	useUpdateParticipation,
 } from "~/modules/events/actions";
@@ -125,6 +126,7 @@ export type UpdateParticipationAction = ReturnType<
 	typeof useUpdateParticipation
 >;
 export type ApplyToEventAction = ReturnType<typeof useApplyToEvent>;
+export type AcceptTeamInviteAction = ReturnType<typeof useAcceptTeamInvite>;
 export type { SubmitRequirementAction } from "~/contracts/requirements";
 
 /** Event shape returned by the events-block composables — `image1` resolved to a public URL. */
@@ -141,6 +143,25 @@ export type EventsPage = { events: BlockEvent[]; nextCursor: string | null };
  * The personal join page (`/events/join/<token>`) when it does not lead to the meeting straight
  * away: too early, over, no longer signed up, or an unknown link.
  */
+/**
+ * An emailed invitation to an event's team (`/events/team-invite/<token>`). `viewer`: nobody is
+ * logged in (accepting signs the invited address in, creating its account on first use), the
+ * logged-in account is the invited address, or it is another account (log out first).
+ */
+export type EventTeamInviteData =
+	| { state: "invalid" }
+	| {
+			state: "open";
+			title: string;
+			/** The event page. */
+			url: string;
+			startDate: string;
+			role: "organiser" | "volunteer" | "speaker" | "crew";
+			/** The free team ticket that comes with it, if any. */
+			ticketType: string | null;
+			viewer: "guest" | "invited" | "otherAccount";
+	  };
+
 export type EventJoinData =
 	| { state: "invalid" }
 	| {

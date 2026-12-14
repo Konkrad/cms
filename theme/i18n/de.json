@@ -626,5 +626,16 @@
 	"theme.home.overdue": "Überfällig",
 	"theme.home.yourProfile": "Dein Profil",
 	"theme.home.yourProfileIntro": "Mitglieder deiner Gemeinschaften sehen dein Bild, deinen Namen, deinen Ort und deine Zugehörigkeit auf deiner Profilseite.",
-	"theme.navigation.settings": "Einstellungen"
+	"theme.navigation.settings": "Einstellungen",
+	"theme.teamInvite.organiser": "Organisator",
+	"theme.teamInvite.volunteer": "Helfer",
+	"theme.teamInvite.speaker": "Referent",
+	"theme.teamInvite.crew": "Crew",
+	"theme.teamInvite.invalid": "Diese Einladung ist nicht mehr gültig. Sie wurde vielleicht schon angenommen, zurückgezogen oder durch eine neuere ersetzt, oder sie ist abgelaufen.",
+	"theme.teamInvite.intro": "Du bist eingeladen, im Team dieser Veranstaltung mitzumachen, als {role}.",
+	"theme.teamInvite.ticket": "Dazu gehört ein kostenloses Ticket: {ticketType}.",
+	"theme.teamInvite.otherAccount": "Diese Einladung ging an eine andere E-Mail-Adresse als die, mit der du angemeldet bist. Melde dich ab und öffne den Link erneut, um sie anzunehmen.",
+	"theme.teamInvite.createsAccount": "Mit dem Annehmen meldest du dich mit der Adresse an, an die diese Einladung ging, und legst ein Konto an, falls du noch keins hast.",
+	"theme.teamInvite.accept": "Einladung annehmen",
+	"theme.teamInvite.toEvent": "Zur Veranstaltungsseite"
 }

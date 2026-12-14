@@ -111,11 +111,14 @@ export function seedPeople(ctx: SeedContext): SeedPeople {
 	};
 }
 
+/** The stored slug of a workflow form: it has no public page, so nobody reads it (#147). */
+export const workflowFormSlug = (purpose: string) =>
+	purpose.replace(/\./g, "-");
+
 /** A workflow form (spec 4.10) for the seeds: a form with a purpose, active on a scope. */
 export interface WorkflowFormSeed {
 	purpose: string;
 	title: string;
-	slug: string;
 	description: string;
 	schema: Record<string, unknown>;
 	allowResubmission?: boolean;
@@ -169,7 +172,8 @@ export function ensureWorkflowForm(
 			id,
 			scopeId,
 			form.title,
-			form.slug,
+			// Workflow forms have no public page: the slug is only a technical value.
+			workflowFormSlug(form.purpose),
 			form.description,
 			JSON.stringify(form.schema),
 			form.purpose,

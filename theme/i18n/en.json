@@ -584,7 +584,6 @@
 	"theme.upcomingEventsBlock.tba": "TBA",
 	"theme.userProfile.birthPeriod": "Born:",
 	"theme.userProfile.communities": "Communities",
-	"theme.userProfile.edit": "Edit",
 	"theme.userProfile.electionHistory": "Election History",
 	"theme.userProfile.email": "Email:",
 	"theme.userProfile.gender": "Gender:",
@@ -594,7 +593,6 @@
 	"theme.userProfile.notifications": "Notifications",
 	"theme.userProfile.onlyVisibleToYou": "Only visible to you",
 	"theme.userProfile.pastEvents": "Past Events",
-	"theme.userProfile.relationsAffiliation": "Relations / Affiliation",
 	"theme.userProfile.submitted": "Submitted {submittedAt}",
 	"theme.userProfile.submittedForms": "Submitted Forms",
 	"theme.userProfile.upcomingEvents": "Upcoming Events",
@@ -625,6 +623,13 @@
 	"theme.home.noNews": "Nothing new from your communities.",
 	"theme.home.overdue": "Overdue",
 	"theme.home.yourProfile": "Your profile",
-	"theme.home.yourProfileIntro": "Members of your communities see your picture, name, location and affiliation on your profile page.",
-	"theme.navigation.settings": "Settings"
+	"theme.home.yourProfileIntro": "Members of your communities see your picture, name, location and communities on your profile page; members of the organisation also see the answers marked for them.",
+	"theme.navigation.settings": "Settings",
+	"theme.profileFields.title": "About",
+	"theme.profileFields.edit": "Change answers",
+	"theme.profileFields.empty": "No answers yet.",
+	"theme.profileAnswers.title": "Your answers",
+	"theme.profileAnswers.intro": "What you answered when you signed up. Members of the organisation see some of it on your profile.",
+	"theme.profileAnswers.save": "Save answers",
+	"theme.profileAnswers.saved": "Your answers are saved."
 }

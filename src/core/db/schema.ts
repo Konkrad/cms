@@ -10,6 +10,10 @@ import { pages } from "../content/schema/pages";
 import { contentTombstones } from "../content/schema/tombstones";
 import { formResults } from "../forms/schema/form-results";
 import { forms } from "../forms/schema/forms";
+import {
+	profileValueSources,
+	profileValues,
+} from "../forms/schema/profile-values";
 import { userMemberships } from "../memberships/schema";
 import {
 	notificationOutbox,
@@ -38,6 +42,7 @@ export * from "../content/schema/shared";
 export * from "../content/schema/tombstones";
 export * from "../forms/schema/form-results";
 export * from "../forms/schema/forms";
+export * from "../forms/schema/profile-values";
 export * from "../memberships/schema";
 export * from "../notifications/schema";
 export * from "../payments/schema";
@@ -62,6 +67,8 @@ export const schemaRelations = defineRelations(
 		contentTombstones,
 		forms,
 		formResults,
+		profileValues,
+		profileValueSources,
 		userMemberships,
 		notificationOutbox,
 		notificationPreferences,

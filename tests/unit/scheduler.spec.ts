@@ -74,6 +74,7 @@ describe("intervals and registration", () => {
 		expect(buildSchedules(active).map((s) => s.key)).toEqual([
 			"core.payments-expiry",
 			"core.search-index",
+			"core.profile-values",
 			"on.x",
 		]);
 	});

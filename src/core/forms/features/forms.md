@@ -8,6 +8,7 @@ code:
   - src/routes/api/forms/[id]/submit/index.ts
   - src/routes/admin/[scope]/forms/index.tsx
   - src/routes/admin/[scope]/forms/[id]/edit/index.tsx
+  - src/core/forms/FormRenderer.tsx
 tags: [foundation, forms]
 ---
 # Forms
@@ -33,7 +34,9 @@ flowchart TD
 - Answers are checked on the server against the form's questions; free text is stored and shown as plain text.
 - **Surveys:** a public survey can be answered without logging in, with an automatic anti-spam check; a private one needs a login. Each person answers once, unless the form allows changing answers.
 - The forms page of the organisation lists the **workflow forms** first, each marked **In use** or **Empty: skipped**, then the **surveys**. A chapter's forms page lists only its surveys. The title says what a workflow form is for, so the technical purpose is never shown.
-- Workflow forms are only filled in inside their workflow (e.g. [[event-proposals]]), never on their own page; the onboarding survey is the exception and has its own page too.
+- Workflow forms are only filled in inside their workflow (e.g. [[event-proposals]]), never on their own page; the onboarding answers are given at sign-up and changed in the person's settings ([[profile-fields]]). So only surveys have an address, and only surveys are asked for one.
+- Questions can carry **profile marks** (a key and who may see the value); they only count on the onboarding form ([[profile-fields]]). A locked form may still change its marks, not its questions.
+- Questions can sit in **repeating groups** (e.g. several universities); each entry is checked like a small form.
 
 ## Decisions
 - One form system for surveys and workflows, so admins build every questionnaire the same way.
@@ -41,5 +44,6 @@ flowchart TD
 - 2026-12: workflow forms can no longer be duplicated; the copies made before were deleted.
 - 2026-12: one workflow form per workflow for the whole organisation instead of a form per chapter, created empty and skipped while empty, so nobody has to pick or assign one; the purpose is no longer asked when creating a form. A single event may still pick its own application form, since a few events want their own questions.
 - 2026-12: forms stay in every chapter's admin (unlike pages, deals and jobs): a chapter makes its own surveys, e.g. its own application questions for an event, without asking the organisation, and they reach only that chapter and the chapters below it.
-- **Open:** how a locked workflow form (the onboarding survey, answered by every member) gets new questions now that it cannot be copied.
+- 2026-12: workflow forms have no public page and no address of their own; the onboarding answers moved into the person's settings (#147).
+- **Open:** how a locked workflow form (the onboarding survey, answered by every member) gets new questions now that it cannot be copied (its marks can change).
 - Locking answered forms keeps every answer next to the exact question it answered.

@@ -9,7 +9,8 @@ import { formQuestions } from "~/core/forms/answers";
 import { formValidationService } from "~/core/forms/form-validation.service";
 import { buildFormPath } from "~/core/forms/forms";
 import { FormLockedError, formsService } from "~/core/forms/forms.service";
-import { isSurveyForm } from "~/core/forms/purposes";
+import { schemaHasMarks } from "~/core/forms/profile-marks";
+import { isProfilePurpose, isSurveyForm } from "~/core/forms/purposes";
 import { SimpleFormBuilder } from "~/core/forms/SimpleFormBuilder";
 import { t } from "~/core/i18n";
 import { formPurposes } from "~/core/registry/forms";
@@ -52,9 +53,17 @@ export const useForm = routeLoader$(async (event) => {
 			: null,
 		basePath: buildFormsAdminBasePath(event.params.scope),
 		publicPath: isSurveyForm(form) ? buildFormPath(form) : null,
-		simpleFields: formValidationService.extractSimpleFieldsFromSurvey(
-			form.schema,
-		),
+		// A locked form may still change its marks (#147): forms that feed profiles, or have marks.
+		marksEditable:
+			schemaHasMarks(form.schema) || isProfilePurpose(form.purpose),
+		// Forms with profile marks (#147) are edited as JSON: the simple builder would drop them.
+		hasMarks: schemaHasMarks(form.schema),
+		// Marks only feed profiles on forms with a profile purpose; elsewhere they do nothing.
+		marksIgnored:
+			schemaHasMarks(form.schema) && !isProfilePurpose(form.purpose),
+		simpleFields: schemaHasMarks(form.schema)
+			? []
+			: formValidationService.extractSimpleFieldsFromSurvey(form.schema),
 	});
 });
 
@@ -80,7 +89,12 @@ export const useUpdateForm = routeAction$(
 					data.title,
 					data.description || undefined,
 				);
-			} else if (data.builderMode === "json" && data.schemaJson) {
+			} else if (
+				(data.builderMode === "json" || data.builderMode === "locked") &&
+				data.schemaJson
+			) {
+				// A locked form may still change its profile marks (#147): the service refuses
+				// any other change.
 				schema = formValidationService.validateSurveyJson(
 					JSON.parse(data.schemaJson),
 					{ allowEmpty: Boolean(existing.purpose) },
@@ -89,7 +103,8 @@ export const useUpdateForm = routeAction$(
 
 			await formsService.update(existing.id, {
 				title: data.title,
-				slug: data.slug,
+				// Workflow forms have no public page: their slug is not asked (#147).
+				...(existing.purpose ? {} : { slug: data.slug }),
 				description: data.description || null,
 				visibility: data.visibility,
 				...(schema ? { schema } : {}),
@@ -107,10 +122,12 @@ export const useUpdateForm = routeAction$(
 	},
 	zod$({
 		title: z.string().min(1, t("admin.forms.titleRequired")),
+		// Asked only for surveys; workflow forms keep their technical value.
 		slug: z
 			.string()
 			.min(1, t("admin.forms.slugRequired"))
-			.regex(/^[a-z0-9_-]+$/, t("admin.forms.slugFormat")),
+			.regex(/^[a-z0-9_-]+$/, t("admin.forms.slugFormat"))
+			.optional(),
 		description: z.string().optional(),
 		visibility: z.enum(["private", "public"]).default("private"),
 		builderMode: z.enum(["simple", "json", "locked"]).default("simple"),
@@ -168,14 +185,16 @@ export default component$(() => {
 							value={action.formData?.get("title") || loader.value.form.title}
 							error={action.value?.fieldErrors?.title?.[0]}
 						/>
-						<Input
-							name="slug"
-							label={t("admin.forms.edit.slug")}
-							required
-							value={action.formData?.get("slug") || loader.value.form.slug}
-							error={action.value?.fieldErrors?.slug?.[0]}
-							placeholder={t("admin.forms.edit.signupSurvey")}
-						/>
+						{!loader.value.form.purpose && (
+							<Input
+								name="slug"
+								label={t("admin.forms.edit.slug")}
+								required
+								value={action.formData?.get("slug") || loader.value.form.slug}
+								error={action.value?.fieldErrors?.slug?.[0]}
+								placeholder={t("admin.forms.edit.signupSurvey")}
+							/>
+						)}
 					</div>
 
 					<TextArea
@@ -216,6 +235,15 @@ export default component$(() => {
 						)}
 					</div>
 
+					{loader.value.marksIgnored && (
+						<div
+							class="p-3 rounded-sm bg-amber-50 border border-amber-300 text-amber-900 text-sm"
+							data-testid="form-marks-ignored"
+						>
+							{t("admin.forms.edit.marksIgnored")}
+						</div>
+					)}
+
 					{loader.value.locked ? (
 						<div data-testid="form-locked">
 							<input type="hidden" name="builderMode" value="locked" />
@@ -235,26 +263,43 @@ export default component$(() => {
 									</li>
 								))}
 							</ol>
+							{loader.value.marksEditable && (
+								<div class="mt-4">
+									<TextArea
+										name="schemaJson"
+										label={t("admin.forms.edit.marksOnlyJson")}
+										value={
+											(action.formData?.get("schemaJson") as string) ||
+											JSON.stringify(loader.value.form.schema, null, 2)
+										}
+										rows={14}
+									/>
+								</div>
+							)}
 						</div>
 					) : (
 						<>
-							<Select
-								name="builderMode"
-								label={t("admin.forms.edit.builderMode")}
-								value={builderMode.value}
-								onChange$={(event) => {
-									builderMode.value = (event.target as HTMLSelectElement)
-										.value as "simple" | "json";
-								}}
-							>
-								<option value="simple">
-									{t("admin.forms.edit.simpleBuilder")}
-								</option>
-								<option value="json">
-									{t("admin.forms.edit.pasteSurveyjsJson")}
-								</option>
-							</Select>
-							{builderMode.value === "simple" ? (
+							{loader.value.hasMarks ? (
+								<input type="hidden" name="builderMode" value="json" />
+							) : (
+								<Select
+									name="builderMode"
+									label={t("admin.forms.edit.builderMode")}
+									value={builderMode.value}
+									onChange$={(event) => {
+										builderMode.value = (event.target as HTMLSelectElement)
+											.value as "simple" | "json";
+									}}
+								>
+									<option value="simple">
+										{t("admin.forms.edit.simpleBuilder")}
+									</option>
+									<option value="json">
+										{t("admin.forms.edit.pasteSurveyjsJson")}
+									</option>
+								</Select>
+							)}
+							{builderMode.value === "simple" && !loader.value.hasMarks ? (
 								<div class="forms-builder-card">
 									<p class="text-sm text-gray-600 mb-2">
 										{t("admin.forms.edit.buildFieldsDirectlyIdsAre")}

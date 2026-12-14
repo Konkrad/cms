@@ -3,6 +3,8 @@ import { db } from "~/core/db/connection";
 import { formQuestions, validateAnswers } from "~/core/forms/answers";
 import { formValidationService } from "~/core/forms/form-validation.service";
 import { buildFormPath } from "~/core/forms/forms";
+import { markProblems, withoutMarks } from "~/core/forms/profile-marks";
+import { profileValuesService } from "~/core/forms/profile-values.service";
 import { formResults } from "~/core/forms/schema/form-results";
 import { type Form, type FormSchema, forms } from "~/core/forms/schema/forms";
 import { t } from "~/core/i18n";
@@ -54,6 +56,12 @@ export type FormUpdate = Partial<
 
 const sameJson = (a: unknown, b: unknown) =>
 	JSON.stringify(a) === JSON.stringify(b);
+
+/** Bad marks (#147) are refused like any other invalid question. */
+function assertMarks(schema: FormSchema): void {
+	const [problem] = markProblems(schema);
+	if (problem) throw new FormInputError(problem);
+}
 
 /** Ids of the scope and its ancestors, nearest first. */
 async function scopeChain(scopeId: string): Promise<string[]> {
@@ -122,6 +130,7 @@ export const formsService = {
 		const schema = formValidationService.validateSurveyJson(input.schema, {
 			allowEmpty: Boolean(input.purpose),
 		});
+		assertMarks(schema);
 		const now = new Date().toISOString();
 		const [created] = await db
 			.insert(forms)
@@ -145,7 +154,9 @@ export const formsService = {
 
 	/**
 	 * Updates the whitelisted fields. A changed schema on a form with results throws
-	 * `FormLockedError` (an unchanged one is fine, so the edit page can resend it).
+	 * `FormLockedError` (an unchanged one is fine, so the edit page can resend it), unless only
+	 * its profile marks changed (#147): the answers stay valid, and the profile values of its
+	 * results are written again.
 	 */
 	async update(id: string, changes: FormUpdate): Promise<Form | undefined> {
 		const current = await this.getById(id);
@@ -155,8 +166,14 @@ export const formsService = {
 			const schema = formValidationService.validateSurveyJson(changes.schema, {
 				allowEmpty: Boolean(current.purpose),
 			});
+			assertMarks(schema);
 			if (!sameJson(schema, current.schema)) {
-				if (await this.isLocked(id)) throw new FormLockedError();
+				const onlyMarks = sameJson(
+					withoutMarks(schema),
+					withoutMarks(current.schema),
+				);
+				if (!onlyMarks && (await this.isLocked(id)))
+					throw new FormLockedError();
 				set.schema = schema;
 			}
 		}
@@ -172,6 +189,7 @@ export const formsService = {
 			.set(set)
 			.where(eq(forms.id, id))
 			.returning();
+		if (set.schema) await profileValuesService.rebuildForm(id);
 		return updated;
 	},
 
@@ -256,7 +274,8 @@ export const workflowFormsService = {
 			await formsService.create({
 				scopeId: root.id,
 				title: label,
-				slug: slugify(label) || purpose.replace(/\./g, "-"),
+				// No public page: the slug is only a technical value (#147).
+				slug: purpose.replace(/\./g, "-"),
 				description: null,
 				schema: { title: label, pages: [{ name: "page1", elements: [] }] },
 				purpose,

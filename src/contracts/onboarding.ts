@@ -12,3 +12,13 @@ export interface SetupViewData {
 	/** Where the user goes once every step is done (an internal path). */
 	next: string;
 }
+
+/**
+ * The person's own onboarding answers to change (`/profile/answers`, #147): the same step as at
+ * `/profile/setup`, prefilled with their stored answers.
+ */
+export interface ProfileAnswersViewData {
+	step: RequirementStepData;
+	/** Back to their settings. */
+	backPath: string;
+}

@@ -22,17 +22,31 @@ export type PublicProfileViewData = {
 	/** Owner only: the periods to choose from (the site's period length). */
 	birthPeriodOptions?: BirthPeriodChoice[];
 	sex?: string | null;
-	/** Answers of the onboarding (affiliation) form. */
-	affiliationEntries: { question: string; answer: string }[];
-	/** Owner only: the viewer's own form submissions. */
+	/**
+	 * What the person's profile says (#147): the marked answers of their onboarding form the
+	 * viewer may see (members with a tier: values marked for members; managers: also those
+	 * marked for managers; the person: all of their own; others: none).
+	 */
+	profileFields: ProfileFieldData[];
+	/** Owner only: where they change those answers. */
+	profileEditPath?: string | null;
+	/** Owner only: the viewer's own form submissions (not those shown as profile fields). */
 	submittedForms?: {
 		id: string;
 		title: string;
 		submittedAt: string;
-		path: string;
+		/** The survey's page; null for workflow forms (no public page). */
+		path: string | null;
 		responseEntries: { question: string; answer: string }[];
 	}[];
 } | null;
+
+/** One key of a profile (e.g. "Programme"), with the form's labels of its values. */
+export interface ProfileFieldData {
+	key: string;
+	title: string;
+	values: { value: string; label: string }[];
+}
 
 /** A birth period (e.g. 1990–1994): its first year, as stored, and its label. */
 export interface BirthPeriodChoice {

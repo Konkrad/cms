@@ -19,12 +19,21 @@ export const coreFormPurposes: FormPurpose[] = [
 ];
 
 /**
+ * Purposes whose forms feed profiles (#147): the marked answers of their results go into the
+ * profile value table. Only these; surveys and forms about an item never do.
+ */
+export const PROFILE_PURPOSES: readonly string[] = [ONBOARDING_PURPOSE];
+
+export const isProfilePurpose = (purpose: string | null | undefined): boolean =>
+	!!purpose && PROFILE_PURPOSES.includes(purpose);
+
+/**
  * Whether a form is filled on its own survey page (`/forms/<id>-<slug>`, the survey block,
- * `/api/forms`): surveys (no purpose) and the onboarding survey, whose answers a user may
- * change later. Other workflow forms are filled inside their workflow (an event proposal).
+ * `/api/forms`): surveys only (no purpose). Workflow forms are filled inside their workflow
+ * (an event proposal; the onboarding answers at `/profile/setup` and in the profile).
  */
 export const isSurveyForm = (form: { purpose: string | null }): boolean =>
-	!form.purpose || form.purpose === ONBOARDING_PURPOSE;
+	!form.purpose;
 
 const PURPOSE_PATTERN = /^[a-z0-9-]+\.[a-z0-9.-]+$/;
 

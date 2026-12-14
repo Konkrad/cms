@@ -1,5 +1,6 @@
 import { and, count, desc, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "~/core/db/connection";
+import { profileValuesService } from "~/core/forms/profile-values.service";
 import {
 	type FormAnswers,
 	type FormResult,
@@ -155,6 +156,8 @@ export const formResultsService = {
 				createdAt: new Date().toISOString(),
 			})
 			.returning();
+		// Marked answers of a form with a profile purpose go to the profile (#147).
+		await profileValuesService.syncResult(created.id);
 		return created;
 	},
 
@@ -174,6 +177,7 @@ export const formResultsService = {
 			})
 			.where(eq(formResults.id, existing.id))
 			.returning();
+		await profileValuesService.syncResult(updated.id);
 		return updated;
 	},
 };

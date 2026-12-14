@@ -4,13 +4,15 @@ import type { ProfileSettingsData } from "~/contracts/home";
 import { getCurrentUserData, requireAuth } from "~/core/auth/server-auth";
 import { formResultsService } from "~/core/forms/form-results.service";
 import { buildFormPath } from "~/core/forms/forms";
-import { ONBOARDING_PURPOSE } from "~/core/forms/purposes";
+import { profileValuesService } from "~/core/forms/profile-values.service";
+import { isSurveyForm } from "~/core/forms/purposes";
 import { formatCountry, t } from "~/core/i18n";
 import { deriveThumbnailKey, publicImageUrlFromKey } from "~/core/media/images";
 import { listNotificationSettings } from "~/core/notifications/preferences";
+import { requirements } from "~/core/registry/requirements";
 import { assertNoPrivateFields } from "~/core/shared/no-private-fields";
-import { formatAffiliationResultJson } from "~/core/users/affiliation";
 import { ownBirthPeriod } from "~/core/users/own-birth-period";
+import { PROFILE_ANSWERS_PATH } from "~/core/users/profile-answers";
 import { ProfileSettingsView } from "~theme/routes/profile/ProfileSettingsView";
 import { useSetNotificationPreference } from "../../../core/notifications/profile/useSetNotificationPreference";
 import { ModuleSlot } from "../../../core/registry/ModuleSlot";
@@ -34,7 +36,7 @@ export {
 };
 
 /**
- * The viewer's settings: their profile (picture, name, location, affiliation; what
+ * The viewer's settings: their profile (picture, name, location, profile fields; what
  * members see on their profile page), their private details, submitted forms, the modules'
  * settings and which notifications they get.
  */
@@ -44,13 +46,19 @@ export const useProfileSettings = routeLoader$(
 		const user = await getCurrentUserData(event);
 		if (!user) throw event.redirect(302, "/login");
 
-		const [submittedForms, notificationSettings] = await Promise.all([
+		const [
+			submittedForms,
+			notificationSettings,
+			profileFields,
+			shownResults,
+			answerSteps,
+		] = await Promise.all([
 			formResultsService.getByUser(user.id),
 			listNotificationSettings(user.id),
+			profileValuesService.forPerson(user.id, "own"),
+			profileValuesService.resultIdsShown(user.id),
+			requirements.settings(user, ["core.onboarding"]),
 		]);
-		const onboarding = submittedForms.find(
-			(s) => s.formPurpose === ONBOARDING_PURPOSE,
-		);
 		return assertNoPrivateFields(
 			{
 				name: user.name ?? "",
@@ -65,24 +73,22 @@ export const useProfileSettings = routeLoader$(
 						)
 					: null,
 				frame: profileFrame(user),
-				affiliationEntries: onboarding
-					? formatAffiliationResultJson(onboarding.answers || {})
-					: [],
-				affiliationEditPath: onboarding
-					? buildFormPath({ id: onboarding.formId, slug: onboarding.formSlug })
-					: null,
+				profileFields,
+				profileEditPath: answerSteps.length ? PROFILE_ANSWERS_PATH : null,
 				email: user.email ?? null,
 				...ownBirthPeriod(user.birthPeriod),
 				sex: user.sex ?? null,
 				notificationSettings,
-				// The onboarding answers are shown above as the affiliation, not as a raw submission.
+				// Answers shown above as profile fields are not listed again.
 				submittedForms: submittedForms
-					.filter((s) => s.formPurpose !== ONBOARDING_PURPOSE)
+					.filter((s) => !shownResults.has(s.id))
 					.map((s) => ({
 						id: s.id,
 						title: s.formTitle,
 						submittedAt: s.createdAt,
-						path: buildFormPath({ id: s.formId, slug: s.formSlug }),
+						path: isSurveyForm({ purpose: s.formPurpose })
+							? buildFormPath({ id: s.formId, slug: s.formSlug })
+							: null,
 					})),
 			},
 			{

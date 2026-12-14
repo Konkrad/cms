@@ -252,7 +252,7 @@ describe("workflow forms", () => {
 
 	it("only surveys and the onboarding survey are filled on their own page", () => {
 		expect(isSurveyForm({ purpose: null })).toBe(true);
-		expect(isSurveyForm({ purpose: "core.onboarding" })).toBe(true);
+		expect(isSurveyForm({ purpose: "core.onboarding" })).toBe(false);
 		expect(isSurveyForm({ purpose: "events.proposal" })).toBe(false);
 	});
 });

@@ -584,7 +584,6 @@
 	"theme.upcomingEventsBlock.tba": "Noch offen",
 	"theme.userProfile.birthPeriod": "Geboren:",
 	"theme.userProfile.communities": "Communitys",
-	"theme.userProfile.edit": "Bearbeiten",
 	"theme.userProfile.electionHistory": "Wahlhistorie",
 	"theme.userProfile.email": "E-Mail:",
 	"theme.userProfile.gender": "Geschlecht:",
@@ -594,7 +593,6 @@
 	"theme.userProfile.notifications": "Benachrichtigungen",
 	"theme.userProfile.onlyVisibleToYou": "Nur für dich sichtbar",
 	"theme.userProfile.pastEvents": "Vergangene Veranstaltungen",
-	"theme.userProfile.relationsAffiliation": "Beziehungen / Zugehörigkeit",
 	"theme.userProfile.submitted": "Eingereicht {submittedAt}",
 	"theme.userProfile.submittedForms": "Eingereichte Formulare",
 	"theme.userProfile.upcomingEvents": "Kommende Veranstaltungen",
@@ -625,6 +623,13 @@
 	"theme.home.noNews": "Nichts Neues aus deinen Gemeinschaften.",
 	"theme.home.overdue": "Überfällig",
 	"theme.home.yourProfile": "Dein Profil",
-	"theme.home.yourProfileIntro": "Mitglieder deiner Gemeinschaften sehen dein Bild, deinen Namen, deinen Ort und deine Zugehörigkeit auf deiner Profilseite.",
-	"theme.navigation.settings": "Einstellungen"
+	"theme.home.yourProfileIntro": "Mitglieder deiner Gemeinschaften sehen dein Bild, deinen Namen, deinen Ort und deine Gemeinschaften auf deiner Profilseite; Mitglieder der Organisation sehen auch die für sie markierten Antworten.",
+	"theme.navigation.settings": "Einstellungen",
+	"theme.profileFields.title": "Über mich",
+	"theme.profileFields.edit": "Antworten ändern",
+	"theme.profileFields.empty": "Noch keine Antworten.",
+	"theme.profileAnswers.title": "Deine Antworten",
+	"theme.profileAnswers.intro": "Was du bei der Anmeldung geantwortet hast. Mitglieder der Organisation sehen einen Teil davon auf deinem Profil.",
+	"theme.profileAnswers.save": "Antworten speichern",
+	"theme.profileAnswers.saved": "Deine Antworten sind gespeichert."
 }

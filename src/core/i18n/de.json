@@ -772,5 +772,16 @@
 	"core.things.open": "Öffnen",
 	"core.things.update": "Neuigkeit",
 	"core.profile.homeTitle": "Mein Bereich",
-	"core.profile.settingsTitle": "Einstellungen"
+	"core.profile.settingsTitle": "Einstellungen",
+	"core.forms.marks.badKey": "Frage „{name}“: Ein Suchschlüssel besteht aus Kleinbuchstaben, Ziffern und _ und beginnt mit einem Buchstaben.",
+	"core.forms.marks.badVisibility": "Frage „{name}“: Wer den Wert sehen darf, ist „members“ oder „managers“.",
+	"core.forms.marks.visibilityWithoutKey": "Frage „{name}“: Eine Sichtbarkeit braucht einen Suchschlüssel.",
+	"core.forms.marks.other": "Sonstiges",
+	"core.forms.panelEntryMissing": "braucht „{title}“ in jedem Eintrag",
+	"core.forms.panelTooManyEntries": "hat mehr als {max} Einträge",
+	"core.forms.formRenderer.addEntry": "+ Weiteren hinzufügen",
+	"core.forms.formRenderer.removeEntry": "Diesen Eintrag entfernen",
+	"core.profile.answersTitle": "Deine Antworten",
+	"admin.forms.edit.marksIgnored": "Einige Fragen sind für Profile markiert (searchKey), aber nur das Onboarding-Formular füllt Profile: auf diesem Formular bewirken die Markierungen nichts.",
+	"admin.forms.edit.marksOnlyJson": "SurveyJS-JSON: nur die Profil-Markierungen (searchKey, searchVisibility) können sich noch ändern"
 }

@@ -11,7 +11,6 @@ export { ensureWorkflowForm } from "../src/core/db/seed.ts";
 export const onboardingFormSeed = (): WorkflowFormSeed => ({
 	purpose: "core.onboarding",
 	title: "Onboarding Survey",
-	slug: "onboarding",
 	description:
 		"Required during signup — captures how you know us and your academic background.",
 	schema: JSON.parse(fs.readFileSync("surveys/onboard.json", "utf-8")),

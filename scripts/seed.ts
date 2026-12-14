@@ -1105,6 +1105,7 @@ if (onboardingForm) {
 			programme_science: "computer_science",
 			degree_level: "master",
 			graduation_year: 2021,
+			further_studies: [{ university: "kth", year: 2020 }],
 			how_did_you_hear: "social_media",
 		},
 		{
@@ -1121,6 +1122,10 @@ if (onboardingForm) {
 			programme_engineering: "electrical_engineering",
 			degree_level: "bachelor",
 			graduation_year: 2020,
+			further_studies: [
+				{ university: "tu_delft", year: 2018 },
+				{ university: "eth_zurich", year: 2019 },
+			],
 			how_did_you_hear: "uni_email",
 		},
 		{
@@ -1145,6 +1150,7 @@ if (onboardingForm) {
 			programme_science: "data_science",
 			degree_level: "master",
 			graduation_year: 2023,
+			further_studies: [{ university: "aalto", year: 2022 }],
 			how_did_you_hear: "social_media",
 		},
 		{
@@ -1233,9 +1239,10 @@ if (onboardingForm) {
 			programme_engineering: "mechanical_engineering",
 			degree_level: "master",
 			current_year: "postgrad_year",
+			further_studies: [{ university: "polimi", year: 2025 }],
 			how_did_you_hear: "classmate",
 		},
-		{ status: "staff", faculty: "science", how_did_you_hear: "other" },
+		{ status: "staff", faculty: "science" },
 		{
 			status: "graduate",
 			faculty: "social_sciences",
@@ -1946,6 +1953,17 @@ console.log(`  badge definitions seeded (${badgeDefDefs.length})`);
 		log: (message) => console.log(message),
 	});
 	console.log(`  modules seeded: ${seeded.join(", ") || "none"}`);
+}
+
+// ─── Profile values ──────────────────────────────────────────────────────────
+// The marked onboarding answers as profiles, the directory and search read them (#147).
+
+{
+	const { profileValuesService } = await import(
+		"../src/core/forms/profile-values.service.ts"
+	);
+	const written = await profileValuesService.rebuildAll();
+	console.log(`  profile values written for ${written} onboarding results`);
 }
 
 // ─── User requirements ───────────────────────────────────────────────────────

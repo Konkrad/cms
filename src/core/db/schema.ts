@@ -1,5 +1,6 @@
 import { defineRelations } from "drizzle-orm/relations";
 import { logins } from "../auth/schema/logins";
+import { passkeyChallenges, passkeys } from "../auth/schema/passkeys";
 import { sessions } from "../auth/schema/sessions";
 import { badgeDefinitions } from "../badges/schema/badge-definitions";
 import { userBadges } from "../badges/schema/user-badges";
@@ -27,6 +28,7 @@ import { articleSearchIndex } from "../search/schema";
 import { users } from "../users/schema";
 
 export * from "../auth/schema/logins";
+export * from "../auth/schema/passkeys";
 export * from "../auth/schema/sessions";
 export * from "../badges/schema/badge-definitions";
 export * from "../badges/schema/user-badges";
@@ -67,6 +69,8 @@ export const schemaRelations = defineRelations(
 		notificationPreferences,
 		userUpdates,
 		redirects,
+		passkeys,
+		passkeyChallenges,
 		scheduleRuns,
 		handlerCalls,
 		articleSearchIndex,

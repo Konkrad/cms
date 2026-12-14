@@ -70,6 +70,8 @@
 		"@mantine/hooks": "^8.3.18",
 		"@react-email/components": "^1.0.12",
 		"@react-email/render": "^2.0.8",
+		"@simplewebauthn/browser": "^14.2.0",
+		"@simplewebauthn/server": "^14.2.0",
 		"@types/sanitize-html": "^2.16.1",
 		"@uppy/core": "^5.2.0",
 		"@uppy/dashboard": "^5.1.0",

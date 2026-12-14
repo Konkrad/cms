@@ -1,6 +1,8 @@
 import { component$ } from "@qwik.dev/core";
 import { type DocumentHead, routeLoader$ } from "@qwik.dev/router";
 import type { ProfileSettingsData } from "~/contracts/home";
+import { PasskeySettings } from "~/core/auth/passkeys/PasskeySettings";
+import { passkeysService } from "~/core/auth/passkeys.service";
 import { getCurrentUserData, requireAuth } from "~/core/auth/server-auth";
 import { formResultsService } from "~/core/forms/form-results.service";
 import { buildFormPath } from "~/core/forms/forms";
@@ -12,6 +14,11 @@ import { assertNoPrivateFields } from "~/core/shared/no-private-fields";
 import { formatAffiliationResultJson } from "~/core/users/affiliation";
 import { ownBirthPeriod } from "~/core/users/own-birth-period";
 import { ProfileSettingsView } from "~theme/routes/profile/ProfileSettingsView";
+import {
+	useAddPasskey,
+	useAddPasskeyOptions,
+	useRemovePasskey,
+} from "../../../core/auth/passkeys/usePasskeyActions";
 import { useSetNotificationPreference } from "../../../core/notifications/profile/useSetNotificationPreference";
 import { ModuleSlot } from "../../../core/registry/ModuleSlot";
 import { profileFrame } from "../../../core/registry/profile-frame";
@@ -31,7 +38,16 @@ export {
 	useUpdatePicture,
 	useUpdateDetails,
 	useSetNotificationPreference,
+	useAddPasskeyOptions,
+	useAddPasskey,
+	useRemovePasskey,
 };
+
+/** The viewer's own passkeys (#55). */
+export const usePasskeys = routeLoader$(async (event) => {
+	const user = await requireAuth(event);
+	return passkeysService.list(user.id);
+});
 
 /**
  * The viewer's settings: their profile (picture, name, location, affiliation; what
@@ -104,6 +120,13 @@ export default component$(() => {
 			updateDetailsAction={useUpdateDetails()}
 			setNotificationPreferenceAction={useSetNotificationPreference()}
 		>
+			<PasskeySettings
+				q:slot="settings"
+				passkeys={usePasskeys().value}
+				optionsAction={useAddPasskeyOptions()}
+				addAction={useAddPasskey()}
+				removeAction={useRemovePasskey()}
+			/>
 			<ModuleSlot q:slot="settings" name="profile.settings" props={{}} />
 		</ProfileSettingsView>
 	);

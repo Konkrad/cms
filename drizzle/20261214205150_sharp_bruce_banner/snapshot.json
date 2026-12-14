@@ -1,7 +1,7 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "17540376-0ef9-47f2-a3c5-6dbffa4a38cb",
+  "id": "6a2dde86-3467-4204-b0c2-a9898461a0d9",
   "prevIds": [
     "e4043b39-a28f-4945-863a-35c226ea3211"
   ],
@@ -68,10 +68,6 @@
     },
     {
       "name": "payment_events",
-      "entityType": "tables"
-    },
-    {
-      "name": "payment_refunds",
       "entityType": "tables"
     },
     {
@@ -148,10 +144,6 @@
     },
     {
       "name": "jobs",
-      "entityType": "tables"
-    },
-    {
-      "name": "membership_subscriptions",
       "entityType": "tables"
     },
     {
@@ -1554,106 +1546,6 @@
       "generated": null,
       "name": "id",
       "entityType": "columns",
-      "table": "payment_refunds"
-    },
-    {
-      "type": "text",
-      "notNull": true,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "name": "payment_id",
-      "entityType": "columns",
-      "table": "payment_refunds"
-    },
-    {
-      "type": "integer",
-      "notNull": true,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "name": "amount",
-      "entityType": "columns",
-      "table": "payment_refunds"
-    },
-    {
-      "type": "integer",
-      "notNull": true,
-      "autoincrement": false,
-      "default": "0",
-      "generated": null,
-      "name": "kept_fee",
-      "entityType": "columns",
-      "table": "payment_refunds"
-    },
-    {
-      "type": "text",
-      "notNull": true,
-      "autoincrement": false,
-      "default": "'requested'",
-      "generated": null,
-      "name": "status",
-      "entityType": "columns",
-      "table": "payment_refunds"
-    },
-    {
-      "type": "text",
-      "notNull": false,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "name": "provider_refund_id",
-      "entityType": "columns",
-      "table": "payment_refunds"
-    },
-    {
-      "type": "text",
-      "notNull": false,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "name": "data",
-      "entityType": "columns",
-      "table": "payment_refunds"
-    },
-    {
-      "type": "text",
-      "notNull": false,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "name": "requested_by",
-      "entityType": "columns",
-      "table": "payment_refunds"
-    },
-    {
-      "type": "text",
-      "notNull": true,
-      "autoincrement": false,
-      "default": "CURRENT_TIMESTAMP",
-      "generated": null,
-      "name": "created_at",
-      "entityType": "columns",
-      "table": "payment_refunds"
-    },
-    {
-      "type": "text",
-      "notNull": false,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "name": "done_at",
-      "entityType": "columns",
-      "table": "payment_refunds"
-    },
-    {
-      "type": "text",
-      "notNull": false,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "name": "id",
-      "entityType": "columns",
       "table": "payments"
     },
     {
@@ -1777,16 +1669,6 @@
       "table": "payments"
     },
     {
-      "type": "integer",
-      "notNull": true,
-      "autoincrement": false,
-      "default": "0",
-      "generated": null,
-      "name": "refunded_amount",
-      "entityType": "columns",
-      "table": "payments"
-    },
-    {
       "type": "text",
       "notNull": false,
       "autoincrement": false,
@@ -1833,16 +1715,6 @@
       "default": null,
       "generated": null,
       "name": "paid_at",
-      "entityType": "columns",
-      "table": "payments"
-    },
-    {
-      "type": "text",
-      "notNull": false,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "name": "cancel_at",
       "entityType": "columns",
       "table": "payments"
     },
@@ -3087,6 +2959,16 @@
       "table": "products"
     },
     {
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "0",
+      "generated": null,
+      "name": "held_quantity",
+      "entityType": "columns",
+      "table": "products"
+    },
+    {
       "type": "text",
       "notNull": true,
       "autoincrement": false,
@@ -3307,16 +3189,6 @@
       "table": "transaction_items"
     },
     {
-      "type": "integer",
-      "notNull": true,
-      "autoincrement": false,
-      "default": "0",
-      "generated": null,
-      "name": "refunded_quantity",
-      "entityType": "columns",
-      "table": "transaction_items"
-    },
-    {
       "type": "text",
       "notNull": true,
       "autoincrement": false,
@@ -3403,26 +3275,6 @@
       "default": null,
       "generated": null,
       "name": "participants",
-      "entityType": "columns",
-      "table": "transactions"
-    },
-    {
-      "type": "real",
-      "notNull": true,
-      "autoincrement": false,
-      "default": "0",
-      "generated": null,
-      "name": "refunded_amount",
-      "entityType": "columns",
-      "table": "transactions"
-    },
-    {
-      "type": "text",
-      "notNull": true,
-      "autoincrement": false,
-      "default": "'[]'",
-      "generated": null,
-      "name": "refund_ids",
       "entityType": "columns",
       "table": "transactions"
     },
@@ -3595,126 +3447,6 @@
       "name": "updated_at",
       "entityType": "columns",
       "table": "jobs"
-    },
-    {
-      "type": "text",
-      "notNull": false,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "name": "id",
-      "entityType": "columns",
-      "table": "membership_subscriptions"
-    },
-    {
-      "type": "text",
-      "notNull": true,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "name": "user_id",
-      "entityType": "columns",
-      "table": "membership_subscriptions"
-    },
-    {
-      "type": "text",
-      "notNull": true,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "name": "tier",
-      "entityType": "columns",
-      "table": "membership_subscriptions"
-    },
-    {
-      "type": "text",
-      "notNull": true,
-      "autoincrement": false,
-      "default": "'pending'",
-      "generated": null,
-      "name": "status",
-      "entityType": "columns",
-      "table": "membership_subscriptions"
-    },
-    {
-      "type": "text",
-      "notNull": false,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "name": "payment_id",
-      "entityType": "columns",
-      "table": "membership_subscriptions"
-    },
-    {
-      "type": "integer",
-      "notNull": true,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "name": "amount",
-      "entityType": "columns",
-      "table": "membership_subscriptions"
-    },
-    {
-      "type": "text",
-      "notNull": true,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "name": "interval",
-      "entityType": "columns",
-      "table": "membership_subscriptions"
-    },
-    {
-      "type": "integer",
-      "notNull": true,
-      "autoincrement": false,
-      "default": "false",
-      "generated": null,
-      "name": "raised_tier",
-      "entityType": "columns",
-      "table": "membership_subscriptions"
-    },
-    {
-      "type": "text",
-      "notNull": false,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "name": "previous_tier",
-      "entityType": "columns",
-      "table": "membership_subscriptions"
-    },
-    {
-      "type": "text",
-      "notNull": true,
-      "autoincrement": false,
-      "default": "CURRENT_TIMESTAMP",
-      "generated": null,
-      "name": "created_at",
-      "entityType": "columns",
-      "table": "membership_subscriptions"
-    },
-    {
-      "type": "text",
-      "notNull": false,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "name": "started_at",
-      "entityType": "columns",
-      "table": "membership_subscriptions"
-    },
-    {
-      "type": "text",
-      "notNull": false,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "name": "ended_at",
-      "entityType": "columns",
-      "table": "membership_subscriptions"
     },
     {
       "type": "text",
@@ -4983,36 +4715,6 @@
     },
     {
       "columns": [
-        "payment_id"
-      ],
-      "tableTo": "payments",
-      "columnsTo": [
-        "id"
-      ],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "nameExplicit": false,
-      "name": "fk_payment_refunds_payment_id_payments_id_fk",
-      "entityType": "fks",
-      "table": "payment_refunds"
-    },
-    {
-      "columns": [
-        "requested_by"
-      ],
-      "tableTo": "users",
-      "columnsTo": [
-        "id"
-      ],
-      "onUpdate": "NO ACTION",
-      "onDelete": "NO ACTION",
-      "nameExplicit": false,
-      "name": "fk_payment_refunds_requested_by_users_id_fk",
-      "entityType": "fks",
-      "table": "payment_refunds"
-    },
-    {
-      "columns": [
         "user_id"
       ],
       "tableTo": "users",
@@ -5673,36 +5375,6 @@
     },
     {
       "columns": [
-        "user_id"
-      ],
-      "tableTo": "users",
-      "columnsTo": [
-        "id"
-      ],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "nameExplicit": false,
-      "name": "fk_membership_subscriptions_user_id_users_id_fk",
-      "entityType": "fks",
-      "table": "membership_subscriptions"
-    },
-    {
-      "columns": [
-        "payment_id"
-      ],
-      "tableTo": "payments",
-      "columnsTo": [
-        "id"
-      ],
-      "onUpdate": "NO ACTION",
-      "onDelete": "NO ACTION",
-      "nameExplicit": false,
-      "name": "fk_membership_subscriptions_payment_id_payments_id_fk",
-      "entityType": "fks",
-      "table": "membership_subscriptions"
-    },
-    {
-      "columns": [
         "type_id"
       ],
       "tableTo": "qualification_types",
@@ -6133,15 +5805,6 @@
         "id"
       ],
       "nameExplicit": false,
-      "name": "payment_refunds_pk",
-      "table": "payment_refunds",
-      "entityType": "pks"
-    },
-    {
-      "columns": [
-        "id"
-      ],
-      "nameExplicit": false,
       "name": "payments_pk",
       "table": "payments",
       "entityType": "pks"
@@ -6297,15 +5960,6 @@
       "nameExplicit": false,
       "name": "jobs_pk",
       "table": "jobs",
-      "entityType": "pks"
-    },
-    {
-      "columns": [
-        "id"
-      ],
-      "nameExplicit": false,
-      "name": "membership_subscriptions_pk",
-      "table": "membership_subscriptions",
       "entityType": "pks"
     },
     {
@@ -6629,34 +6283,6 @@
     {
       "columns": [
         {
-          "value": "payment_id",
-          "isExpression": false
-        }
-      ],
-      "isUnique": false,
-      "where": null,
-      "origin": "manual",
-      "name": "payment_refunds_payment_idx",
-      "entityType": "indexes",
-      "table": "payment_refunds"
-    },
-    {
-      "columns": [
-        {
-          "value": "provider_refund_id",
-          "isExpression": false
-        }
-      ],
-      "isUnique": true,
-      "where": null,
-      "origin": "manual",
-      "name": "payment_refunds_provider_unique",
-      "entityType": "indexes",
-      "table": "payment_refunds"
-    },
-    {
-      "columns": [
-        {
           "value": "status",
           "isExpression": false
         },
@@ -6905,24 +6531,6 @@
       "name": "tickets_event_scanned_idx",
       "entityType": "indexes",
       "table": "tickets"
-    },
-    {
-      "columns": [
-        {
-          "value": "user_id",
-          "isExpression": false
-        },
-        {
-          "value": "status",
-          "isExpression": false
-        }
-      ],
-      "isUnique": false,
-      "where": null,
-      "origin": "manual",
-      "name": "membership_subscriptions_user_idx",
-      "entityType": "indexes",
-      "table": "membership_subscriptions"
     },
     {
       "columns": [
@@ -7182,15 +6790,6 @@
       "name": "transactions_payment_id_unique",
       "entityType": "uniques",
       "table": "transactions"
-    },
-    {
-      "columns": [
-        "payment_id"
-      ],
-      "nameExplicit": false,
-      "name": "membership_subscriptions_payment_id_unique",
-      "entityType": "uniques",
-      "table": "membership_subscriptions"
     },
     {
       "columns": [

@@ -279,8 +279,9 @@ export const payments = {
 			amount?: number;
 			keepFee?: boolean;
 			data?: Record<string, unknown> | null;
-			requestedBy: string;
-		},
+			/** Who asked for it; leave out for a refund the module makes itself. */
+			requestedBy?: string;
+		} = {},
 		now: Date = new Date(),
 	): Promise<{ refundId: string }> {
 		return refundPayment(paymentId, { ...options, module: ctx.module }, now);

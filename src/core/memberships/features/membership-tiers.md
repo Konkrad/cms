@@ -1,9 +1,11 @@
 ---
-status: partial
+status: shipped
 code:
   - src/core/memberships/memberships.service.ts
   - src/core/memberships/schema.ts
   - src/routes/admin/[scope]/users/index.tsx
+  - src/core/users/admin-users.service.ts
+  - src/core/statistics/statistics.service.ts
 tags: [foundation, accounts]
 ---
 # Membership tiers
@@ -20,10 +22,12 @@ flowchart LR
 
 ## Rules
 - Platform admins set or remove a person's tier in the users list, from the person's ⋯ menu; removing asks first.
-- An approved qualification can raise the tier automatically, never lower it ([[qualifications]]).
+- A tier can have an **end date**, which admins see and set in the same menu (empty = no end). From that day on the membership counts as none everywhere: it unlocks nothing and is left out of the statistics. The admin list still shows it, marked as ended. Changing the tier keeps the end date.
+- An approved qualification can raise the tier automatically, never lower it ([[qualifications]]). A running membership keeps its end date; an ended one is replaced by one without an end date.
 - Paying the membership fee raises the tier while the subscription runs and puts it back when it ends ([[membership-fees]]).
 - "Full" includes everything "associated" allows.
-- What a tier unlocks today: standing in elections that require a tier ([[elections]]).
+- What a tier unlocks today: standing in elections that require a tier ([[elections]]) and the steps of deals that require one ([[deals]]).
 
 ## Decisions
-- **Open:** a tier can carry an end date, but nothing checks it yet: an expired membership still counts.
+- 2026-12: an ended membership counts as none (#134). Before, the end date was stored but nothing read it.
+- **Open:** no reminder is sent before a membership ends.

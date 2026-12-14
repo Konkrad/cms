@@ -108,3 +108,78 @@ describe("membershipsService.hasTier", () => {
 		expect(await membershipsService.hasTier(userId, "associated")).toBe(false);
 	});
 });
+
+describe("membership end date (#134)", () => {
+	const yesterday = () => new Date(Date.now() - 86_400_000).toISOString();
+	const nextYear = () => new Date(Date.now() + 365 * 86_400_000).toISOString();
+
+	it("an expired membership unlocks no tier", async () => {
+		const { userId, cleanup } = createTestUser();
+		cleanups.push(cleanup);
+		cleanupIds.push(
+			createTestMembership(userId, "full", yesterday()).membershipId,
+		);
+
+		expect(await membershipsService.hasTier(userId, "associated")).toBe(false);
+		expect(await membershipsService.hasTier(userId, "full")).toBe(false);
+		expect(await membershipsService.getActiveByUser(userId)).toBeUndefined();
+		// The stored row stays for the admin list.
+		expect((await membershipsService.getByUser(userId))?.tier).toBe("full");
+	});
+
+	it("a membership counts until its end date", async () => {
+		const { userId, cleanup } = createTestUser();
+		cleanups.push(cleanup);
+		const end = nextYear();
+		cleanupIds.push(createTestMembership(userId, "full", end).membershipId);
+
+		expect(await membershipsService.hasTier(userId, "full")).toBe(true);
+		expect(
+			await membershipsService.hasTier(userId, "full", new Date(end)),
+		).toBe(false);
+	});
+
+	it("setTier sets, keeps and clears the end date", async () => {
+		const { userId, cleanup } = createTestUser();
+		cleanups.push(cleanup);
+		const end = nextYear();
+
+		const m = await membershipsService.setTier(
+			userId,
+			"associated",
+			undefined,
+			undefined,
+			end,
+		);
+		cleanupIds.push(m.id);
+		expect(m.expiresAt).toBe(end);
+		// Left out: the end date stays.
+		expect((await membershipsService.setTier(userId, "full")).expiresAt).toBe(
+			end,
+		);
+		expect(
+			(
+				await membershipsService.setTier(
+					userId,
+					"full",
+					undefined,
+					undefined,
+					null,
+				)
+			).expiresAt,
+		).toBeNull();
+	});
+
+	it("upgradeIfHigher replaces an expired membership with a running one", async () => {
+		const { userId, cleanup } = createTestUser();
+		cleanups.push(cleanup);
+		cleanupIds.push(
+			createTestMembership(userId, "full", yesterday()).membershipId,
+		);
+
+		await membershipsService.upgradeIfHigher(userId, "associated");
+		const m = await membershipsService.getByUser(userId);
+		expect(m).toMatchObject({ tier: "associated", expiresAt: null });
+		expect(await membershipsService.hasTier(userId, "associated")).toBe(true);
+	});
+});

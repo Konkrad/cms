@@ -39,6 +39,7 @@ Subscriptions: waiting for payment → active (first payment) → payment overdu
 - A refund Stripe refuses never counts.
 - **Subscriptions** renew by themselves. The subscriber can cancel their own: it keeps running until the end of the period already paid for, then ends; until then they can undo the cancellation. A platform admin can cancel one at once.
 - Platform admins see all payments, newest first and 25 to a page, filtered by Module and Status, with the amount refunded so far and when a canceled subscription ends. They can refund everything left, everything left minus the processing fee, or a part (an amount they enter), or cancel a subscription, after confirming.
+- A feature can also refund one of its own paid payments by itself, e.g. tickets paid after the event filled up ([[ticket-checkout]]). It does so only while something is left to refund, so asking again changes nothing.
 
 ## How it is stored
 One record per payment (what, for whom, amount, amount refunded, status) pointing to the feature's own record (e.g. the ticket order), one record per refund (amount, what it covers, who asked), plus a log of every status change so none is applied twice.

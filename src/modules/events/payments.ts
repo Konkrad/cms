@@ -1,10 +1,12 @@
 import type { PaymentInfo } from "~/core";
-import { notify } from "~/core";
+import { notify, payments } from "~/core";
 import {
 	type SaleAlertData,
 	saleAlertNotification,
 	type TicketConfirmationData,
+	type TicketsRefusedData,
 	ticketConfirmationNotification,
+	ticketsRefusedNotification,
 } from "./emails";
 import { inventoryGroupsService } from "./services/inventory-groups";
 import { participantsService } from "./services/participants";
@@ -26,7 +28,10 @@ async function orderOf(payment: PaymentInfo) {
 	return order;
 }
 
-/** Paid: the order becomes paid, its tickets are issued and the buyer gets them by email. */
+/**
+ * Paid: the order becomes paid, its tickets are issued and the buyer gets them by email. A
+ * late payment for places that are gone meanwhile is refunded and the buyer told so.
+ */
 export async function onTicketsPaid(
 	payment: PaymentInfo,
 	{ now }: { now: Date },
@@ -40,11 +45,24 @@ export async function onTicketsPaid(
 		})),
 	);
 
-	// A late payment of an expired (canceled) order is honoured too: the money is taken.
-	const becamePaid = await transactionsService.markPaid(order.id, now);
-	if (becamePaid)
-		for (const item of items)
-			await productsService.incrementSold(item.productId, item.quantity);
+	// The checkout held the places; a late payment of an expired (canceled) order gets them
+	// only while they are still free. Otherwise it is refunded in full (#133).
+	const { outcome, changed: becamePaid } =
+		await transactionsService.confirmPaid(order.id, now);
+	if (outcome === "refused") {
+		if (becamePaid)
+			await notify(ticketsRefusedNotification.id, {
+				to: order.userId,
+				data: {
+					eventId: order.eventId,
+					transactionId: order.id,
+				} satisfies TicketsRefusedData,
+			});
+		// Once: a retried call finds nothing left to refund.
+		if ((await payments.refundableAmount({ module: "events" }, payment.id)) > 0)
+			await payments.refund({ module: "events" }, payment.id, {}, now);
+		return;
+	}
 
 	// Tickets once per order (a retry after a crash finds them).
 	const existing = await ticketsService.getByTransactionId(order.id);
@@ -152,10 +170,7 @@ async function issueTickets(
 	return created;
 }
 
-/**
- * Failed or expired: the pending order is canceled. Checkouts hold no capacity (sold
- * quantities only count paid orders), so there is nothing else to release.
- */
+/** Failed or expired: the pending order is canceled and the places it held are freed. */
 export async function onTicketsCanceled(payment: PaymentInfo): Promise<void> {
 	await transactionsService.cancelPending((await orderOf(payment)).id);
 }

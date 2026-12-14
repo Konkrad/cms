@@ -58,6 +58,8 @@ export const AdminDealNew = component$<{ data: AdminDealNewData }>(
 	({ data }) => {
 		const createAction = useCreateDeal();
 		const isSubmitting = useSignal(false);
+		// This page's form (the page also has others, e.g. a search box).
+		const formRef = useSignal<HTMLFormElement>();
 		const triggerUpload = useSignal(false);
 
 		const handleSubmit = $(() => {
@@ -66,7 +68,7 @@ export const AdminDealNew = component$<{ data: AdminDealNewData }>(
 		});
 
 		const onUploadSettled = $(() => {
-			const form = document.querySelector("form") as HTMLFormElement | null;
+			const form = formRef.value;
 			if (form) createAction.submit(new FormData(form));
 		});
 
@@ -76,6 +78,7 @@ export const AdminDealNew = component$<{ data: AdminDealNewData }>(
 
 				<FormCard>
 					<form
+						ref={formRef}
 						preventdefault:submit
 						onSubmit$={handleSubmit}
 						class="space-y-6"

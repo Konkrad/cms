@@ -67,6 +67,10 @@ export const useSendAction = routeAction$(async (data: any, event: any) => {
 		};
 	}
 
+	if (await emailAuthService.isRegistrationBlocked(email)) {
+		return { success: false, error: t("core.auth.emailDomainBlocked") };
+	}
+
 	await emailAuthService.sendLoginEmail(email);
 	return { success: true };
 });

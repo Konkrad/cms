@@ -550,6 +550,7 @@
 	"core.auth.codeInvalidAttemptsLeft_other": "Ungültiger Code (noch {count} Versuche)",
 	"core.auth.codeInvalidOrExpired": "Ungültiger oder abgelaufener Code",
 	"core.auth.codeUsed": "Code bereits verwendet",
+	"core.auth.emailDomainBlocked": "Mit dieser E-Mail-Adresse kann hier kein Konto angelegt werden. Bitte nutze eine andere Adresse.",
 	"core.auth.invalidEmail": "Ungültige E-Mail-Adresse",
 	"core.auth.invalidToken": "Ungültiges oder abgelaufenes Token",
 	"core.auth.linkExpired": "Link abgelaufen",

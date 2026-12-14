@@ -132,6 +132,22 @@ const envSchema = z.object({
 	LOGIN_EMAIL_WINDOW_MINUTES: z.coerce.number().int().positive().default(15),
 	LOGIN_IP_MAX_PER_WINDOW: z.coerce.number().int().positive().default(10),
 	LOGIN_IP_WINDOW_MINUTES: z.coerce.number().int().positive().default(60),
+	// Email domains that may not create an account (#61), comma-separated; an entry also
+	// blocks its subdomains (`edu` blocks `mit.edu`). Existing accounts keep logging in.
+	BLOCKED_EMAIL_DOMAINS: z
+		.string()
+		.default("")
+		.transform((value) =>
+			value
+				.split(",")
+				.map((domain) =>
+					domain
+						.trim()
+						.toLowerCase()
+						.replace(/^[.@]+/, ""),
+				)
+				.filter(Boolean),
+		),
 
 	// Active modules for this deployment, build or test run: comma-separated ids replacing the
 	// list in modules.config.ts; empty = no modules. Unset = modules.config.ts. Applied at build
@@ -250,6 +266,7 @@ export const env = {
 	LOGIN_EMAIL_WINDOW_MINUTES: _env.LOGIN_EMAIL_WINDOW_MINUTES,
 	LOGIN_IP_MAX_PER_WINDOW: _env.LOGIN_IP_MAX_PER_WINDOW,
 	LOGIN_IP_WINDOW_MINUTES: _env.LOGIN_IP_WINDOW_MINUTES,
+	BLOCKED_EMAIL_DOMAINS: _env.BLOCKED_EMAIL_DOMAINS as readonly string[],
 	SCOPE_KINDS: _env.SCOPE_KINDS as readonly string[],
 	BIRTH_PERIOD_YEARS: _env.BIRTH_PERIOD_YEARS,
 	/** Active module ids (see `src/core/registry/active-modules.ts`). */

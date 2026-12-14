@@ -1,4 +1,10 @@
-import { getAppUrl, itemRef, payments, publicImageUrlFromKey } from "~/core";
+import {
+	donations,
+	getAppUrl,
+	itemRef,
+	payments,
+	publicImageUrlFromKey,
+} from "~/core";
 import type { PendingParticipants } from "../schema/transactions";
 import { productsService } from "./products";
 import { transactionsService } from "./transactions";
@@ -25,6 +31,8 @@ export async function startTicketPayment(params: {
 		quantity: number;
 		participantUnits: PendingParticipants["participantUnits"];
 	}>;
+	/** A donation on top, in minor units (#72); 0 for none. Not part of the order. */
+	donation?: number;
 }): Promise<{ paymentId: string; url: string }> {
 	const lines = await Promise.all(
 		params.items.map(async (item) => {
@@ -56,13 +64,16 @@ export async function startTicketPayment(params: {
 				kind: "tickets",
 				refId: order.id,
 				userId: params.userId,
-				lines: lines.map(({ item, product }) => ({
-					label: product.name,
-					amount: Math.round(product.price * 100),
-					quantity: item.quantity,
-					description: product.features.join(", ") || undefined,
-					imageUrl: absoluteImageUrlFromKey(product.imageKey),
-				})),
+				lines: [
+					...lines.map(({ item, product }) => ({
+						label: product.name,
+						amount: Math.round(product.price * 100),
+						quantity: item.quantity,
+						description: product.features.join(", ") || undefined,
+						imageUrl: absoluteImageUrlFromKey(product.imageKey),
+					})),
+					...(params.donation ? [donations.line(params.donation)] : []),
+				],
 				successPath: checkoutPath,
 				cancelPath: `${checkoutPath}?canceled=1`,
 				subjectRef: itemRef("events", "event", params.eventId),

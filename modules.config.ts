@@ -2,6 +2,7 @@
 export default {
 	active: [
 		"deals",
+		"donations",
 		"elections",
 		"events",
 		"jobs",

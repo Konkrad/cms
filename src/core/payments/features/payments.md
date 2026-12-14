@@ -26,7 +26,8 @@ stateDiagram-v2
 - Every status change is passed to the owning feature exactly once, in the background, retried until it succeeds ([[background-jobs]]). This also happens when the feature has since been switched off, so no paid order is lost.
 - The buyer gets a receipt by email ([[notifications]]).
 - Without Stripe configured, payments are switched off and features offer free alternatives.
-- Platform admins see all payments, newest first and 25 to a page, filtered by Module and Status, and can refund them in full (or cancel a subscription), after confirming.
+- A payment can carry a donation the payer chose, as a line of its own ([[donations]]).
+- Platform admins see all payments, newest first and 25 to a page, filtered by Module, Status and Kind (with a donation), and can refund them in full (or cancel a subscription), after confirming.
 - A feature can refund one of its own paid payments in full by itself, e.g. tickets paid after the event filled up ([[ticket-checkout]]). Asking again for a payment already refunded changes nothing.
 
 ## How it is stored

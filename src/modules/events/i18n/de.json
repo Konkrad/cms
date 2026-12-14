@@ -5,6 +5,7 @@
 	"events.actions.cannotAccessThisPhotoYou": "Kein Zugriff auf dieses Foto. Du musst an der Veranstaltung teilgenommen haben.",
 	"events.actions.eventNotFound": "Veranstaltung nicht gefunden",
 	"events.actions.invalidCart": "Ungültiger Warenkorb",
+	"events.actions.invalidDonation": "Bitte gib eine Spende zwischen 0 und 10.000 ein.",
 	"events.actions.invalidParticipantDetailsForTicket": "Ungültige Angaben zu Teilnehmenden für {name}, Ticket {value}",
 	"events.actions.onlinePaymentIsNotAvailable": "Online-Zahlung ist gerade nicht möglich; nur kostenlose Tickets können gebucht werden.",
 	"events.actions.participantDataIsIncompleteFor": "Angaben zu Teilnehmenden für {name} sind unvollständig",

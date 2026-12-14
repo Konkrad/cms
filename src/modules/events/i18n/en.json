@@ -5,6 +5,7 @@
 	"events.actions.cannotAccessThisPhotoYou": "Cannot access this photo. You must have attended the event.",
 	"events.actions.eventNotFound": "Event not found",
 	"events.actions.invalidCart": "Invalid cart",
+	"events.actions.invalidDonation": "Please enter a donation between 0 and 10,000.",
 	"events.actions.invalidParticipantDetailsForTicket": "Invalid participant details for {name}, ticket {value}",
 	"events.actions.onlinePaymentIsNotAvailable": "Online payment is not available right now; only free tickets can be booked.",
 	"events.actions.participantDataIsIncompleteFor": "Participant data is incomplete for {name}",

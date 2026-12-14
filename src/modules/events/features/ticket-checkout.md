@@ -35,6 +35,7 @@ sequenceDiagram
 ## Rules
 - Only events that sign up here sell tickets; for an event people apply to, only accepted applicants reach the checkout, and events that sign up on the organiser's site sell nothing ([[event-signup]]).
 - Before buying, the buyer states their **food preference** and **photo consent**. The answers are private: organisers see them only in the participant list.
+- A paid order also asks for a **donation** (suggested 5 €, can be set to 0), paid together with the tickets but kept out of the order ([[donations]]).
 - **Places are held during checkout.** Starting the payment holds the order's places, checked and taken in one step, so two buyers can never both get the last place; the second is told how many are left. Held places count as taken everywhere (sold out, places left, the organiser's bar) until the order is paid, declined or expires (by default after 60 minutes; a bank transfer the buyer already sent keeps them until its money arrives or fails).
 - **Free orders** (€0) take their places at once, with the same check.
 - **Paid:** the held places become sold, tickets are issued (never twice), the buyer's RSVP becomes "yes", the buyer gets the tickets and the team channel gets a sale alert ([[notifications]]).

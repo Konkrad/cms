@@ -1,0 +1,5 @@
+{
+	"donations.actions.invalidAmount": "Please enter an amount between 0.01 and 10,000.",
+	"donations.actions.unavailable": "Online payment is not available right now.",
+	"donations.views.title": "Donate"
+}

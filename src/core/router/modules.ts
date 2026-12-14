@@ -149,6 +149,30 @@ export interface PeopleBreakdown {
 	) => Promise<Array<{ key: string; label: string; count: number }>>;
 }
 
+/**
+ * A filter of the member directory (#148) a module adds, e.g. "Qualification". Members see
+ * only the options members may find by; managers see every option. Never returns a person's
+ * private data: only ids of people who match.
+ */
+export interface DirectoryFilter {
+	/** `<module id>.<name>`. */
+	id: string;
+	/** The filter's label (translated when called). */
+	title: () => string;
+	/** The choices for this viewer, in display order. */
+	options: (
+		level: DirectoryLevel,
+	) => Promise<Array<{ value: string; label: string }>>;
+	/** Ids of the people matching any of the values (values outside `options` match nobody). */
+	match: (
+		values: readonly string[],
+		level: DirectoryLevel,
+	) => Promise<string[]>;
+}
+
+/** Who searches the directory: members with a tier, or the people who manage them. */
+export type DirectoryLevel = "members" | "managers";
+
 export interface ModuleDefinition {
 	id: string;
 	/**
@@ -258,6 +282,11 @@ export interface ModuleDefinition {
 	 * the members of a scope, grouped by something the module knows. Used only while active.
 	 */
 	statistics?: PeopleBreakdown[];
+	/**
+	 * Filters of the member directory (#148), e.g. "holds qualification X". Used only while
+	 * active. Server-only.
+	 */
+	directoryFilters?: DirectoryFilter[];
 	/**
 	 * Entries for the "To do" list on a scope's admin Overview (and the organisation's): things
 	 * the people who manage the scope should know about, such as overdue debriefs. Called with

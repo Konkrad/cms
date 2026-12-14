@@ -4,63 +4,13 @@
  * sees values marked for members, never those marked for managers; an account without a tier
  * sees none.
  */
-import type { Browser, Page } from "@playwright/test";
 import {
-	type CreatedSession,
 	createUserSession,
 	createUserSessionWithMembership,
 	expect,
 	test,
 } from "../fixtures";
-
-async function pageAs(browser: Browser, session: CreatedSession) {
-	const ctx = await browser.newContext();
-	await ctx.addCookies([
-		{
-			name: "session",
-			value: session.sessionToken,
-			domain: "localhost",
-			path: "/",
-			httpOnly: true,
-			secure: false,
-			sameSite: "Strict",
-		},
-	]);
-	return { ctx, page: await ctx.newPage() };
-}
-
-async function answerOnboarding(page: Page) {
-	await page.goto("/profile/settings");
-	await page.getByTestId("profile-fields-edit").click();
-	await expect(page).toHaveURL(/\/profile\/answers/);
-	const step = page.locator('[data-requirement="core.onboarding"]');
-	await step.locator('input[name="answers.status"][value="graduate"]').check();
-	await step.locator('select[name="answers.faculty"]').selectOption("science");
-	await step
-		.locator('select[name="answers.programme_science"]')
-		.selectOption("computer_science");
-	await step
-		.locator('input[name="answers.degree_level"][value="master"]')
-		.check();
-	await step
-		.locator('select[name="answers.graduation_year"]')
-		.selectOption("2021");
-	// The repeating panel: two entries.
-	await step
-		.locator('select[name="answers.further_studies.0.university"]')
-		.selectOption("kth");
-	await step.getByTestId("panel-add").click();
-	await step
-		.locator('select[name="answers.further_studies.1.university"]')
-		.selectOption("tu_delft");
-	await step
-		.locator('input[name="answers.how_did_you_hear"][value="social_media"]')
-		.check();
-	await step.locator('button[type="submit"]').click();
-	await expect(page.getByTestId("profile-answers-saved")).toBeVisible({
-		timeout: 15000,
-	});
-}
+import { answerOnboarding, pageAs } from "../utils/onboarding";
 
 test("marked onboarding answers show on profiles by visibility", async ({
 	browser,

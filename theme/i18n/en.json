@@ -631,5 +631,21 @@
 	"theme.profileAnswers.title": "Your answers",
 	"theme.profileAnswers.intro": "What you answered when you signed up. Members of the organisation see some of it on your profile.",
 	"theme.profileAnswers.save": "Save answers",
-	"theme.profileAnswers.saved": "Your answers are saved."
+	"theme.profileAnswers.saved": "Your answers are saved.",
+	"theme.directory.title": "Member directory",
+	"theme.directory.titleIn": "Members of {scope}",
+	"theme.directory.intro": "Find members by what their profiles say, where they live or their name.",
+	"theme.directory.membersOnly": "The member directory is for members of the organisation.",
+	"theme.directory.name": "Name",
+	"theme.directory.namePlaceholder": "Name",
+	"theme.directory.find": "Find",
+	"theme.directory.any": "Any",
+	"theme.directory.optionWithCount": "{label} ({count})",
+	"theme.directory.pickCriterion": "Pick a filter or type at least {min} letters of a name to see members.",
+	"theme.directory.noResults": "No members match.",
+	"theme.directory.found_one": "{count} member",
+	"theme.directory.found_other": "{count} members",
+	"theme.directory.previous": "← Previous",
+	"theme.directory.next": "Next →",
+	"theme.directory.pageOf": "Page {page} of {pages}"
 }

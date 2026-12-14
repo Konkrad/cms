@@ -33,7 +33,12 @@ describe("buildAdminNav", () => {
 				"/admin/root/users",
 			],
 			menus: {
-				more: ["/admin/root/pages", "/admin/root/jobs", "/admin/root/forms"],
+				more: [
+					"/admin/root/directory",
+					"/admin/root/pages",
+					"/admin/root/jobs",
+					"/admin/root/forms",
+				],
 				setup: [
 					"/admin/root/badges",
 					"/admin/root/qualifications",

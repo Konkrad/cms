@@ -314,3 +314,36 @@ test("qualification types are a table; a QR code is created from the row menu in
 		admin.cleanup();
 	}
 });
+
+test("admins choose whether members find a qualification's holders in the directory", async ({
+	guestPage: page,
+}) => {
+	const admin = createUserSession("admin");
+	const label = `Findable ${Date.now()}`;
+	const { typeId, cleanup: tc } = createQualificationTypeInDb({ label });
+	const findable = () => {
+		const db = openDb();
+		const row = db
+			.prepare(
+				"SELECT findable_by_members AS f FROM qualification_types WHERE id = ?",
+			)
+			.get(typeId) as { f: number };
+		db.close();
+		return row.f;
+	};
+	try {
+		await loginAs(page, admin.sessionToken);
+		await page.goto("/admin/root/qualifications");
+		await page.getByRole("button", { name: "Types" }).click();
+		const row = page
+			.getByTestId("qualification-types")
+			.locator("tr", { hasText: label });
+		await expect(row).toContainText("Managers only");
+		await row.getByTestId("type-findable").check();
+		await expect(row).toContainText("Members", { timeout: 10_000 });
+		await expect.poll(findable).toBe(1);
+	} finally {
+		tc();
+		admin.cleanup();
+	}
+});

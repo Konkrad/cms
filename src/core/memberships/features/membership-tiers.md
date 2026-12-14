@@ -22,7 +22,7 @@ flowchart LR
 - Platform admins set or remove a person's tier in the users list, from the person's ⋯ menu; removing asks first.
 - An approved qualification can raise the tier automatically, never lower it ([[qualifications]]).
 - "Full" includes everything "associated" allows.
-- What a tier unlocks today: standing in elections that require a tier ([[elections]]).
+- What a tier unlocks today: standing in elections that require a tier ([[elections]]), seeing profile values marked for members ([[profile-fields]]), and the member directory, where only members with a tier are listed ([[member-directory]]).
 
 ## Decisions
 - **Open:** a tier can carry an end date, but nothing checks it yet: an expired membership still counts.

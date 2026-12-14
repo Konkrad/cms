@@ -19,6 +19,10 @@ export const qualificationTypes = sqliteTable("qualification_types", {
 	grantsMembershipTier: text("grants_membership_tier", {
 		enum: ["associated", "full"],
 	}).notNull(),
+	// Members may find holders in the member directory (#148); otherwise only managers can.
+	findableByMembers: integer("findable_by_members", { mode: "boolean" })
+		.notNull()
+		.default(false),
 	// Owning scope (spec 4.2: every scoped content row has one; site-wide = the root).
 	scopeId: text("scope_id")
 		.notNull()

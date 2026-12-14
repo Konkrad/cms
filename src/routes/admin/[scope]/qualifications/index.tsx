@@ -9,6 +9,7 @@ export {
 	useDeleteType,
 	useGenerateToken,
 	useRevokeToken,
+	useSetTypeFindable,
 } from "../../../../modules/qualifications/admin/actions";
 
 export const useQualificationsData = routeLoader$(async (event) =>

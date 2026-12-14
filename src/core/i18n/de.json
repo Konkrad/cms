@@ -783,5 +783,19 @@
 	"core.forms.formRenderer.removeEntry": "Diesen Eintrag entfernen",
 	"core.profile.answersTitle": "Deine Antworten",
 	"admin.forms.edit.marksIgnored": "Einige Fragen sind für Profile markiert (searchKey), aber nur das Onboarding-Formular füllt Profile: auf diesem Formular bewirken die Markierungen nichts.",
-	"admin.forms.edit.marksOnlyJson": "SurveyJS-JSON: nur die Profil-Markierungen (searchKey, searchVisibility) können sich noch ändern"
+	"admin.forms.edit.marksOnlyJson": "SurveyJS-JSON: nur die Profil-Markierungen (searchKey, searchVisibility) können sich noch ändern",
+	"core.directory.title": "Mitgliederverzeichnis",
+	"core.directory.country": "Land",
+	"core.directory.city": "Stadt",
+	"core.directory.navLink": "Mitgliederverzeichnis",
+	"core.menu.members": "Mitgliederverzeichnis",
+	"admin.nav.directory": "Verzeichnis",
+	"admin.directory.title": "Mitgliederverzeichnis",
+	"admin.directory.intro": "Mitglieder mit Mitgliedschaftsstufe, gefunden nach ihren Profilen, auch nach dem, was nur Verantwortliche sehen.",
+	"admin.directory.any": "Alle",
+	"admin.directory.byName": "Nach Namen filtern",
+	"admin.directory.person": "Mitglied",
+	"admin.directory.roleAndPlace": "Rolle und Ort",
+	"admin.directory.pickCriterion": "Wähle einen Filter oder tippe mindestens {min} Buchstaben eines Namens.",
+	"admin.directory.noMatch": "Keine Mitglieder passen."
 }

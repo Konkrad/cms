@@ -46,5 +46,10 @@
 	"qualifications.admin.qualifications.activeCodes_other": "{count} aktiv",
 	"qualifications.admin.qualifications.createQrCode": "QR-Code erstellen",
 	"qualifications.admin.qualifications.qrCodesFor": "QR-Codes: {label}",
-	"qualifications.admin.qualifications.validForHours": "Gültig für (Stunden)"
+	"qualifications.admin.qualifications.validForHours": "Gültig für (Stunden)",
+	"qualifications.directory.filter": "Qualifikation",
+	"qualifications.admin.qualifications.findableByMembers": "Mitglieder können Inhaber im Mitgliederverzeichnis finden",
+	"qualifications.admin.qualifications.inDirectory": "Im Verzeichnis auffindbar für",
+	"qualifications.admin.qualifications.membersAndManagers": "Mitglieder",
+	"qualifications.admin.qualifications.managersOnly": "Nur Verantwortliche"
 }

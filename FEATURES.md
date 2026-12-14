@@ -15,6 +15,7 @@ Start page of the knowledge base: what the CMS does, why, and how it is built. E
 - [[user-requirements]]: profile, location, onboarding, consent
 - [[membership-tiers]]: associated and full members
 - [[profile-fields]]: what profiles say, from marked onboarding answers
+- [[member-directory]]: members find each other by their profiles
 - [[review-flow]]: who needs approval, who decides
 - [[notifications]]: email and Telegram through one outbox
 - [[personal-home]]: To do and Updates on the profile, the count on the user menu

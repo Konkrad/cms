@@ -783,5 +783,19 @@
 	"core.forms.formRenderer.removeEntry": "Remove this entry",
 	"core.profile.answersTitle": "Your answers",
 	"admin.forms.edit.marksIgnored": "Some questions are marked for profiles (searchKey), but only the onboarding form feeds profiles: on this form the marks do nothing.",
-	"admin.forms.edit.marksOnlyJson": "SurveyJS JSON: only the profile marks (searchKey, searchVisibility) can still change"
+	"admin.forms.edit.marksOnlyJson": "SurveyJS JSON: only the profile marks (searchKey, searchVisibility) can still change",
+	"core.directory.title": "Member directory",
+	"core.directory.country": "Country",
+	"core.directory.city": "City",
+	"core.directory.navLink": "Member directory",
+	"core.menu.members": "Member directory",
+	"admin.nav.directory": "Directory",
+	"admin.directory.title": "Member directory",
+	"admin.directory.intro": "Members with a membership tier, found by their profiles, also by what only managers see.",
+	"admin.directory.any": "Any",
+	"admin.directory.byName": "Filter by name",
+	"admin.directory.person": "Member",
+	"admin.directory.roleAndPlace": "Role and place",
+	"admin.directory.pickCriterion": "Pick a filter or type at least {min} letters of a name.",
+	"admin.directory.noMatch": "No members match."
 }

@@ -9,6 +9,7 @@ import {
 } from "~/core/auth/server-auth";
 import { menuItemsService } from "~/core/content/menu-items.service";
 import { resolveMenuUrls } from "~/core/content/menu-links";
+import { hasMembershipTier } from "~/core/forms/profile-values.service";
 import { t } from "~/core/i18n";
 import { deriveThumbnailKey, publicImageUrlFromKey } from "~/core/media/images";
 import { userUpdatesService } from "~/core/notifications/user-updates.service";
@@ -71,9 +72,10 @@ export const useUserSession = routeLoader$(async (event): Promise<NavUser> => {
 	const thumbKey = u.profilePicture
 		? (u.profilePictureSmall ?? deriveThumbnailKey(u.profilePicture))
 		: null;
-	const [todos, unread] = await Promise.all([
+	const [todos, unread, isMember] = await Promise.all([
 		personalTodos(u),
 		userUpdatesService.unreadCount(u.id),
+		hasMembershipTier(u.id),
 	]);
 	return assertNoPrivateFields({
 		id: u.id,
@@ -83,7 +85,13 @@ export const useUserSession = routeLoader$(async (event): Promise<NavUser> => {
 			: t("core.layout.userFallbackName"),
 		isAdmin: (await listManagedScopes(u)).length > 0,
 		profilePictureSmallUrl: publicImageUrlFromKey(thumbKey),
-		links: activeUserMenuLinks.map(({ label, url }) => ({ label, url })),
+		links: [
+			// The member directory is for members with a tier (#148).
+			...(isMember
+				? [{ label: t("core.directory.navLink"), url: "/members" }]
+				: []),
+			...activeUserMenuLinks.map(({ label, url }) => ({ label, url })),
+		],
 	});
 });
 

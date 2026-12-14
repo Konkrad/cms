@@ -19,6 +19,10 @@ export async function injectCursor(page: Page) {
 		const CURSOR_ID = "__promo_cursor__";
 		function mount() {
 			if (document.getElementById(CURSOR_ID)) return;
+			// The dev server's "Click-to-Source" hint does not belong in a recording.
+			const hide = document.createElement("style");
+			hide.textContent = "#qwik-inspector-info-popup{display:none!important}";
+			document.documentElement.appendChild(hide);
 			const el = document.createElement("div");
 			el.id = CURSOR_ID;
 			el.style.cssText = [

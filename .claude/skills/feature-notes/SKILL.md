@@ -41,6 +41,8 @@ Being edited is not the same as being current. Check:
 status: shipped        # shipped | partial | planned
 code:                  # the files where the rules live; specific files, not whole folders
   - src/core/payments/payments.ts
+public: true          # optional: also on the marketing site (only the "In short" part)
+video: events-admin-flow  # optional, with public: a recording in scripts/promo-videos/<name>.spec.ts
 tags: [foundation | architecture | <module>, …]
 ---
 # Title
@@ -60,6 +62,10 @@ Plain words or an ER diagram with readable entity names.
 - **Open:** a known gap or an undecided question.
 ```
 
+## Public notes (marketing site)
+
+A note with `public: true` also appears on the marketing site, but only its title, its **In short** section and its recording (`video:`), never the rules, decisions or open points. Put "## In short" right after the intro: two to four sentences for visitors, in plain words, no links to other notes. `npm run promo-features` prints the public part as JSON; the `promo-videos` workflow records the videos (`scripts/promo-videos/<name>.spec.ts`, saved as `<name>.mp4`) and keeps both as an artifact.
+
 ## Style
 
 - Business language. No function, column, env or file names in the text (they belong in `code:`); say "the hourly job closes abandoned checkouts", not `expireStalePayments`.
@@ -76,6 +82,6 @@ Plain words or an ER diagram with readable entity names.
 
 ## Checks
 
-- `tests/unit/feature-notes.spec.ts`: `code:` paths exist, `[[links]]` resolve, every note is in `FEATURES.md`, every module and core area (except the listed infrastructure ones) has a note.
+- `tests/unit/feature-notes.spec.ts`: `code:` paths exist, `[[links]]` resolve, every note is in `FEATURES.md`, every module and core area (except the listed infrastructure ones) has a note, and every public note has an "In short" text and a recording script that exists.
 - `.githooks/pre-commit` prints the same drift reminder for staged files (never blocks).
 - Run just these: `npx vitest run tests/unit/feature-notes.spec.ts`.

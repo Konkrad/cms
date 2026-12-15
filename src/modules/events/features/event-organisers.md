@@ -25,6 +25,7 @@ flowchart LR
 ## Rules
 - The **Team** group at the top of the table on the event's **People** tab lists the creator and everyone added, each marked with their role: Creator, Organiser, Volunteer, Speaker or Crew. Someone on the team who also signed up keeps their ticket and check-in there.
 - Organisers of an event are its creator and the team members with the Organiser role. Volunteers, speakers and crew have no admin access to the event; for them it is like being signed up.
+- The team is shown on the event's page as **Speakers & team**, each with their role, to everyone; guests see first names only and no pictures ([[events]]).
 - An added organiser can, for this event only: edit it, see who signed up, accept or reject applications ([[event-signup]]), mark and scan who came ([[rsvp-and-check-in]]), see its statistics and post updates.
 - They reach the event's admin pages directly; the rest of the scope's admin area (other events, members, settings) stays closed to them.
 - Only the creator and the scope's managers change the team: a signed-up person or a team member through the ⋯ menu of their row (Make organiser, Make volunteer, Make speaker, Make crew), anyone else through **Add to team**, a dialog that finds members by name as you type, then asks for a role and an optional ticket type. Remove from team is in the ⋯ menu and asks first. Only people with an account can be added.
@@ -40,6 +41,7 @@ flowchart LR
 - 2026-12: the separate organisers section with its own search became part of the People table (a Team group, a ⋯ menu per row, one Add to team search), because it took too much space; the search is where volunteers will be added too (#151).
 - 2026-11: organisers are added per event rather than given a role on the scope, so a helper for one evening sees nothing else of the chapter.
 - 2026-12: helpers (volunteers, speakers, crew) joined the team next to the organisers, with a free team ticket from a ticket type the organiser picks that uses one of its places (#151). It replaced the platform admins' "free tickets by hand", which created accounts that could not sign in and ignored how many places were left.
+- 2026-12: the team is listed on the event's page with roles, since speakers are a reason to come and were only known in the admin.
 - **Open:** adding people without an account (decided 2026-12 to wait: an email invitation that creates the account only when accepted).
 - **Open:** helpers' participation badges; whether helping should count like taking part, or earn a badge of its own.
 - **Open:** let organisers upload event images and photos.

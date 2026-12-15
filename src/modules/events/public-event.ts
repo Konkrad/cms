@@ -34,6 +34,8 @@ import { applicationsService } from "./services/applications";
 import { eventsService } from "./services/events";
 import { inventoryGroupsService } from "./services/inventory-groups";
 import { participationService } from "./services/participation";
+import { photosService } from "./services/photos";
+import { teamService } from "./services/team";
 import { ticketsService } from "./services/tickets";
 
 /** Server-only: import from page loaders and actions only, never from components. */
@@ -349,6 +351,19 @@ export async function loadEventPage(
 		mapImageUrl,
 		locationDisplay,
 		participants,
+		// Speakers, volunteers and crew are part of what the event is: shown to everyone,
+		// guests get first names only (like the organizer).
+		team: (await teamService.publicList(event.id)).map((m) => ({
+			id: m.id,
+			displayName: isLoggedIn ? `${m.name} ${m.familyName}` : m.name,
+			role: m.role,
+			avatarUrl: isLoggedIn ? m.avatarUrl : null,
+			profileUrl: buildProfileUrl(m),
+		})),
+		photoPreview:
+			userData && isEventPast && hasAttended
+				? await photosService.previewForAttendee(event.id, userData.id, 6)
+				: null,
 		image1: publicImageUrlFromKey(event.image1),
 		image2: publicImageUrlFromKey(event.image2),
 		// The event page is the hub: notes and articles about the event underneath (spec 5.2).

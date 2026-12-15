@@ -7,7 +7,7 @@ import {
 	z,
 	zod$,
 } from "@qwik.dev/router";
-import { Button } from "~/components/ui";
+import { Button, Input } from "~/components/ui";
 import { AdminTable } from "~/components/ui/AdminTable/AdminTable";
 import { Select } from "~/components/ui/Select/Select";
 import { ConfirmButton } from "~/core/admin/ConfirmButton/ConfirmButton";
@@ -61,12 +61,30 @@ export const useUsers = routeLoader$(async (event) => {
 export const useSetTier = routeAction$(
 	async (data, event) => {
 		const { user: admin } = await requireSystemAdmin(event);
-		await membershipsService.setTier(data.userId, data.tier, admin.id);
+		// No field: the stored end date stays; an empty field: no end date.
+		const expiresAt =
+			data.expiresAt === undefined
+				? undefined
+				: data.expiresAt === ""
+					? null
+					: new Date(data.expiresAt).toISOString();
+		await membershipsService.setTier(
+			data.userId,
+			data.tier,
+			admin.id,
+			undefined,
+			expiresAt,
+		);
 		return { success: true };
 	},
 	zod$({
 		userId: z.string().uuid(),
 		tier: z.enum(["associated", "full"]),
+		expiresAt: z
+			.string()
+			.regex(/^\d{4}-\d{2}-\d{2}$/)
+			.or(z.literal(""))
+			.optional(),
 	}),
 );
 
@@ -191,6 +209,52 @@ export default component$(() => {
 									<div class="px-3 py-1.5 text-xs font-semibold text-gray-400 uppercase tracking-wide">
 										{t("admin.users.membership")}
 									</div>
+									{user.membership && (
+										<>
+											<div
+												class="px-4 pb-1 text-sm text-gray-600"
+												data-testid="membership-status"
+											>
+												{user.membership.tier === "full"
+													? t("admin.users.tierFull")
+													: t("admin.users.tierAssociated")}
+												{" · "}
+												{!user.membership.expiresAt
+													? t("admin.users.noEndDate")
+													: user.membership.active
+														? t("admin.users.membershipEndsOn", {
+																date: formatDate(user.membership.expiresAt),
+															})
+														: t("admin.users.membershipEnded", {
+																date: formatDate(user.membership.expiresAt),
+															})}
+											</div>
+											<Form
+												action={setTierAction}
+												class="px-4 pb-2 flex items-end gap-2"
+											>
+												<input type="hidden" name="userId" value={user.id} />
+												<input
+													type="hidden"
+													name="tier"
+													value={user.membership.tier}
+												/>
+												<Input
+													type="date"
+													name="expiresAt"
+													label={t("admin.users.endDate")}
+													value={user.membership.expiresAt?.slice(0, 10) ?? ""}
+													class="text-sm py-1"
+												/>
+												<button
+													type="submit"
+													class="text-sm text-blue-600 hover:underline pb-1.5"
+												>
+													{t("admin.users.saveEndDate")}
+												</button>
+											</Form>
+										</>
+									)}
 									<Form action={setTierAction}>
 										<input type="hidden" name="userId" value={user.id} />
 										<input type="hidden" name="tier" value="associated" />

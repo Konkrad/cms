@@ -1,4 +1,5 @@
 import { t } from "~/core";
+import { placesTaken } from "../capacity";
 import { inventoryGroupsService } from "./inventory-groups";
 import { productsService } from "./products";
 
@@ -46,10 +47,10 @@ export const checkoutService = {
 				);
 			}
 
-			// Check remaining product quantity against sold stock
+			// Check remaining product quantity against sold and held stock
 			if (product.maxQuantity > 0) {
 				const remainingProductQuantity =
-					product.maxQuantity - (product.soldQuantity || 0);
+					product.maxQuantity - placesTaken(product);
 				if (items[i].quantity > remainingProductQuantity) {
 					errors.push(
 						t("events.service.productHasOnlyRemaining", {

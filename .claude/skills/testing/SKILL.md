@@ -84,7 +84,7 @@ Helpers named `create*InDb` / `create*` that return `cleanup()` should be cleane
 | `createTestEventWithProduct({ ownerId, isFuture?, participantCapacity?, title? })` | Event + product; returns `{ eventId, productId, cleanup }` |
 | `setParticipationInDb(...)` | Set a user's RSVP for an event (yes/no/maybe) |
 | `createTicketInDb({ buyerId, eventId, productId })` | Ticket (with a free transaction); returns the ticket id |
-| `createPendingTicketPaymentInDb({ buyerId, eventId, productId, unitPrice, quantity? })` | Pending ticket order + pending Stripe payment, as the checkout creates them; returns `{ paymentId, transactionId, cleanup }` |
+| `createPendingTicketPaymentInDb({ buyerId, eventId, productId, unitPrice, quantity? })` | Pending ticket order (holding its places) + pending Stripe payment, as the checkout creates them; returns `{ paymentId, transactionId, cleanup }` |
 | `getPaymentById(id)` / `getPaymentsBySubject(ref)` / `getTransactionStatus(paymentId)` | Payment rows (`subject_ref` = `events:event:<id>`) / the order's status |
 | `addParticipantToTicket(...)` | Add a participant row to an existing ticket |
 | `createNoteInDb({ body, userId, scopeId?, visibility?, subject?, publishedAt? })` | Published note (no title, no image); `subject: { type: "events:event", id }` attaches it to an item; returns the id |

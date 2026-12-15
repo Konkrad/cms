@@ -28,6 +28,7 @@ import {
 	uniqueSlug,
 } from "~/core";
 import { users as usersTable } from "~/core/schema";
+import { groupPlacesTaken, placesTaken } from "../capacity";
 import { eventOrganizers } from "../schema/event-organizers";
 import type {
 	Event,
@@ -372,16 +373,13 @@ export const eventsService = {
 				(!salesStart || salesStart <= now) && (!salesEnd || salesEnd >= now);
 
 			// Remaining capacity for the group
-			const soldQuantity =
-				group.products?.reduce(
-					(sum: number, p: any) => sum + (p.soldQuantity || 0),
-					0,
-				) || 0;
-			const remainingCapacity = group.maxCapacity - soldQuantity;
+			// Sold places plus those held by unpaid checkouts (#133).
+			const remainingCapacity =
+				group.maxCapacity - groupPlacesTaken(group.products);
 
 			// Check if at least one product in the group still has product-level availability
 			const hasAvailableProduct = (group.products || []).some((p: any) => {
-				return p.maxQuantity === 0 || p.maxQuantity > (p.soldQuantity || 0);
+				return p.maxQuantity === 0 || p.maxQuantity > placesTaken(p);
 			});
 
 			// If group's sales are open, it has capacity and has at least one product available,

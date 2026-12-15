@@ -24,6 +24,8 @@ export type ContentAuthor = {
 	/** First name for guests, full name for logged-in viewers. */
 	displayName: string;
 	profileUrl: string;
+	/** The author's public thumbnail URL, or null without a picture. */
+	avatarUrl: string | null;
 };
 
 /** The item a note or an article is about (an event), when it still resolves. */

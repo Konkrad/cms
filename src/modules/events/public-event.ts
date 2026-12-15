@@ -7,6 +7,7 @@ import {
 	currentScope,
 	currentScopeRest,
 	getCurrentUserData,
+	getScope,
 	itemUrl,
 	matchPath,
 	publicImageUrlFromKey,
@@ -15,6 +16,7 @@ import {
 	requirements,
 	reviews,
 	scopeLabels,
+	scopeUrl,
 	t,
 	toPublicUser,
 	updatesFor,
@@ -32,9 +34,18 @@ import { applicationsService } from "./services/applications";
 import { eventsService } from "./services/events";
 import { inventoryGroupsService } from "./services/inventory-groups";
 import { participationService } from "./services/participation";
+import { photosService } from "./services/photos";
+import { teamService } from "./services/team";
 import { ticketsService } from "./services/tickets";
 
 /** Server-only: import from page loaders and actions only, never from components. */
+
+/** The community the event belongs to (its owning scope): name and home page. */
+async function hostOf(scopeId: string): Promise<{ name: string; url: string }> {
+	const scope = await getScope(scopeId);
+	if (!scope) throw new Error(`Event scope ${scopeId} not found`);
+	return { name: scope.name, url: scopeUrl(scope) };
+}
 
 /**
  * The id of the event whose page the action was posted from (the catch-all route has no
@@ -295,6 +306,7 @@ export async function loadEventPage(
 		url,
 		checkoutUrl: `${url}/checkout`,
 		photosUrl: `${url}/photos`,
+		ticketsUrl: hasUserTicket ? "/profile/tickets" : null,
 		title: event.title,
 		// Cleaned on saving; links stored as references are resolved here.
 		body: await renderRichHtml(event.body),
@@ -318,7 +330,9 @@ export async function loadEventPage(
 			displayName: isLoggedIn
 				? `${organizer.name} ${organizer.familyName}`
 				: organizer.name,
+			profileUrl: buildProfileUrl(organizer),
 		},
+		host: await hostOf(event.scopeId),
 		salesStatus: salesValidation,
 		userParticipation: participationStatus,
 		products: allProducts,
@@ -337,6 +351,19 @@ export async function loadEventPage(
 		mapImageUrl,
 		locationDisplay,
 		participants,
+		// Speakers, volunteers and crew are part of what the event is: shown to everyone,
+		// guests get first names only (like the organizer).
+		team: (await teamService.publicList(event.id)).map((m) => ({
+			id: m.id,
+			displayName: isLoggedIn ? `${m.name} ${m.familyName}` : m.name,
+			role: m.role,
+			avatarUrl: isLoggedIn ? m.avatarUrl : null,
+			profileUrl: buildProfileUrl(m),
+		})),
+		photoPreview:
+			userData && isEventPast && hasAttended
+				? await photosService.previewForAttendee(event.id, userData.id, 6)
+				: null,
 		image1: publicImageUrlFromKey(event.image1),
 		image2: publicImageUrlFromKey(event.image2),
 		// The event page is the hub: notes and articles about the event underneath (spec 5.2).

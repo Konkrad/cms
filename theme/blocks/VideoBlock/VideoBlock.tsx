@@ -1,6 +1,7 @@
 import { component$ } from "@qwik.dev/core";
 import type { BlockDefinition } from "~/contracts/blocks";
 import { t } from "~/contracts/i18n";
+import { videoEmbed } from "~theme/shared/MediaEmbed/embeds";
 
 interface VideoBlockProps {
 	url?: string;
@@ -8,20 +9,8 @@ interface VideoBlockProps {
 }
 
 function toEmbedUrl(url: string): string | null {
-	if (!url) return null;
-
-	// YouTube: watch?v=ID or youtu.be/ID or youtube.com/embed/ID
-	const ytMatch = url.match(
-		/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([A-Za-z0-9_-]{11})/,
-	);
-	if (ytMatch) return `https://www.youtube-nocookie.com/embed/${ytMatch[1]}`;
-
-	// Vimeo: vimeo.com/ID
-	const vimeoMatch = url.match(/vimeo\.com\/(\d+)/);
-	if (vimeoMatch) return `https://player.vimeo.com/video/${vimeoMatch[1]}`;
-
-	// Direct video file — handled separately
-	return null;
+	const embed = url ? videoEmbed(url) : null;
+	return embed?.kind === "player" ? embed.src : null;
 }
 
 function isDirectVideo(url: string): boolean {

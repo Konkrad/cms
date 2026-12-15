@@ -10,6 +10,7 @@ import type {
 	useApplyToEvent,
 	useUpdateParticipation,
 } from "~/modules/events/actions";
+import type { TeamRole } from "~/modules/events/schema/event-organizers";
 import type { Event } from "~/modules/events/schema/events";
 import type { ParticipationStatus } from "~/modules/events/schema/participation-status";
 import type { Product } from "~/modules/events/schema/products";
@@ -26,6 +27,23 @@ export type EventParticipant = {
 	city: string | null;
 	country: string | null;
 	profileUrl: string;
+};
+
+/** Someone on an event's team (organiser, volunteer, speaker, crew), as visitors see them. */
+export type EventTeamMember = {
+	id: string;
+	/** First name only for guests, full name for members (like the organizer). */
+	displayName: string;
+	role: TeamRole;
+	/** Public thumbnail URL (never the private full-size picture). */
+	avatarUrl: string | null;
+	profileUrl: string;
+};
+
+/** The newest photos of a past event, for the people who came only (short-lived URLs). */
+export type EventPhotoPreview = {
+	photos: { id: string; url: string }[];
+	total: number;
 };
 
 /**
@@ -71,8 +89,12 @@ export type EventPageData =
 			url: string;
 			checkoutUrl: string;
 			photosUrl: string;
+			/** The viewer's own tickets (QR codes) page, when they hold a ticket for this event. */
+			ticketsUrl: string | null;
 			/** The organizer: first name only for guests, full name for members. */
-			user: { id: string; displayName: string };
+			user: { id: string; displayName: string; profileUrl: string };
+			/** The community the event belongs to (its owning scope): name and home page. */
+			host: { name: string; url: string };
 			salesStatus: Awaited<
 				ReturnType<typeof eventsService.validateSalesPeriod>
 			>;
@@ -111,6 +133,10 @@ export type EventPageData =
 			mapImageUrl: string | null;
 			locationDisplay: string;
 			participants: EventParticipant[];
+			/** The team besides the creator (speakers, volunteers, crew, organisers). */
+			team: EventTeamMember[];
+			/** Photos of a past event for a viewer who came; null for everyone else. */
+			photoPreview: EventPhotoPreview | null;
 			image1: string | null;
 			image2: string | null;
 			/** Notes and articles about the event (announcement, updates, recap) the viewer may see, newest first. */

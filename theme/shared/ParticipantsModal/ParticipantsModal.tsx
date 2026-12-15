@@ -5,7 +5,7 @@ import { Button } from "~/components/ui/Button";
 import { Modal } from "~/components/ui/Modal";
 import { t } from "~/contracts/i18n";
 import { formatUserName } from "~/core/users/format";
-import type { ParticipantData } from "~theme/blocks/FeatureBlock/ParticipantsTile";
+import type { ParticipantData } from "~theme/shared/ParticipantsModal/participant";
 
 interface ParticipantsModalProps {
 	participants: ParticipantData[];

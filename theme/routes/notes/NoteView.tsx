@@ -2,9 +2,15 @@ import { component$ } from "@qwik.dev/core";
 import { Link } from "@qwik.dev/router";
 import { t } from "~/contracts/i18n";
 import type { NoteViewData } from "~/contracts/notes";
+import {
+	videoEmbedsIn,
+	withoutBareVideoLinks,
+} from "~theme/shared/MediaEmbed/embeds";
+import { MediaEmbed } from "~theme/shared/MediaEmbed/MediaEmbed";
 import { Avatar } from "~theme/shared/StreamList/Avatar";
 import { formatStreamDate } from "~theme/shared/StreamList/card-meta";
 import { StreamList } from "~theme/shared/StreamList/StreamList";
+import { SubjectLink } from "~theme/shared/StreamList/SubjectLink";
 
 /**
  * Themed presentation for a single note (`<scope path>/notes/:id`): the text is the note, shown
@@ -28,6 +34,7 @@ export const NoteView = component$<{ note: NoteViewData | null }>(
 			);
 		}
 
+		const videos = videoEmbedsIn(note.body, 4);
 		return (
 			<div class="max-w-2xl mx-auto px-4 sm:px-6 py-10">
 				<article class="bg-bg-card border border-border p-6" data-layout="note">
@@ -51,25 +58,24 @@ export const NoteView = component$<{ note: NoteViewData | null }>(
 							</time>
 						</div>
 					</header>
-					{note.subject && (
-						<p class="text-sm text-text-secondary mb-4">
-							{t("theme.note.about")}{" "}
-							<Link
-								href={note.subject.url}
-								class="text-primary hover:underline"
-							>
-								{note.subject.title}
-							</Link>
-						</p>
-					)}
 					<div
-						class="prose prose-lg max-w-none text-text"
-						dangerouslySetInnerHTML={note.body}
+						class="prose prose-lg max-w-none text-text break-words"
+						dangerouslySetInnerHTML={withoutBareVideoLinks(note.body, videos)}
 					/>
+					{videos.map((embed) => (
+						<div key={embed.src} class="mt-4">
+							<MediaEmbed embed={embed} />
+						</div>
+					))}
+					{note.subject && (
+						<div class="mt-4">
+							<SubjectLink subject={note.subject} />
+						</div>
+					)}
 				</article>
 				{note.related.length > 0 && (
-					<section class="mt-16 pt-10 border-t border-border">
-						<h2 class="text-2xl font-bold text-text-heading mb-8 text-center">
+					<section class="mt-12">
+						<h2 class="text-xl font-semibold text-text-heading mb-4">
 							{t("theme.note.moreNews")}
 						</h2>
 						<StreamList items={note.related} />

@@ -26,6 +26,8 @@ export type ArticleCardData = {
 	author: ContentAuthor;
 	/** Name of the owning scope when a listing shows it outside that scope (content flowing in). */
 	source?: string | null;
+	/** The item it is about (an event), when it still resolves; listings show it as a link. */
+	subject: ContentSubject | null;
 };
 
 /** Payload of `<scope path>/articles/:id`. */
@@ -42,10 +44,7 @@ export type ArticleViewData = {
 	publishedAt: string;
 	updatedAt: string;
 	visibility: Visibility;
-	author: ContentAuthor & {
-		/** The author's public thumbnail URL. */
-		avatarUrl: string | null;
-	};
+	author: ContentAuthor;
 	subject: ContentSubject | null;
 	/** Other items of the same scope listing, notes and articles mixed. */
 	related: StreamItemData[];

@@ -2,16 +2,9 @@ import { component$, type QRL } from "@qwik.dev/core";
 import { t } from "~/contracts/i18n";
 import { formatUserName } from "~/core/users/format";
 
-export interface ParticipantData {
-	id: string;
-	name: string;
-	familyName: string;
-	profilePictureSmall: string | null;
-	groupLabel?: string | null;
-	city?: string | null;
-	country?: string | null;
-	profileUrl?: string | null;
-}
+import type { ParticipantData } from "~theme/shared/ParticipantsModal/participant";
+
+export type { ParticipantData };
 
 interface ParticipantsTileProps {
 	participants: ParticipantData[];

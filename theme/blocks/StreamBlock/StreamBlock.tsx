@@ -57,7 +57,10 @@ export default component$<StreamBlockProps>((props) => {
 		useStream(props.limit ?? 10, show);
 
 	return (
-		<div class="max-w-6xl mx-auto px-4 py-12" data-stream-show={show}>
+		<div
+			class={`mx-auto px-4 py-12 ${show === "articles" ? "max-w-6xl" : "max-w-2xl"}`}
+			data-stream-show={show}
+		>
 			{isLoading.value && items.value.length === 0 ? (
 				<div class="text-center py-12">
 					<p class="text-text-muted">{t("theme.streamBlock.loading")}</p>
@@ -70,7 +73,10 @@ export default component$<StreamBlockProps>((props) => {
 				<p class="text-text-muted text-center py-8">{EMPTY[show]}</p>
 			) : (
 				<>
-					<StreamList items={items.value} />
+					<StreamList
+						items={items.value}
+						layout={show === "articles" ? "grid" : "feed"}
+					/>
 
 					<CursorPager
 						hasPrevious={prevCursor.value !== null}

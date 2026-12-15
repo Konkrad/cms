@@ -11,8 +11,8 @@ import { FormRenderer } from "~/core/forms/FormRenderer";
 import { ParticipationToggle } from "~theme/shared/ParticipationToggle/ParticipationToggle";
 
 const PRIMARY =
-	"inline-block px-10 py-3 bg-[#0e1148] hover:bg-[#1a1d5e] text-white font-['Lato',sans-serif] font-bold text-sm rounded-full transition-colors";
-const NOTE = "max-w-xl mx-auto p-3 rounded-lg text-center text-sm";
+	"block w-full px-6 py-3 bg-primary hover:bg-primary-light text-white text-center font-semibold text-sm transition-colors";
+const NOTE = "w-full p-3 text-center text-sm";
 
 /**
  * Sign-up of `external` events (a link to the organiser's site; members may say whether they
@@ -29,7 +29,7 @@ export const EventSignupBox = component$<{
 	if (event.signupType === "external") {
 		return (
 			<div
-				class="flex flex-col items-center gap-4"
+				class="flex flex-col items-stretch gap-4"
 				data-testid="event-external"
 			>
 				{event.externalUrl && (
@@ -76,7 +76,7 @@ export const EventSignupBox = component$<{
 			return (
 				<Form
 					action={applyToEvent}
-					class="w-full max-w-xl space-y-4"
+					class="w-full space-y-4"
 					data-testid="event-apply"
 				>
 					<p class="text-center text-text-secondary">
@@ -120,7 +120,7 @@ export const EventSignupBox = component$<{
 		case "accepted":
 			return (
 				<div
-					class="flex flex-col items-center gap-4"
+					class="flex flex-col items-stretch gap-4"
 					data-testid="event-application-state"
 				>
 					<p
@@ -139,7 +139,7 @@ export const EventSignupBox = component$<{
 			);
 		default:
 			return (
-				<span class="inline-block px-10 py-3 bg-bg-muted text-white font-bold text-sm rounded-full cursor-not-allowed">
+				<span class="block w-full px-6 py-3 bg-bg-muted text-text-muted text-center font-semibold text-sm cursor-not-allowed">
 					{t("theme.eventSignup.closed")}
 				</span>
 			);

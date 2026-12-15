@@ -7,6 +7,8 @@ interface LocationTileProps {
 	area?: string;
 	lat?: number;
 	lng?: number;
+	/** Map only, square corners, no address on top (the page shows it beside the map). */
+	compact?: boolean;
 }
 
 export const LocationTile = component$<LocationTileProps>((props) => {
@@ -53,7 +55,7 @@ export const LocationTile = component$<LocationTileProps>((props) => {
 
 	return (
 		<div
-			class="relative rounded-[25px] overflow-hidden h-full w-full"
+			class={`relative overflow-hidden h-full w-full ${props.compact ? "" : "rounded-[25px]"}`}
 			style={props.area ? { gridArea: props.area } : undefined}
 		>
 			{props.lat !== undefined &&
@@ -72,7 +74,10 @@ export const LocationTile = component$<LocationTileProps>((props) => {
 			)}
 
 			{/* Top overlay with location pin + address */}
-			<div class="absolute top-8 left-8 right-8 flex items-start gap-3">
+			<div
+				class="absolute top-8 left-8 right-8 flex items-start gap-3"
+				hidden={props.compact}
+			>
 				{/* Map pin icon */}
 				<div class="w-9 h-9 shrink-0">
 					<svg

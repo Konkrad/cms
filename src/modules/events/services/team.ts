@@ -1,5 +1,5 @@
 import { and, eq, isNull } from "drizzle-orm";
-import { db, publicUserSelect } from "~/core";
+import { db, publicUserSelect, publicUserThumbnailUrl } from "~/core";
 import { users } from "~/core/schema";
 import { placesTaken } from "../capacity";
 import { eventOrganizers, type TeamRole } from "../schema/event-organizers";
@@ -46,6 +46,31 @@ export const teamService = {
 			.innerJoin(users, eq(users.id, eventOrganizers.userId))
 			.where(eq(eventOrganizers.eventId, eventId))
 			.orderBy(eventOrganizers.createdAt);
+	},
+
+	/**
+	 * The team as the event page shows it: name, role and public thumbnail (never the team
+	 * ticket or the private picture key), oldest first.
+	 */
+	async publicList(eventId: string) {
+		const rows = await db
+			.select({
+				...publicUserSelect,
+				profilePicture: users.profilePicture,
+				profilePictureSmall: users.profilePictureSmall,
+				role: eventOrganizers.role,
+			})
+			.from(eventOrganizers)
+			.innerJoin(users, eq(users.id, eventOrganizers.userId))
+			.where(eq(eventOrganizers.eventId, eventId))
+			.orderBy(eventOrganizers.createdAt);
+		return rows.map(({ profilePicture, profilePictureSmall, ...user }) => ({
+			...user,
+			avatarUrl: publicUserThumbnailUrl({
+				profilePicture,
+				profilePictureSmall,
+			}),
+		}));
 	},
 
 	/**

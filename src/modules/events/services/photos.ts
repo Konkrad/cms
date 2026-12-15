@@ -59,6 +59,29 @@ export const photosService = {
 		return attendanceService.hasAttended(eventId, userId);
 	},
 
+	/**
+	 * The newest photos of an event with short-lived URLs, for the event page of someone who
+	 * came; null for anyone else (photos are for the people who were there).
+	 */
+	async previewForAttendee(
+		eventId: string,
+		userId: string,
+		limit: number,
+	): Promise<{ photos: { id: string; url: string }[]; total: number } | null> {
+		if (!(await this.checkUserAttendance(userId, eventId))) return null;
+		const photos = await this.getByEventId(eventId, { limit });
+		const expUnix = Math.floor(Date.now() / 1000) + 60 * 60;
+		return {
+			photos: await Promise.all(
+				photos.map(async (photo) => ({
+					id: photo.id,
+					url: await generateSecurePhotoUrl(photo.filePath, expUnix),
+				})),
+			),
+			total: await this.countByEventId(eventId),
+		};
+	},
+
 	async generateSecureUrl(
 		photoId: string,
 		userId: string,

@@ -25,7 +25,8 @@ test("an admin plans a short video for several channels", async ({
 async function planPiece(page: import("@playwright/test").Page) {
 	await page.goto("/admin/root/marketing");
 	await expect(page.getByRole("heading", { name: "Marketing" })).toBeVisible();
-	await page.getByRole("button", { name: "New piece" }).click();
+	await page.getByRole("link", { name: "New piece" }).click();
+	await expect(page).toHaveURL(/\/admin\/root\/marketing\/new$/);
 
 	// A story is not offered on the website; a short video is.
 	await page.getByTestId("format-story").click();
@@ -61,7 +62,7 @@ async function planPiece(page: import("@playwright/test").Page) {
 
 	// Editing: a text update needs a text.
 	await row.getByRole("link", { name: "Edit" }).click();
-	await expect(page).toHaveURL(/\?edit=/);
+	await expect(page).toHaveURL(/\/admin\/root\/marketing\/[\w-]+\/edit$/);
 	await expect(page.getByRole("textbox", { name: /^Title/ })).toHaveValue(
 		title,
 	);

@@ -6,8 +6,9 @@ code:
   - src/modules/marketing/service.ts
   - src/modules/marketing/publish.ts
   - src/modules/marketing/publisher.ts
-  - src/modules/marketing/admin/marketing.tsx
-  - src/modules/marketing/admin/marketing-data.ts
+  - src/modules/marketing/admin/list.tsx
+  - src/modules/marketing/admin/edit.tsx
+  - src/modules/marketing/admin/edit-data.ts
 tags: [marketing, module]
 ---
 # Marketing
@@ -31,7 +32,7 @@ flowchart LR
 | Article | article | – | post linking to the article | post linking to the article |
 
 ## Rules
-- Only admins and moderators of the organisation use the Marketing page (not chapters).
+- Only admins and moderators of the organisation use the Marketing pages (not chapters): the list, and a page per piece to write or change it.
 - A piece has exactly one format and any number of channels; only the channels that take the format are offered.
 - The format says what the piece needs: a short video a video, a picture post a picture, a story a picture or a video (no text), a text update a text, an article a title and a text. Each channel can get its own text; texts longer than the channel takes are refused when saving. On LinkedIn and Telegram an article is a short post (its title, or its own text) linking to the website article, so the website must be ticked too.
 - The shape and length of a video are only hinted at, not checked: a service that refuses it makes the post fail, with its reason.

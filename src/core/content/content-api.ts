@@ -174,5 +174,50 @@ export async function adminUpdatesFor(
 	}));
 }
 
+/**
+ * The site's most recent notes and articles, every visibility and unpublished ones too, newest
+ * first (at most `limit` of each type), for a root admin's overview such as the marketing
+ * module's list. Callers are root admins. Author names only.
+ */
+export async function adminRecentContent({
+	search,
+	limit,
+}: {
+	search: string;
+	limit: number;
+}): Promise<AdminUpdate[]> {
+	const query = { scopeIds: null, search, limit, offset: 0 };
+	const [noteRows, articleRows] = await Promise.all([
+		notesService.adminList(query),
+		articlesService.adminList(query),
+	]);
+	const rows = [
+		...noteRows.items.map((n) => ({
+			...n,
+			type: "note" as const,
+			title: null,
+		})),
+		...articleRows.items.map((a) => ({ ...a, type: "article" as const })),
+	];
+	const statuses = await reviews.statusOfMany(
+		rows.map((r) => `core:${r.type}:${r.id}`),
+	);
+	return rows
+		.map((r) => ({
+			type: r.type,
+			id: r.id,
+			title: r.title,
+			excerpt: r.excerpt,
+			visibility: r.visibility,
+			publishedAt: r.publishedAt,
+			authorName: `${r.author.name} ${r.author.familyName}`,
+			reviewStatus: statuses.get(`core:${r.type}:${r.id}`)?.status ?? null,
+			reviewComment: statuses.get(`core:${r.type}:${r.id}`)?.comment ?? null,
+		}))
+		.sort((a, b) =>
+			(b.publishedAt ?? "9999").localeCompare(a.publishedAt ?? "9999"),
+		);
+}
+
 export { ContentInputError } from "~/core/content/content-items";
 export type { ArticleInput, NoteInput };

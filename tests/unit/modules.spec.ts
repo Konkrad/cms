@@ -230,7 +230,7 @@ describe("registry with the checked-in config", () => {
 		expect(modulePages.some((p) => p.id === "deals.detail")).toBe(true);
 		const under = (group: string) =>
 			activeAdminSections.filter((s) => s.group === group).map((s) => s.path);
-		expect(under("daily")).toEqual(["events"]);
+		expect(under("daily")).toEqual(["events", "marketing"]);
 		expect(under("more")).toEqual(["elections", "deals", "jobs"]);
 		expect(under("setup")).toEqual(["qualifications"]);
 	});

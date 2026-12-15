@@ -9,7 +9,8 @@
  * - Choose processing with `x-pipeline` header (e.g. `gallery`, `original`, `profile-picture`).
  *   If `pipeline=gallery` the server uploads a gallery variant AND also generates/uploads a thumbnail.
  *   For other pipelines only a single variant is produced.
- * - All outputs are converted to WebP.
+ * - All image outputs are converted to WebP. `x-pipeline: video` stores an MP4, MOV or WebM video as
+ *   uploaded (no processing), at most `VIDEO_UPLOAD_MAX_MB`.
  *
  * GET /api/images
  * - Returns available processing pipelines
@@ -52,6 +53,24 @@ function sanitizeUploadPrefix(raw: string): string | null {
 	return prefix;
 }
 
+const VIDEO_TYPES: Record<string, string> = {
+	"video/mp4": "mp4",
+	"video/quicktime": "mov",
+	"video/webm": "webm",
+};
+
+/** Fails the upload once more than `max` bytes arrive (the length header is the client's word). */
+function limitBytes(max: number) {
+	let seen = 0;
+	return new TransformStream<Uint8Array, Uint8Array>({
+		transform(chunk, controller) {
+			seen += chunk.byteLength;
+			if (seen > max) controller.error(new Error("Video too large"));
+			else controller.enqueue(chunk);
+		},
+	});
+}
+
 export const onPost: RequestHandler = async (event) => {
 	// All image uploads require authentication
 	const user = await requireAuth(event);
@@ -92,6 +111,31 @@ export const onPost: RequestHandler = async (event) => {
 		// Pipeline selection
 		const pipelineName =
 			(request.headers.get("x-pipeline") || "").trim() || "standard";
+
+		// Video: stored as uploaded (no processing), only common types, size-capped.
+		if (pipelineName === "video") {
+			const contentType = (request.headers.get("content-type") || "")
+				.split(";")[0]
+				.trim();
+			const extension = VIDEO_TYPES[contentType];
+			if (!extension) throw error(400, "Expected an MP4, MOV or WebM video");
+			const maxBytes = env.VIDEO_UPLOAD_MAX_MB * 1024 * 1024;
+			const length = Number(request.headers.get("content-length"));
+			if (!length || length > maxBytes) throw error(413, "Video too large");
+			const result = await uploadRawFile(
+				bodyStream.pipeThrough(limitBytes(maxBytes)),
+				`${uploadPrefix}/${crypto.randomUUID()}.${extension}`,
+				contentType,
+			);
+			json(200, {
+				success: true,
+				filePath: result.key,
+				url: env.AWS_ENDPOINT
+					? `${env.AWS_ENDPOINT}/${env.S3_BUCKET}/${result.key}`
+					: await generatePresignedGetUrl(result.key, 60 * 60),
+			});
+			return;
+		}
 		let pipeline: ReturnType<typeof getPipeline>;
 		try {
 			pipeline = getPipeline(pipelineName);

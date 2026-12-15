@@ -78,6 +78,8 @@ const envSchema = z.object({
 	AWS_SECRET_ACCESS_KEY: z.string(),
 	S3_BUCKET: z.string(),
 	S3_UPLOAD_PATH: z.string().default("uploads"),
+	// Largest video `/api/images` accepts (pipeline `video`, stored as uploaded), in megabytes.
+	VIDEO_UPLOAD_MAX_MB: z.coerce.number().int().positive().default(200),
 
 	// Payments (spec 4.7). Stripe is the only provider: it is configured when both the secret
 	// key and the webhook signing secret are set; without them payments are disabled
@@ -233,6 +235,7 @@ export const env = {
 	AWS_SECRET_ACCESS_KEY: _env.AWS_SECRET_ACCESS_KEY,
 	S3_BUCKET: _env.S3_BUCKET,
 	S3_UPLOAD_PATH: _env.S3_UPLOAD_PATH,
+	VIDEO_UPLOAD_MAX_MB: _env.VIDEO_UPLOAD_MAX_MB,
 	STRIPE_SECRET_KEY: _env.STRIPE_SECRET_KEY,
 	STRIPE_WEBHOOK_SECRET: _env.STRIPE_WEBHOOK_SECRET,
 	STRIPE_API_BASE_URL: _env.STRIPE_API_BASE_URL,
